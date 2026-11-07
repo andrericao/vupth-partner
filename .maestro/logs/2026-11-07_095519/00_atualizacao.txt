@@ -1,0 +1,56 @@
+Running on vupth_android11
+ > Flow 00_atualizacao
+00.01 · etiqueta da rodada (TAG)... COMPLETED
+00.02 · conta de profissional so da 00, pela API... COMPLETED
+00.02a · fecha a cortina de notificacoes, se ficou aberta...
+  Run fechar_anr.yaml...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+  Run fechar_anr.yaml... COMPLETED
+  Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible...
+  Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible... SKIPPED
+00.02a · fecha a cortina de notificacoes, se ficou aberta... COMPLETED
+00.03 · abre o app do zero... COMPLETED
+00.03a · fecha a cortina, se ainda estiver na tela...
+  Run fechar_anr.yaml...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+  Run fechar_anr.yaml... COMPLETED
+  Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible...
+  Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible... SKIPPED
+00.03a · fecha a cortina, se ainda estiver na tela... COMPLETED
+00.03b · abertura · nenhum texto de servidor... COMPLETED
+00.04a · espera a entrada (tocando em Wait no aviso do Android)...
+  Run ../apoio/fechar_anr.yaml...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+  Run ../apoio/fechar_anr.yaml... COMPLETED
+  Assert that (Optional) "Como você vai usar o Vupth?" is visible... COMPLETED
+00.04a · espera a entrada (tocando em Wait no aviso do Android)... COMPLETED
+00.04 · espera a entrada... COMPLETED
+00.04b · o commit ja foi verificado? (PULAR_ATUALIZACAO)... COMPLETED
+Run flow when ${output.PULAR} is true...
+Run flow when false is true... SKIPPED
+00.05 · entra como o profissional da 00...
+  Tap on id: go-login... COMPLETED
+  Tap on id: login-email... COMPLETED
+  Input text ${EMAIL}... COMPLETED
+  Tap on id: login-password... COMPLETED
+  Input text ${SENHA}... COMPLETED
+  Hide Keyboard... COMPLETED
+  Tap on id: login-submit... COMPLETED
+00.05 · entra como o profissional da 00... COMPLETED
+00.06 · espera aba-perfil... FAILED
+
+Assertion is false: id: aba-perfil is visible
+
+Assertion 'id: aba-perfil is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state
+- This could be a real regression that needs to be addressed
+
+==== Debug output (logs & screenshots) ====
+
+/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/logs/2026-11-07_095519/00_atualizacao
