@@ -113,6 +113,15 @@ export function somaDasContas(contas: Composicao[]): Composicao {
   };
 }
 
+/**
+ * voce-recebe-com-a-chave-desligada (Andre, 07/11): com a chave desligada nada e descontado
+ * do profissional, e ele recebe o total que o cliente pagou. "Outros" (multa, ajuste) fica de
+ * fora, em linha propria. Com a chave ligada, recebe o valor declarado.
+ */
+export function voceRecebeDaConta(conta: Composicao, taxasAtivas: boolean): number {
+  return taxasAtivas ? conta.voceRecebeu : centavos(conta.clientePagou - conta.outros);
+}
+
 /** Os servicos cadastrados ainda com o preco antigo (sem a divisao). */
 export function servicosComPrecoAntigo(meusServicos: MeuServico[]): string[] {
   return meusServicos.filter((s) => !temDivisao(s)).map((s) => s.customName ?? "").filter(Boolean);

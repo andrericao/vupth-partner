@@ -1,4 +1,11 @@
-import { resumoDePendencias, linhaDoCorte, horaDoCorte } from "@lib/pendenciasDoRelatorio";
+import {
+  resumoDePendencias,
+  linhaDoCorte,
+  horaDoCorte,
+  partesDoCorte,
+  recebeComAChave,
+  recebidoDoRelatorio,
+} from "@lib/pendenciasDoRelatorio";
 
 // relatorio-com-pendencias (DEC-109; Backend de0af2e).
 const BASE = { totalAttendances: 2, totalRevenue: 60, avgDurationMinutes: 20, topService: null };
@@ -35,6 +42,26 @@ describe("pendenciasDoRelatorio", () => {
       "Recebe R$ 27,00 · Taxas R$ 3,00 · Dívida R$ 2,90 (teste)"
     );
     expect(linhaDoCorte({ attendance_id: "c", receives: null, fees: null })).toBe("");
+  });
+
+  it("chave desligada: recebe tambem as taxas; ligada, so o declarado", () => {
+    expect(recebeComAChave(50, 2.9, false)).toBe(52.9);
+    expect(recebeComAChave(50, 2.9, true)).toBe(50);
+    expect(recebeComAChave(50, null, false)).toBe(50);
+    expect(recebeComAChave(null, 2.9, false)).toBeNull();
+  });
+
+  it("a linha do corte segue a chave", () => {
+    const corte = { attendance_id: "a", receives: 50, fees: 2.9 };
+    expect(partesDoCorte(corte, false)[0].texto).toBe("Recebe R$ 52,90");
+    expect(partesDoCorte(corte, true)[0].texto).toBe("Recebe R$ 50,00");
+  });
+
+  it("o numero do topo sem a conta do periodo", () => {
+    expect(recebidoDoRelatorio({ ...BASE, netRevenue: 54, fees_total: 6 }, false)).toBe(60);
+    expect(recebidoDoRelatorio({ ...BASE, netRevenue: 54, fees_total: 6 }, true)).toBe(54);
+    expect(recebidoDoRelatorio(BASE, false)).toBe(60);
+    expect(recebidoDoRelatorio(null, true)).toBe(0);
   });
 
   it("a hora do corte", () => {

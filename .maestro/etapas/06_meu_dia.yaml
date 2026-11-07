@@ -69,6 +69,12 @@ appId: ${APP_ID}
 - assertVisible:
     id: "conta-taxa-riscada"
     label: "06.05c1 · conta · as taxas aparecem riscadas"
+# voce-recebe-com-a-chave-desligada (Andre, 07/11): o servico custa R$ 30,00 e o cliente
+# paga R$ 32,90; com a chave desligada, o profissional recebe os R$ 32,90.
+- assertVisible:
+    id: "conta-voce-recebe"
+    text: "R\\$ 32,90"
+    label: "06.05c2 · conta · com a chave desligada, recebe o total pago"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:

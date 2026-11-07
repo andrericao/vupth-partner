@@ -58,8 +58,10 @@ import {
   somaDasContas,
   servicosComPrecoAntigo,
   avisoDoPrecoAntigo,
+  voceRecebeDaConta,
   type Composicao,
 } from "@lib/composicao";
+import { recebidoDoRelatorio } from "@lib/pendenciasDoRelatorio";
 import { paramsDoHistorico, rotuloDoFiltroSemStatus, pertoDoFim } from "@lib/historicoDoPeriodo";
 
 // "MEU DIA" (2026-07-22) — unifica as antigas telas Relatorios + Atendimentos,
@@ -88,11 +90,13 @@ function LinhaDaConta({
   valor,
   forte = false,
   riscada = false,
+  testID,
 }: {
   rotulo: string;
   valor: number;
   forte?: boolean;
   riscada?: boolean;
+  testID?: string;
 }) {
   return (
     <View className="flex-row justify-between mt-1">
@@ -100,7 +104,7 @@ function LinhaDaConta({
         {rotulo}
       </Text>
       <Text
-        testID={riscada ? "conta-taxa-riscada" : undefined}
+        testID={riscada ? "conta-taxa-riscada" : testID}
         className={`font-body text-xs ${forte ? "text-vupth-textPrimary font-semibold" : "text-vupth-textSecondary"}`}
         style={riscada ? { textDecorationLine: "line-through" } : undefined}
       >
@@ -125,7 +129,7 @@ function ContaDoAtendimento({
 }) {
   return (
     <View testID={testID} className="mt-3 pt-2 border-t border-vupth-border">
-      <LinhaDaConta rotulo="Você recebe" valor={conta.voceRecebeu} forte />
+      <LinhaDaConta rotulo="Você recebe" valor={voceRecebeDaConta(conta, taxasAtivas)} forte testID="conta-voce-recebe" />
       <LinhaDaConta rotulo="Empresa de pagamento" valor={conta.empresaDePagamento} riscada={!taxasAtivas} />
       <LinhaDaConta rotulo="App Vupth (2%)" valor={conta.app} riscada={!taxasAtivas} />
       <LinhaDaConta rotulo="Arredondamento" valor={conta.arredondamento} riscada={!taxasAtivas} />
@@ -551,7 +555,9 @@ export default function MyDayScreen() {
                 <View className="flex-row gap-3">
                   <Numero
                     rotulo={contaDoPeriodo || report?.netRevenue != null ? "Você recebeu" : "Receita"}
-                    valor={formatarReais(contaDoPeriodo?.voceRecebeu ?? report?.netRevenue ?? report?.totalRevenue ?? 0)}
+                    valor={formatarReais(
+                      contaDoPeriodo ? voceRecebeDaConta(contaDoPeriodo, taxasAtivas) : recebidoDoRelatorio(report, taxasAtivas)
+                    )}
                     destaque
                   />
                   <Numero rotulo="Atendimentos" valor={report?.totalAttendances ?? 0} />

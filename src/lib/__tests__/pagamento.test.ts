@@ -33,11 +33,19 @@ describe("taxas do Recebi (PAR-6, BAK 4b1fb2c)", () => {
     expect(linhasDasTaxas({ ...TAXAS, fees_active: true }).some((l) => l.riscada)).toBe(false);
   });
 
+  it("Você recebe: so com a chave desligada, com taxas e com o valor", () => {
+    expect(linhasDasTaxas({ ...TAXAS, fees_active: true, amount: 53.9 }).map((l) => l.rotulo)).not.toContain("Você recebe");
+    expect(linhasDasTaxas({ fees_active: false, amount: 53.9 })).toEqual([]);
+    expect(linhasDasTaxas({ ...TAXAS, fees_active: false, amount: null }).map((l) => l.rotulo)).not.toContain("Você recebe");
+  });
+
   it("a pergunta do Recebi leva as linhas", async () => {
     const pergunta = jest.fn().mockResolvedValue(true);
     (api.get as jest.Mock).mockResolvedValueOnce({ data: { status: "PENDING", amount: 53.9, ...TAXAS, fees_active: false } });
     await perguntarPagamento("a1", { perguntar: pergunta });
-    expect(pergunta.mock.calls[0][0].linhas).toHaveLength(3);
+    const linhas = pergunta.mock.calls[0][0].linhas;
+    expect(linhas).toHaveLength(4);
+    expect(linhas[3]).toEqual({ rotulo: "Você recebe", valor: "R$ 53,90" });
   });
 
   it("buscarTaxas: falha ou demora abre sem as linhas", async () => {

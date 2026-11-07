@@ -46,6 +46,9 @@ tags:
 - assertVisible:
     id: "dialogo-taxa-riscada"
     label: "00b.06b · a pergunta mostra as taxas riscadas"
+- assertVisible:
+    text: "Você recebe"
+    label: "00b.06c · com a chave desligada, a pergunta mostra o que ele recebe"
 - runFlow:
     file: ../apoio/responder_pagamento.yaml
     env:

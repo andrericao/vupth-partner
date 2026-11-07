@@ -20,6 +20,7 @@ type TaxasDoPagamento = {
   rounding_fee?: number | null;
   gateway_fee_simulated?: number | null;
   fees_active?: boolean | null;
+  amount?: number | null;
 };
 
 /** PAR-6 (BAK 4b1fb2c): as taxas do corte; riscadas com fees_active falso. Servico legado nao traz. */
@@ -33,6 +34,11 @@ export function linhasDasTaxas(p: TaxasDoPagamento | null | undefined): LinhaDoD
   taxa("Taxa do app (2%)", p.app_percent_fee);
   taxa("Arredondamento", p.rounding_fee);
   taxa("Taxa da empresa de pagamento", p.gateway_fee_simulated);
+  // voce-recebe-com-a-chave-desligada (Andre, 07/11): com a chave desligada, ele recebe o total.
+  const total = Number(p.amount);
+  if (riscada && linhas.length > 0 && p.amount != null && Number.isFinite(total)) {
+    linhas.push({ rotulo: "Você recebe", valor: reais(total) });
+  }
   return linhas;
 }
 

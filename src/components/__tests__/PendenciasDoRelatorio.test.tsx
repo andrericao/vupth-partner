@@ -47,6 +47,7 @@ describe("PendenciasDoRelatorio", () => {
     fireEvent.press(r.getByTestId("pendencias-secao-titulo"));
     expect(r.getByText("R$ 3,00").props.style).toEqual(riscado);
     expect(r.getByText(" · Taxas R$ 3,00").props.style).toEqual(riscado);
-    expect(r.getByText("Recebe R$ 27,00").props.style).toBeUndefined();
+    expect(r.getByText("Recebe R$ 30,00").props.style).toBeUndefined();
+    expect(r.getByText("R$ 30,00")).toBeTruthy();
   });
 });

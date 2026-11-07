@@ -2,7 +2,7 @@ import { View, Text } from "react-native";
 
 import { SecaoRecolhivel } from "@components/SecaoRecolhivel";
 import { formatarReais } from "@lib/dinheiro";
-import { resumoDePendencias, linhaDoCorte, partesDoCorte, horaDoCorte } from "@lib/pendenciasDoRelatorio";
+import { resumoDePendencias, linhaDoCorte, partesDoCorte, horaDoCorte, recebeComAChave } from "@lib/pendenciasDoRelatorio";
 import type { ProfessionalReport } from "@store/professional.store";
 
 // relatorio-com-pendencias: "Recebe, taxas e dívida", recolhido como as outras
@@ -19,11 +19,12 @@ export function PendenciasDoRelatorio({
   const r = resumoDePendencias(report);
   if (!r) return null;
   const cortes = (report?.cuts ?? []).filter((c) => linhaDoCorte(c) !== "");
+  const recebe = recebeComAChave(r.recebe, r.taxas, taxasAtivas);
 
   return (
     <SecaoRecolhivel testID="pendencias-secao" titulo="Recebe, taxas e dívida">
       <View testID="pendencias-totais" className="gap-1">
-        {r.recebe !== null && <Linha rotulo="Você recebe" valor={formatarReais(r.recebe)} />}
+        {recebe !== null && <Linha rotulo="Você recebe" valor={formatarReais(recebe)} />}
         {r.taxas !== null && <Linha rotulo="Taxas" valor={formatarReais(r.taxas)} riscado={!taxasAtivas} />}
         {r.divida > 0 ? (
           <Linha rotulo="Dívida por fora" valor={formatarReais(r.divida)} testID="pendencias-divida" />
@@ -39,7 +40,7 @@ export function PendenciasDoRelatorio({
                 <Text className="font-body text-f11 text-vupth-textSecondary">{horaDoCorte(c)}</Text>
               )}
               <Text className="font-body text-xs text-vupth-textPrimary">
-                {partesDoCorte(c).map((p, i) => (
+                {partesDoCorte(c, taxasAtivas).map((p, i) => (
                   <Text key={p.texto} style={p.taxa && !taxasAtivas ? RISCADO : undefined}>
                     {i > 0 ? " · " : ""}
                     {p.texto}
