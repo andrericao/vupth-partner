@@ -2,7 +2,7 @@ import { View, Text } from "react-native";
 
 import { SecaoRecolhivel } from "@components/SecaoRecolhivel";
 import { formatarReais } from "@lib/dinheiro";
-import { FLAG_COM_DESCONTO, linhasDoCalculo, saldosDoRelatorio } from "@lib/bonificacao";
+import { calculoComAChave, FLAG_COM_DESCONTO, linhasDoCalculo, saldosDoRelatorio } from "@lib/bonificacao";
 import { horaDoCorte } from "@lib/pendenciasDoRelatorio";
 import type { ProfessionalReport } from "@store/professional.store";
 
@@ -11,7 +11,13 @@ import type { ProfessionalReport } from "@store/professional.store";
  * periodo — "a receber" (o app lhe deve) e "a pagar" (ele deve ao app) — e o liquido; abaixo, o
  * calculo de cada corte com desconto (flag PAGAMENTO COM DESCONTO), que tem de bater.
  */
-export function SaldosComOApp({ report }: { report: ProfessionalReport | null | undefined }) {
+export function SaldosComOApp({
+  report,
+  taxasAtivas = true,
+}: {
+  report: ProfessionalReport | null | undefined;
+  taxasAtivas?: boolean;
+}) {
   const saldos = saldosDoRelatorio(report);
   const cortes = (report?.cuts ?? []).filter((c) => c.breakdown?.discounted);
   if (!saldos && cortes.length === 0) return null;
@@ -33,7 +39,7 @@ export function SaldosComOApp({ report }: { report: ProfessionalReport | null | 
                 {FLAG_COM_DESCONTO}
                 {horaDoCorte(c) !== "" ? ` · ${horaDoCorte(c)}` : ""}
               </Text>
-              {linhasDoCalculo(c.breakdown).map((l) => (
+              {linhasDoCalculo(calculoComAChave(c.breakdown, taxasAtivas)).map((l) => (
                 <Linha key={l.rotulo} rotulo={l.rotulo} valor={l.valor} />
               ))}
             </View>

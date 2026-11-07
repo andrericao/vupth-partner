@@ -1,7 +1,7 @@
 import { api } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
 import { formatarReais } from "@lib/dinheiro";
-import { textoDoCalculo, type Calculo } from "@lib/bonificacao";
+import { calculoComAChave, textoDoCalculo, type Calculo } from "@lib/bonificacao";
 import type { LinhaDoDialogo } from "@store/dialogo.store";
 
 // pagamento-pix (contrato do Backend 2a2b0ec; adendos 1a0616c e 62295f1). O
@@ -21,6 +21,7 @@ type TaxasDoPagamento = {
   gateway_fee_simulated?: number | null;
   fees_active?: boolean | null;
   amount?: number | null;
+  breakdown?: { discounted?: boolean | null } | null;
 };
 
 /** PAR-6 (BAK 4b1fb2c): as taxas do corte; riscadas com fees_active falso. Servico legado nao traz. */
@@ -35,8 +36,9 @@ export function linhasDasTaxas(p: TaxasDoPagamento | null | undefined): LinhaDoD
   taxa("Arredondamento", p.rounding_fee);
   taxa("Taxa da empresa de pagamento", p.gateway_fee_simulated);
   // voce-recebe-com-a-chave-desligada (Andre, 07/11): com a chave desligada, ele recebe o total.
+  // Com desconto, quem mostra e o calculo (DEC-186: uma caixa so, um valor so).
   const total = Number(p.amount);
-  if (riscada && linhas.length > 0 && p.amount != null && Number.isFinite(total)) {
+  if (riscada && !p.breakdown?.discounted && linhas.length > 0 && p.amount != null && Number.isFinite(total)) {
     linhas.push({ rotulo: "Você recebe", valor: reais(total) });
   }
   return linhas;
@@ -76,7 +78,7 @@ export async function perguntarPagamento(
     const { data } = await api.get(`/attendances/${attendanceId}/payment`);
     status = data?.status;
     valor = Number(data?.amount ?? 0);
-    calculo = data?.breakdown ?? null;
+    calculo = calculoComAChave((data?.breakdown ?? null) as Calculo | null, data?.fees_active !== false, data?.amount);
     taxas = linhasDasTaxas(data);
   } catch {
     return undefined;

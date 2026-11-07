@@ -30,6 +30,16 @@ const num = (v: unknown): number | null => {
 
 export type LinhaDoCalculo = { rotulo: string; valor: string };
 
+/**
+ * DEC-186 (Andre, 07/11): com a chave desligada, o "Você recebe" do calculo e o que o cliente
+ * efetivamente paga (`pago`, o amount do pagamento; sem ele, client_pays), nao o `pro_receives`.
+ */
+export function calculoComAChave<T extends Calculo | null | undefined>(b: T, taxasAtivas: boolean, pago?: number | null): T {
+  if (!b?.discounted || taxasAtivas) return b;
+  const valor = num(pago) ?? num(b.client_pays);
+  return valor === null ? b : { ...b, pro_receives: valor };
+}
+
 /** As linhas do calculo; vazio quando nao ha desconto (o fluxo segue como era). */
 export function linhasDoCalculo(b: Calculo | null | undefined): LinhaDoCalculo[] {
   if (!b?.discounted) return [];
@@ -62,7 +72,8 @@ export function textoDoCalculo(b: Calculo | null | undefined): string {
 export async function buscarCalculo(attendanceId: string): Promise<Calculo | null> {
   try {
     const { data } = await api.get(`/attendances/${attendanceId}/payment`);
-    return data?.breakdown?.discounted ? (data.breakdown as Calculo) : null;
+    if (!data?.breakdown?.discounted) return null;
+    return calculoComAChave(data.breakdown as Calculo, data.fees_active !== false, data.amount);
   } catch {
     return null;
   }

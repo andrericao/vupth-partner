@@ -589,7 +589,7 @@ export default function MyDayScreen() {
                 )}
                 <PendenciasDoRelatorio report={report} taxasAtivas={taxasAtivas} />
                 <ComposicaoDosCortes report={report} />
-                <SaldosComOApp report={report} />
+                <SaldosComOApp report={report} taxasAtivas={taxasAtivas} />
                 <NaoRealizadosCard naoRealizados={report?.notRealized} concluidosComAtraso={report?.finishedLate} />
                 {avisoDoPrecoAntigo(precoAntigo) && (
                   <View className="bg-vupth-warning p-3 rounded-card">

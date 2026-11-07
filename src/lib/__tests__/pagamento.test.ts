@@ -33,6 +33,11 @@ describe("taxas do Recebi (PAR-6, BAK 4b1fb2c)", () => {
     expect(linhasDasTaxas({ ...TAXAS, fees_active: true }).some((l) => l.riscada)).toBe(false);
   });
 
+  it("DEC-186: com desconto, o Você recebe fica so no calculo", () => {
+    const l = linhasDasTaxas({ ...TAXAS, fees_active: false, amount: 22.9, breakdown: { discounted: true } });
+    expect(l.map((x) => x.rotulo)).not.toContain("Você recebe");
+  });
+
   it("Você recebe: so com a chave desligada, com taxas e com o valor", () => {
     expect(linhasDasTaxas({ ...TAXAS, fees_active: true, amount: 53.9 }).map((l) => l.rotulo)).not.toContain("Você recebe");
     expect(linhasDasTaxas({ fees_active: false, amount: 53.9 })).toEqual([]);

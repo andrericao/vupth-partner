@@ -8,6 +8,7 @@ import {
   precoParaReceber,
   taxaDoGateway,
   taxaDoGatewayEmCentavos,
+  voceRecebeDoPreco,
 } from "../pricing";
 
 describe("estimateDesiredFromClient", () => {
@@ -226,5 +227,17 @@ describe("calculatePricing", () => {
     expect(calculatePricing(0.01, 0).clientPrice).toBe(2.9);
     expect(calculatePricing(1.99, 0).clientPrice).toBe(4.9);
     expect(calculatePricing(29.99, 0).clientPrice).toBe(32.9);
+  });
+});
+
+describe("voceRecebeDoPreco (DEC-186)", () => {
+  const p = calculatePricing(30, 0);
+
+  it("chave desligada: o total pago pelo cliente", () => {
+    expect(voceRecebeDoPreco(p, false)).toBe(32.9);
+  });
+
+  it("chave ligada: o que sobra das taxas", () => {
+    expect(voceRecebeDoPreco(p, true)).toBe(p.proReceives);
   });
 });

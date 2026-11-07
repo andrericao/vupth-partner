@@ -93,6 +93,16 @@ appId: ${APP_ID}
     element: "R\\$ 32,90"
     direction: DOWN
     label: "04.17a · preco · o cliente paga R$ 32.90"
+# DEC-186: com a chave desligada no staging, a previa mostra o total que ele recebe.
+- scrollUntilVisible:
+    element:
+      id: "previa-voce-recebe"
+    direction: DOWN
+    label: "04.17b · preco · rola ate Voce recebe"
+- assertVisible:
+    id: "previa-voce-recebe"
+    text: "R\\$ 32,90"
+    label: "04.17c · preco · com a chave desligada, ele recebe o total"
 - scrollUntilVisible:
     element: "Adicionar serviço"
     direction: DOWN
