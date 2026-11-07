@@ -44,6 +44,8 @@ type Props = {
   versao?: number;
   /** Avisa que a pessoa entrou numa campanha (o carrossel da Home deixa de mostra-la). */
   aoMudar?: () => void;
+  /** Veio do card da Home: abre esta campanha em Disponiveis, ja com o Participar. */
+  campanhaAberta?: string;
 };
 
 const MENSAGEM = { titulo: "Vupth", mensagem: "Entre na fila da barbearia pelo app Vupth:" };
@@ -66,6 +68,7 @@ export function PromocoesEmSecoes({
   compartilhar = compartilharComAviso,
   versao = 0,
   aoMudar,
+  campanhaAberta,
 }: Props) {
   const [meu, setMeu] = useState<MeuLink | null>(null);
   const [noAr, setNoAr] = useState<Campanha[]>([]);
@@ -75,6 +78,12 @@ export function PromocoesEmSecoes({
   const [ativandoId, setAtivandoId] = useState<string | null>(null);
   const [motivo, setMotivo] = useState<MotivoDaPromocao | null>(null);
   const [explicando, setExplicando] = useState<string | null>(null);
+  // A tela fica montada entre uma visita e outra: outro card da Home troca a campanha aberta.
+  const [campanhaVista, setCampanhaVista] = useState<string | undefined>(undefined);
+  if (campanhaAberta !== campanhaVista) {
+    setCampanhaVista(campanhaAberta);
+    if (campanhaAberta) setExplicando(campanhaAberta);
+  }
 
   const recarregar = useCallback(() => {
     carregar()

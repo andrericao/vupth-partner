@@ -128,6 +128,11 @@ describe("PromocoesEmSecoes", () => {
   });
 
   describe("Disponiveis: Participar (link)", () => {
+    it("campanha-do-card-sem-participar: vindo do card da Home, ja abre com o Participar", async () => {
+      const r = montar({ listarNoAr: jest.fn().mockResolvedValue([ABERTA]), campanhaAberta: "c1" });
+      expect(await r.findByTestId("link-indicacao-participar")).toBeTruthy();
+    });
+
     it("tocar no card abre a explicacao; Participar entra, recarrega e o cartao vai para Ativas", async () => {
       const carregar = jest
         .fn()

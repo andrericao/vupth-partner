@@ -13,7 +13,7 @@ import {
 
 // carrossel-de-campanhas-no-partner: bloco discreto na Home. Some inteiro sem
 // campanha (ou se a chamada falhar); com mais de uma, rola de lado. O titulo e o
-// nome que o Andre deu no Painel. Por ora o toque abre Promocoes (cupom e link).
+// nome que o Andre deu no Painel. O toque abre Promocoes com a campanha aberta.
 // ticket-picote-so-na-esquerda (Andre, 24/10): vao de 12px entre os cards e picote so
 // no lado esquerdo (sai 10px), entao um card nunca bate no vizinho.
 export const ESPACO_DO_CARROSSEL = { gap: 12, paddingHorizontal: 16 } as const;
@@ -50,7 +50,9 @@ export function CarrosselDeCampanhas({
 
   const abrir = (c: Campanha) => {
     if (aoTocar) return aoTocar(c);
-    router.push((de === "owner" ? "/(owner)/promocoes?from=owner" : "/(professional)/promocoes") as any);
+    // campanha-do-card-sem-participar (Andre, 07/11): abre com a campanha aberta, ja com o Participar.
+    const campanha = `campanha=${encodeURIComponent(c.id)}`;
+    router.push((de === "owner" ? `/(owner)/promocoes?from=owner&${campanha}` : `/(professional)/promocoes?${campanha}`) as any);
   };
   // Largura do card = medida padrao dos dois apps (Andre, 29/10): um card so ocupa a tela menos as
   // margens de 16; com varios, tela - 64 (no minimo 220).
