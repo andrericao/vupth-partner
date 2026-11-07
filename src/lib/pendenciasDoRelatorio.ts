@@ -31,17 +31,25 @@ export function resumoDePendencias(r: ProfessionalReport | null | undefined): Re
 /**
  * voce-recebe-com-a-chave-desligada (Andre, 07/11): o Backend manda em `receives` so o valor
  * declarado. Com a chave desligada, nada e descontado: o profissional recebe tambem as taxas.
+ * campos-seguem-a-chave (BAK 882f20f): depois do deploy, `receives` ja vem com o total. O `total`
+ * do cliente e o teto, para nao somar as taxas duas vezes.
  */
-export function recebeComAChave(recebe: number | null, taxas: number | null, taxasAtivas: boolean): number | null {
+export function recebeComAChave(
+  recebe: number | null,
+  taxas: number | null,
+  taxasAtivas: boolean,
+  total: number | null = null
+): number | null {
   if (recebe === null || taxasAtivas) return recebe;
-  return Math.round((recebe + (taxas ?? 0)) * 100) / 100;
+  const soma = Math.round((recebe + (taxas ?? 0)) * 100) / 100;
+  return total === null ? soma : Math.min(soma, Math.max(recebe, total));
 }
 
 /** O numero do topo sem a conta do periodo; backend antigo, sem `netRevenue`, cai no total. */
 export function recebidoDoRelatorio(r: ProfessionalReport | null | undefined, taxasAtivas: boolean): number {
   const liquido = numero(r?.netRevenue);
   if (liquido === null) return numero(r?.totalRevenue) ?? 0;
-  return recebeComAChave(liquido, numero(r?.fees_total), taxasAtivas) ?? 0;
+  return recebeComAChave(liquido, numero(r?.fees_total), taxasAtivas, numero(r?.totalRevenue)) ?? 0;
 }
 
 export type ParteDoCorte = { texto: string; taxa: boolean };
@@ -55,7 +63,7 @@ export function linhaDoCorte(c: CorteDoRelatorio): string {
 export function partesDoCorte(c: CorteDoRelatorio, taxasAtivas = true): ParteDoCorte[] {
   const partes: ParteDoCorte[] = [];
   const taxas = numero(c.fees);
-  const recebe = recebeComAChave(numero(c.receives), taxas, taxasAtivas);
+  const recebe = recebeComAChave(numero(c.receives), taxas, taxasAtivas, numero(c.total_value));
   const divida = numero(c.pending_debt) ?? 0;
   const simulada = numero(c.pending_debt_simulated) ?? 0;
   if (recebe !== null) partes.push({ texto: `Recebe ${formatarReais(recebe)}`, taxa: false });

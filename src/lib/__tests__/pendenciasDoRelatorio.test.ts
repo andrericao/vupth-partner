@@ -51,6 +51,15 @@ describe("pendenciasDoRelatorio", () => {
     expect(recebeComAChave(null, 2.9, false)).toBeNull();
   });
 
+  it("campos-seguem-a-chave: com o total ja no receives, nao soma as taxas duas vezes", () => {
+    expect(recebeComAChave(50, 3.9, false, 53.9)).toBe(53.9);
+    expect(recebeComAChave(53.9, 3.9, false, 53.9)).toBe(53.9);
+    expect(partesDoCorte({ attendance_id: "a", receives: 53.9, fees: 3.9, total_value: 53.9 }, false)[0].texto).toBe(
+      "Recebe R$ 53,90"
+    );
+    expect(recebidoDoRelatorio({ ...BASE, totalRevenue: 53.9, netRevenue: 53.9, fees_total: 3.9 }, false)).toBe(53.9);
+  });
+
   it("a linha do corte segue a chave", () => {
     const corte = { attendance_id: "a", receives: 50, fees: 2.9 };
     expect(partesDoCorte(corte, false)[0].texto).toBe("Recebe R$ 52,90");

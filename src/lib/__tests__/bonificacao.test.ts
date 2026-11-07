@@ -74,6 +74,11 @@ describe("calculoComAChave (DEC-186)", () => {
     expect(l.find((x) => x.rotulo === "Você recebe")).toEqual({ rotulo: "Você recebe", valor: "R$ 22,90" });
   });
 
+  it("campos-seguem-a-chave: com o total no pro_receives, fica o que o Backend mandou", () => {
+    const total = { ...COM_DESCONTO, pro_receives: 32.9 };
+    expect(calculoComAChave(total, false, 22.9)).toBe(total);
+  });
+
   it("sem amount, cai no client_pays; sem os dois, fica como veio", () => {
     expect(calculoComAChave(COM_DESCONTO, false)?.pro_receives).toBe(22.9);
     const semValor = { ...COM_DESCONTO, client_pays: null };

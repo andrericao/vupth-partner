@@ -19,7 +19,7 @@ export function PendenciasDoRelatorio({
   const r = resumoDePendencias(report);
   if (!r) return null;
   const cortes = (report?.cuts ?? []).filter((c) => linhaDoCorte(c) !== "");
-  const recebe = recebeComAChave(r.recebe, r.taxas, taxasAtivas);
+  const recebe = recebeComAChave(r.recebe, r.taxas, taxasAtivas, report?.totalRevenue ?? null);
 
   return (
     <SecaoRecolhivel testID="pendencias-secao" titulo="Recebe, taxas e dívida">

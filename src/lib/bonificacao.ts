@@ -36,6 +36,8 @@ export type LinhaDoCalculo = { rotulo: string; valor: string };
  */
 export function calculoComAChave<T extends Calculo | null | undefined>(b: T, taxasAtivas: boolean, pago?: number | null): T {
   if (!b?.discounted || taxasAtivas) return b;
+  // campos-seguem-a-chave (BAK 882f20f): o Backend ja manda o total, e o app cobre a diferenca.
+  if ((num(b.pro_receives) ?? 0) >= (num(b.list_price) ?? Infinity)) return b;
   const valor = num(pago) ?? num(b.client_pays);
   return valor === null ? b : { ...b, pro_receives: valor };
 }
