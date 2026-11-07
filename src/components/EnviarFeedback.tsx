@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Text } from "react-native";
 import { NwButton } from "@components/nw/Button";
 import { NwInput } from "@components/nw/Input";
 import { ModalBase } from "@components/ModalBase";
@@ -7,6 +8,11 @@ import { enviarFeedback, FEEDBACK_MAX } from "@lib/feedbackPorEmail";
 
 // feedback-no-app (PAR-8, DEC-167): em Perfil, caixa de texto e enviar, sem sair do app;
 // confirma com "Obrigado". Só logado (o Perfil já é).
+// feedback-caixa-maior (Andre, 07/11): caixa de umas 7 linhas, que cresce ao digitar; o contador
+// so aparece perto do teto do Backend.
+const CAIXA_GRANDE = { minHeight: 168, paddingVertical: 12, textAlignVertical: "top" } as const;
+const AVISO_DO_TETO = 100;
+
 export function EnviarFeedback({ visivel, onFechar }: { visivel: boolean; onFechar: () => void }) {
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -33,7 +39,7 @@ export function EnviarFeedback({ visivel, onFechar }: { visivel: boolean; onFech
     <ModalBase
       visible={visivel}
       aoFechar={fechar}
-      titulo="Enviar feedback"
+      titulo="Queremos ouvir você"
       rodape={
         <>
           <NwButton
@@ -49,14 +55,20 @@ export function EnviarFeedback({ visivel, onFechar }: { visivel: boolean; onFech
     >
       <NwInput
         label="O que você acha do app?"
-        placeholder="Conte em poucas palavras"
+        placeholder="Conte o que você pensa, o que faltou ou o que poderia ser melhor. Pode escrever à vontade."
         value={texto}
         onChangeText={setTexto}
         multiline
         maxLength={FEEDBACK_MAX}
         autoCapitalize="sentences"
+        style={CAIXA_GRANDE}
         testID="feedback-texto"
       />
+      {texto.length >= FEEDBACK_MAX - AVISO_DO_TETO && (
+        <Text testID="feedback-contador" className="font-body text-xs text-vupth-textSecondary text-right">
+          {`${texto.length}/${FEEDBACK_MAX}`}
+        </Text>
+      )}
     </ModalBase>
   );
 }

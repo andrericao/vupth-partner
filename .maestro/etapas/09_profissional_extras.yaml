@@ -129,6 +129,30 @@ appId: ${APP_ID}
     label: "09.21j · confere Telefone de contato"
 - back:
     label: "09.21k · volta para o Perfil"
+# feedback-caixa-maior (Andre, 07/11): a caixa convida a escrever.
+- scrollUntilVisible:
+    element: "Enviar feedback"
+    direction: DOWN
+    label: "09.21l · rola ate Enviar feedback"
+- tapOn:
+    text: "Enviar feedback"
+    label: "09.21m · abre Enviar feedback"
+- extendedWaitUntil:
+    visible: "Queremos ouvir você"
+    timeout: 20000
+    label: "09.21n · a caixa grande abre"
+- assertVisible:
+    id: "feedback-texto"
+    label: "09.21o · confere o campo"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "09-feedback-caixa-maior"
+      O_QUE: "Enviar feedback: titulo Queremos ouvir voce e a caixa grande de texto"
+    label: "09.21p · print da caixa de feedback"
+- tapOn:
+    id: "feedback-cancelar"
+    label: "09.21q · cancela"
 
 # Esqueci minha senha: pede o codigo (nao redefine — o codigo vai por e-mail)
 - runFlow:
