@@ -68,6 +68,12 @@ appId: ${APP_ID}
     visible: "Finalizar"
     timeout: 20000
     label: "05.06 · espera Finalizar"
+# lista-de-espera-acima-dos-cards (Andre, 07/11): o cliente em atendimento fica abaixo do cabecalho.
+- assertVisible:
+    text: "Finalizar"
+    below:
+      id: "adicionar-cliente-topo"
+    label: "05.06a · o cabecalho da lista fica acima do atendimento"
 
 # Pausar e retomar pelo menu do card verde (um toque abre)
 - tapOn:
