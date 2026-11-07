@@ -133,7 +133,8 @@ if (etapa >= 5 || so04b) {
   }
   // Rodada depois do fechamento da loja: o auto-fechamento poe accepting_new=false
   // e o POST /attendances da 409 PROFESSIONAL_NOT_ACCEPTING_NEW (log 06/10 20:30).
-  if (prof.accepting_new === false || prof.acceptingNew === false) {
+  // loja-nasce-fechada-e-reset (BAK 5f00a07): profissional novo tambem nasce com a fila fechada.
+  if (prof.accepting_new !== true && prof.acceptingNew !== true) {
     pedir("PATCH", "/professional/me/accepting-new", { value: true }, tokenProf);
   }
 }
