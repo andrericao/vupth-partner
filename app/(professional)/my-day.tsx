@@ -556,7 +556,7 @@ export default function MyDayScreen() {
                   <Numero
                     rotulo={contaDoPeriodo || report?.netRevenue != null ? "Você recebeu" : "Receita"}
                     valor={formatarReais(
-                      contaDoPeriodo ? voceRecebeDaConta(contaDoPeriodo, taxasAtivas) : recebidoDoRelatorio(report, taxasAtivas)
+                      contaDoPeriodo ? voceRecebeDaConta(contaDoPeriodo, taxasAtivas) : recebidoDoRelatorio(report)
                     )}
                     destaque
                   />

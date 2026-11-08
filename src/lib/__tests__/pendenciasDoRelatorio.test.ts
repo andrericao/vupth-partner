@@ -3,7 +3,6 @@ import {
   linhaDoCorte,
   horaDoCorte,
   partesDoCorte,
-  recebeComAChave,
   recebidoDoRelatorio,
 } from "@lib/pendenciasDoRelatorio";
 
@@ -44,33 +43,20 @@ describe("pendenciasDoRelatorio", () => {
     expect(linhaDoCorte({ attendance_id: "c", receives: null, fees: null })).toBe("");
   });
 
-  it("chave desligada: recebe tambem as taxas; ligada, so o declarado", () => {
-    expect(recebeComAChave(50, 2.9, false)).toBe(52.9);
-    expect(recebeComAChave(50, 2.9, true)).toBe(50);
-    expect(recebeComAChave(50, null, false)).toBe(50);
-    expect(recebeComAChave(null, 2.9, false)).toBeNull();
-  });
-
-  it("campos-seguem-a-chave: com o total ja no receives, nao soma as taxas duas vezes", () => {
-    expect(recebeComAChave(50, 3.9, false, 53.9)).toBe(53.9);
-    expect(recebeComAChave(53.9, 3.9, false, 53.9)).toBe(53.9);
-    expect(partesDoCorte({ attendance_id: "a", receives: 53.9, fees: 3.9, total_value: 53.9 }, false)[0].texto).toBe(
+  // voce-recebe-com-a-chave-desligada (DEC-186): desde o Backend 1db8ba8, `receives` e `netRevenue`
+  // ja seguem a chave. O app mostra o que vem, sem somar as taxas.
+  it("a linha do corte mostra o receives do Backend, sem somar as taxas", () => {
+    expect(partesDoCorte({ attendance_id: "a", receives: 53.9, fees: 3.9, total_value: 53.9 })[0].texto).toBe(
       "Recebe R$ 53,90"
     );
-    expect(recebidoDoRelatorio({ ...BASE, totalRevenue: 53.9, netRevenue: 53.9, fees_total: 3.9 }, false)).toBe(53.9);
+    expect(partesDoCorte({ attendance_id: "b", receives: 50, fees: 2.9 })[0].texto).toBe("Recebe R$ 50,00");
   });
 
-  it("a linha do corte segue a chave", () => {
-    const corte = { attendance_id: "a", receives: 50, fees: 2.9 };
-    expect(partesDoCorte(corte, false)[0].texto).toBe("Recebe R$ 52,90");
-    expect(partesDoCorte(corte, true)[0].texto).toBe("Recebe R$ 50,00");
-  });
-
-  it("o numero do topo sem a conta do periodo", () => {
-    expect(recebidoDoRelatorio({ ...BASE, netRevenue: 54, fees_total: 6 }, false)).toBe(60);
-    expect(recebidoDoRelatorio({ ...BASE, netRevenue: 54, fees_total: 6 }, true)).toBe(54);
-    expect(recebidoDoRelatorio(BASE, false)).toBe(60);
-    expect(recebidoDoRelatorio(null, true)).toBe(0);
+  it("o numero do topo sem a conta do periodo e o netRevenue (sem ele, o total)", () => {
+    expect(recebidoDoRelatorio({ ...BASE, netRevenue: 53.9, fees_total: 3.9 })).toBe(53.9);
+    expect(recebidoDoRelatorio({ ...BASE, netRevenue: 54, fees_total: 6 })).toBe(54);
+    expect(recebidoDoRelatorio(BASE)).toBe(60);
+    expect(recebidoDoRelatorio(null)).toBe(0);
   });
 
   it("a hora do corte", () => {

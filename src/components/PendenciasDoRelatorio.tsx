@@ -2,7 +2,7 @@ import { View, Text } from "react-native";
 
 import { SecaoRecolhivel } from "@components/SecaoRecolhivel";
 import { formatarReais } from "@lib/dinheiro";
-import { resumoDePendencias, linhaDoCorte, partesDoCorte, horaDoCorte, recebeComAChave } from "@lib/pendenciasDoRelatorio";
+import { resumoDePendencias, linhaDoCorte, partesDoCorte, horaDoCorte } from "@lib/pendenciasDoRelatorio";
 import type { ProfessionalReport } from "@store/professional.store";
 
 // relatorio-com-pendencias: "Recebe, taxas e dívida", recolhido como as outras
@@ -19,7 +19,8 @@ export function PendenciasDoRelatorio({
   const r = resumoDePendencias(report);
   if (!r) return null;
   const cortes = (report?.cuts ?? []).filter((c) => linhaDoCorte(c) !== "");
-  const recebe = recebeComAChave(r.recebe, r.taxas, taxasAtivas, report?.totalRevenue ?? null);
+  // DEC-186: o `receives` ja segue a chave (Backend 1db8ba8); o app nao soma as taxas.
+  const recebe = r.recebe;
 
   return (
     <SecaoRecolhivel testID="pendencias-secao" titulo="Recebe, taxas e dívida">
@@ -40,7 +41,7 @@ export function PendenciasDoRelatorio({
                 <Text className="font-body text-f11 text-vupth-textSecondary">{horaDoCorte(c)}</Text>
               )}
               <Text className="font-body text-xs text-vupth-textPrimary">
-                {partesDoCorte(c, taxasAtivas).map((p, i) => (
+                {partesDoCorte(c).map((p, i) => (
                   <Text key={p.texto} style={p.taxa && !taxasAtivas ? RISCADO : undefined}>
                     {i > 0 ? " · " : ""}
                     {p.texto}

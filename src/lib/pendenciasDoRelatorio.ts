@@ -29,27 +29,13 @@ export function resumoDePendencias(r: ProfessionalReport | null | undefined): Re
 }
 
 /**
- * voce-recebe-com-a-chave-desligada (Andre, 07/11): o Backend manda em `receives` so o valor
- * declarado. Com a chave desligada, nada e descontado: o profissional recebe tambem as taxas.
- * campos-seguem-a-chave (BAK 882f20f): depois do deploy, `receives` ja vem com o total. O `total`
- * do cliente e o teto, para nao somar as taxas duas vezes.
+ * O numero do topo sem a conta do periodo; backend antigo, sem `netRevenue`, cai no total.
+ * voce-recebe-com-a-chave-desligada (DEC-186): desde o Backend 1db8ba8 (no staging em f205b75),
+ * `receives` e `netRevenue` ja seguem a chave de taxa (desligada: o total que o cliente pagou).
+ * O app mostra o que o Backend manda, sem somar as taxas (antes somava, com o total como teto).
  */
-export function recebeComAChave(
-  recebe: number | null,
-  taxas: number | null,
-  taxasAtivas: boolean,
-  total: number | null = null
-): number | null {
-  if (recebe === null || taxasAtivas) return recebe;
-  const soma = Math.round((recebe + (taxas ?? 0)) * 100) / 100;
-  return total === null ? soma : Math.min(soma, Math.max(recebe, total));
-}
-
-/** O numero do topo sem a conta do periodo; backend antigo, sem `netRevenue`, cai no total. */
-export function recebidoDoRelatorio(r: ProfessionalReport | null | undefined, taxasAtivas: boolean): number {
-  const liquido = numero(r?.netRevenue);
-  if (liquido === null) return numero(r?.totalRevenue) ?? 0;
-  return recebeComAChave(liquido, numero(r?.fees_total), taxasAtivas, numero(r?.totalRevenue)) ?? 0;
+export function recebidoDoRelatorio(r: ProfessionalReport | null | undefined): number {
+  return numero(r?.netRevenue) ?? numero(r?.totalRevenue) ?? 0;
 }
 
 export type ParteDoCorte = { texto: string; taxa: boolean };
@@ -60,10 +46,10 @@ export function linhaDoCorte(c: CorteDoRelatorio): string {
 }
 
 /** As partes da linha do corte; a de taxas vem marcada, para a tela riscar (PAR-6). */
-export function partesDoCorte(c: CorteDoRelatorio, taxasAtivas = true): ParteDoCorte[] {
+export function partesDoCorte(c: CorteDoRelatorio): ParteDoCorte[] {
   const partes: ParteDoCorte[] = [];
   const taxas = numero(c.fees);
-  const recebe = recebeComAChave(numero(c.receives), taxas, taxasAtivas, numero(c.total_value));
+  const recebe = numero(c.receives);
   const divida = numero(c.pending_debt) ?? 0;
   const simulada = numero(c.pending_debt_simulated) ?? 0;
   if (recebe !== null) partes.push({ texto: `Recebe ${formatarReais(recebe)}`, taxa: false });
