@@ -150,6 +150,27 @@ appId: ${APP_ID}
       NOME: "09-feedback-caixa-maior"
       O_QUE: "Enviar feedback: titulo Queremos ouvir voce e a caixa grande de texto"
     label: "09.21p · print da caixa de feedback"
+# cancelar-cortado-no-feedback (Andre, 08/11): o Cancelar inteiro, com e sem teclado.
+- assertVisible:
+    id: "feedback-cancelar"
+    label: "09.21p1 · Cancelar visivel sem teclado"
+- tapOn:
+    id: "feedback-texto"
+    label: "09.21p2 · abre o teclado"
+- inputText:
+    text: "Teste do Maestro. Linha um. Linha dois. Linha tres. Linha quatro. Linha cinco. Linha seis."
+    label: "09.21p3 · escreve um texto longo"
+- assertVisible:
+    id: "feedback-cancelar"
+    label: "09.21p4 · Cancelar visivel com teclado"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "09-feedback-com-teclado"
+      O_QUE: "Enviar feedback com o teclado aberto: Enviar e Cancelar inteiros"
+    label: "09.21p5 · print com teclado"
+- hideKeyboard:
+    label: "09.21p6 · fecha o teclado"
 - tapOn:
     id: "feedback-cancelar"
     label: "09.21q · cancela"

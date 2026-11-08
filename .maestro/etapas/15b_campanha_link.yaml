@@ -17,6 +17,20 @@ appId: ${APP_ID}
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "15b.03 · roda fechar_aviso"
+# card-de-campanha-largura-total (Andre, 08/11): na Fila, o card da campanha ocupa a largura
+# toda. Se ainda nao participa, o card esta no carrossel: print para o Andre conferir.
+- runFlow:
+    when:
+      visible:
+        id: "campanha-da-home"
+    commands:
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: "15b-card-da-campanha-na-fila"
+            O_QUE: "Fila: o card da campanha ocupa a largura toda, como os outros blocos"
+          label: "15b.03a · print do card da campanha na Fila"
+    label: "15b.03a · card da campanha na Fila"
 - tapOn:
     id: "aba-perfil"
     label: "15b.04 · abre o Perfil"
