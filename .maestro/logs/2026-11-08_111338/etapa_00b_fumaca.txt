@@ -44,9 +44,7 @@ Running on vupth_android11
     Scrolling DOWN until "Sair da conta" is visible with speed 40, visibility percentage 50%, timeout 90000 ms, with centering disabled... COMPLETED
     Tap on "Sair da conta"... COMPLETED
     Run flow when id: dialogo-botao-1 is not visible...
-      Scrolling DOWN until "Sair da conta" is visible with speed 40, visibility percentage 50%, timeout 90000 ms, with centering disabled... COMPLETED
-      Tap on "Sair da conta"... COMPLETED
-    Run flow when id: dialogo-botao-1 is not visible... COMPLETED
+    Run flow when id: dialogo-botao-1 is not visible... SKIPPED
     Run confirmar.yaml...
       Assert that id: dialogo-botao-1 is visible... COMPLETED
       Tap on id: dialogo-botao-1... COMPLETED
