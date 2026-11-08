@@ -224,9 +224,13 @@ appId: ${APP_ID}
 # o navegador (fora do app), entao a bateria so confere o botao.
 - back:
     label: "07.43a · suporte · volta para o Perfil"
+# Log 2026-11-08_085151: rolando ate "Suporte" o titulo parava rente a barra de abas e a
+# legenda ficava escondida atras dela; rola ate a legenda inteira.
 - scrollUntilVisible:
-    element: "Suporte"
+    element: "dúvidas e passo a passo do app"
     direction: DOWN
+    visibilityPercentage: 100
+    timeout: 45000
     label: "07.43b · suporte · rola ate Suporte"
 - assertVisible:
     text: "dúvidas e passo a passo do app"
