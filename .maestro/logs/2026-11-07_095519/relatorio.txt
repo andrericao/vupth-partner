@@ -1,4 +1,0 @@
-Rodada 2026-11-07_095519 · TAG 095520 · commit esperado 364e082
-❌ 00_atualizacao — parou em 00.06 · espera aba-perfil
-   print: .maestro/logs/2026-11-07_095519/FALHA_00.06_espera-aba-perfil.png
-   (as etapas nao rodaram: com a versao errada o teste nao serve)
