@@ -1,6 +1,6 @@
-Rodada 2026-11-08_111338 · TAG 111338 · commit esperado 45f434a,4cd6d56
+Rodada 2026-11-08_113919 · TAG 113919 · commit esperado 45f434a,4cd6d56
 ✅ 00_atualizacao
-✅ etapa_00b_fumaca
+⏭  etapa_00b (fumaca ja passou neste commit)
 ⏭  etapa_01a (já passou no 22409a1 — a completa roda de novo)
 ⏭  etapa_01b (já passou no 22409a1 — a completa roda de novo)
 ⏭  etapa_02 (já passou no 22409a1 — a completa roda de novo)
@@ -11,8 +11,9 @@ Rodada 2026-11-08_111338 · TAG 111338 · commit esperado 45f434a,4cd6d56
 ⏭  etapa_05b (já passou no 22409a1 — a completa roda de novo)
 ⏭  etapa_06 (já passou no 22409a1 — a completa roda de novo)
 ⏭  etapa_07a (já passou no 22409a1 — a completa roda de novo)
-❌ etapa_07b — parou em ?
-   print: .maestro/logs/2026-11-08_111338/FALHA_etapa_07b.png
+✅ etapa_07b
+❌ etapa_07c — parou em 07.43k · agendamentos · rola ate Agendamentos
+   print: .maestro/logs/2026-11-08_113919/FALHA_07.43k_agendamentos-rola-ate-agendamentos.png
 ⏭  etapa_08a (já passou no 22409a1 — a completa roda de novo)
 ⏭  etapa_08b (já passou no 22409a1 — a completa roda de novo)
 ⏭  etapa_09 (já passou no 22409a1 — a completa roda de novo)

@@ -37,15 +37,16 @@ Running on vupth_android11
         Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
       Run fechar_anr.yaml... COMPLETED
       Run flow when id: dialogo-botao-0 is visible...
-        Tap on id: dialogo-botao-0... COMPLETED
-      Run flow when id: dialogo-botao-0 is visible... COMPLETED
+      Run flow when id: dialogo-botao-0 is visible... SKIPPED
       Run flow when id: android:id/button1 is visible...
       Run flow when id: android:id/button1 is visible... SKIPPED
     Run fechar_aviso.yaml... COMPLETED
     Scrolling DOWN until "Sair da conta" is visible with speed 40, visibility percentage 50%, timeout 90000 ms, with centering disabled... COMPLETED
     Tap on "Sair da conta"... COMPLETED
     Run flow when id: dialogo-botao-1 is not visible...
-    Run flow when id: dialogo-botao-1 is not visible... SKIPPED
+      Scrolling DOWN until "Sair da conta" is visible with speed 40, visibility percentage 50%, timeout 90000 ms, with centering disabled... COMPLETED
+      Tap on "Sair da conta"... COMPLETED
+    Run flow when id: dialogo-botao-1 is not visible... COMPLETED
     Run confirmar.yaml...
       Assert that id: dialogo-botao-1 is visible... COMPLETED
       Tap on id: dialogo-botao-1... COMPLETED
@@ -216,91 +217,27 @@ Running on vupth_android11
     Run flow when id: android:id/button1 is visible... SKIPPED
   Run ../apoio/fechar_aviso.yaml... COMPLETED
   07.70 · agenda · volta para o Perfil... COMPLETED
-  07.31 · aparencia · toca em aba-perfil... COMPLETED
-  07.32 · roda fechar_aviso...
-    Wait for animation to end within 6000 ms... COMPLETED
-    Run fechar_anr.yaml...
-      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
-      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
-    Run fechar_anr.yaml... COMPLETED
-    Run flow when id: dialogo-botao-0 is visible...
-    Run flow when id: dialogo-botao-0 is visible... SKIPPED
-    Run flow when id: android:id/button1 is visible...
-    Run flow when id: android:id/button1 is visible... SKIPPED
-  07.32 · roda fechar_aviso... COMPLETED
-  07.33 · aparencia · rola ate Aparência... COMPLETED
-  07.34 · aparencia · toca em Aparência... COMPLETED
-  07.35 · aparencia · toca em Tamanho da fonte... COMPLETED
-  07.36 · aparencia · escolhe +2... COMPLETED
-  07.37 · aparencia · toca em Salvar... COMPLETED
-  07.38 · aparencia · continua na tela Aparência... COMPLETED
-  07.39 · aparencia · confere +2... COMPLETED
-  07.40 · aparencia · toca em Tamanho da fonte... COMPLETED
-  07.41 · aparencia · escolhe Normal... COMPLETED
-  07.42 · aparencia · toca em Salvar... COMPLETED
-  07.43 · aparencia · confere Normal... COMPLETED
-  07.43a · suporte · volta para o Perfil... COMPLETED
-  07.43b · suporte · rola ate Suporte... COMPLETED
-  07.43c · suporte · o botao Suporte esta no Perfil... COMPLETED
-  07.43d · cupom · rola ate Promoções... COMPLETED
-  07.43e · cupom · toca em Promoções... COMPLETED
-  07.43e1 · indicacao · o bloco Seu link aparece... COMPLETED
-  07.43e2 · indicacao · conta nova: nenhum cliente ainda... COMPLETED
-  07.43e3 · indicacao · conta nova: R$ 0,00 a receber... COMPLETED
-  07.43f · cupom · toca no campo Cupom... COMPLETED
-  07.43g · cupom · digita um cupom que nao existe... COMPLETED
-  Hide Keyboard... COMPLETED
-  07.43h · cupom · toca em Ativar... COMPLETED
-  07.43i · cupom · Cupom não encontrado.... COMPLETED
-  07.43j · cupom · volta ao Perfil... COMPLETED
-  07.43k · agendamentos · rola ate Agendamentos... COMPLETED
-  07.43l · agendamentos · toca em Agendamentos... COMPLETED
-  07.43m · agendamentos · conta nova: nenhum agendamento... COMPLETED
-  07.43m2 · agendamentos · sem etiqueta de pagamento adiantado... COMPLETED
-  07.43n · agendamentos · volta ao Perfil... COMPLETED
   07.44 · roda sair_profissional...
     Tap on id: aba-perfil... COMPLETED
     Run fechar_aviso.yaml...
       Wait for animation to end within 6000 ms... COMPLETED
       Run fechar_anr.yaml...
         Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
-io.grpc.StatusRuntimeException: UNAVAILABLE
-	at io.grpc.stub.ClientCalls.toStatusRuntimeException(ClientCalls.java:275)
-	at io.grpc.stub.ClientCalls.getUnchecked(ClientCalls.java:256)
-	at io.grpc.stub.ClientCalls.blockingUnaryCall(ClientCalls.java:169)
-	at maestro_android.MaestroDriverGrpc$MaestroDriverBlockingStub.deviceInfo(MaestroDriverGrpc.java:740)
-	at maestro.drivers.AndroidDriver.deviceInfo$lambda$5(AndroidDriver.kt:201)
-	at maestro.drivers.AndroidDriver.runDeviceCall(AndroidDriver.kt:1273)
-	at maestro.drivers.AndroidDriver.deviceInfo(AndroidDriver.kt:200)
-	at maestro.ViewHierarchy$Companion.from-8JJjmZI(ViewHierarchy.kt:28)
-	at maestro.Maestro$findElementWithTimeout$found$1$1.invoke-prqvCes(Maestro.kt:441)
-	at maestro.Maestro$findElementWithTimeout$found$1$1.invoke(Maestro.kt:440)
-	at kotlinx.coroutines.InterruptibleKt.runInterruptibleInExpectedContext(Interruptible.kt:48)
-	at kotlinx.coroutines.InterruptibleKt.access$runInterruptibleInExpectedContext(Interruptible.kt:1)
-	at kotlinx.coroutines.InterruptibleKt$runInterruptible$2.invokeSuspend(Interruptible.kt:40)
-	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
-	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
-Caused by: java.io.IOException: Command failed (host:transport:emulator-5554): device offline
-	at dadb.adbserver.AdbServer.send$dadb(AdbServer.kt:103)
-	at dadb.adbserver.AdbServerDadb.open(AdbServer.kt:148)
-	at maestro.drivers.AndroidDriver.channel$lambda$0(AndroidDriver.kt:81)
-	at maestro.android.AdbSocket.connect(AdbSocketFactory.kt:40)
-	at maestro.android.AdbSocket.connect(AdbSocketFactory.kt:44)
-	at maestro.android.AdbSocketFactory.createSocket(AdbSocketFactory.kt:19)
-	at maestro.android.AdbSocketFactory.createSocket(AdbSocketFactory.kt:25)
-	at io.grpc.okhttp.OkHttpClientTransport$3.run(OkHttpClientTransport.java:535)
-	at io.grpc.internal.SerializingExecutor.run(SerializingExecutor.java:133)
-	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-	at java.base/java.lang.Thread.run(Thread.java:1583)
-
-
-==== Debug output (logs & screenshots) ====
-
-/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/logs/2026-11-08_111338/etapa_07b
+        Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+      Run fechar_anr.yaml... COMPLETED
+      Run flow when id: dialogo-botao-0 is visible...
+      Run flow when id: dialogo-botao-0 is visible... SKIPPED
+      Run flow when id: android:id/button1 is visible...
+      Run flow when id: android:id/button1 is visible... SKIPPED
+    Run fechar_aviso.yaml... COMPLETED
+    Scrolling DOWN until "Sair da conta" is visible with speed 40, visibility percentage 50%, timeout 90000 ms, with centering disabled... COMPLETED
+    Tap on "Sair da conta"... COMPLETED
+    Run flow when id: dialogo-botao-1 is not visible...
+    Run flow when id: dialogo-botao-1 is not visible... SKIPPED
+    Run confirmar.yaml...
+      Assert that id: dialogo-botao-1 is visible... COMPLETED
+      Tap on id: dialogo-botao-1... COMPLETED
+    Run confirmar.yaml... COMPLETED
+    Assert that "Como você vai usar o Vupth?" is visible... COMPLETED
+  07.44 · roda sair_profissional... COMPLETED
+07.00 · roda 07b_perfil... COMPLETED

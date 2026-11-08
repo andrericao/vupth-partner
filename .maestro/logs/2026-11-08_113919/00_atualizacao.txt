@@ -5,9 +5,7 @@ Running on vupth_android11
 00.02a · fecha a cortina de notificacoes, se ficou aberta...
   Run fechar_anr.yaml...
     Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
-      Tap on "(Wait|Aguardar|Esperar)"... COMPLETED
-      Wait for animation to end within 6000 ms... COMPLETED
-    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... COMPLETED
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
   Run fechar_anr.yaml... COMPLETED
   Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible...
   Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible... SKIPPED
@@ -32,7 +30,10 @@ Running on vupth_android11
 00.04 · espera a entrada... COMPLETED
 00.04b · o commit ja foi verificado? (PULAR_ATUALIZACAO)... COMPLETED
 Run flow when ${output.PULAR} is true...
-Run flow when false is true... SKIPPED
+  00.04c · espera o commit no rodape da entrada... COMPLETED
+  Copy text from element with id: app-commit... COMPLETED
+  Run ${output.INSTALADO = String(maestro.copiedText).trim()}... COMPLETED
+Run flow when true is true... COMPLETED
 00.05 · entra como o profissional da 00...
   Tap on id: go-login... COMPLETED
   Tap on id: login-email... COMPLETED
