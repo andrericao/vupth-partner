@@ -51,6 +51,13 @@ appId: ${APP_ID}
 - assertVisible:
     text: ".*para qualquer serviço.*"
     label: "15b.10b · a explicacao diz que vale para qualquer servico"
+# rodape-colado-no-botao (Andre, 08/11): o Participar com o respiro de baixo igual ao do card.
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "15b-participar-com-respiro"
+      O_QUE: "Promocoes: o Participar com o mesmo respiro embaixo que em cima e dos lados (sem encostar na borda)"
+    label: "15b.10c · print do Participar no card"
 - tapOn:
     text: "Participar"
     label: "15b.11 · Participar"

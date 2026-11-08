@@ -1,5 +1,5 @@
 import { render, fireEvent } from "@testing-library/react-native";
-import { NwButton } from "../nw/Button";
+import { NwButton, semAlturaFixa } from "../nw/Button";
 
 // Primitiva NativeWind — nao precisa do GluestackUIProvider (RN puro + className).
 describe("NwButton (primitiva NativeWind)", () => {
@@ -49,5 +49,32 @@ describe("NwButton (primitiva NativeWind)", () => {
       const view = render(<NwButton title={variant} variant={variant} />);
       expect(view.getByText(variant)).toBeTruthy();
     }
+  });
+
+  // rodape-colado-no-botao (Andre, 08/11): medido no emulador, o Participar ficava a 3,6 dp da
+  // borda do cartao (py-4 = 16): o pai reservava o h-12 (48) e o botao desenhava o min-h (54).
+  describe("rodape-colado-no-botao: altura fixa sai do botao pilula", () => {
+    it("tira h-N, h-[..] e h-px, e mantem o resto", () => {
+      expect(semAlturaFixa("h-12 mt-3")).toBe("mt-3");
+      expect(semAlturaFixa("flex-1 h-9 mt-0")).toBe("flex-1 mt-0");
+      expect(semAlturaFixa("h-[48px] px-6 self-start")).toBe("px-6 self-start");
+      expect(semAlturaFixa("h-px")).toBe("");
+    });
+
+    it("nao confunde min-h, max-h nem outras classes com h", () => {
+      expect(semAlturaFixa("min-h-12 max-h-20 shadow-md mt-2")).toBe("min-h-12 max-h-20 shadow-md mt-2");
+    });
+
+    it("toda chamada do app que passa h-N num botao pilula fica sem ela (o respiro do cartao volta)", () => {
+      const chamadas = ["h-12 mt-2", "h-12 mt-3", "flex-1 h-11", "h-10 mt-1", "h-9 px-4 mt-0", "h-12 self-start px-6"];
+      for (const c of chamadas) expect(semAlturaFixa(c)).not.toMatch(/(^|\s)h-/);
+    });
+
+    it("renderiza com a altura fixa pedida sem quebrar", () => {
+      const view = render(<NwButton title="Participar" className="h-12 mt-2" />);
+      expect(view.getByText("Participar")).toBeTruthy();
+      const ghost = render(<NwButton title="Ver" variant="vupthGhost" className="h-9" />);
+      expect(ghost.getByText("Ver")).toBeTruthy();
+    });
   });
 });
