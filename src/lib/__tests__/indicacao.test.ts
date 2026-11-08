@@ -7,6 +7,7 @@ import {
   mensagemDaAdesao,
   aLiberar,
   andamentoDaCampanha,
+  numerosDaCampanha,
 } from "@lib/indicacao";
 
 jest.mock("@lib/api", () => ({ api: { get: jest.fn(), post: jest.fn() } }));
@@ -68,5 +69,12 @@ describe("indicacao", () => {
     expect(andamentoDaCampanha({ referred: 2, credited: 1 })).toBe("2 chegaram · 1 concluiu o corte");
     expect(andamentoDaCampanha({ referred: 1, credited: 2 })).toBe("1 chegou · 2 concluíram o corte");
     expect(andamentoDaCampanha({})).toBe("0 chegaram · 0 concluíram o corte");
+  });
+
+  it("premio-nao-aparece-no-app: le os numeros com o nome que o staging manda (referred_clients)", () => {
+    // o /referrals/me da conta do Fabiano (08/11)
+    expect(numerosDaCampanha({ referred_clients: 1, credited_clients: 1 })).toEqual({ chegaram: 1, concluiram: 1 });
+    expect(andamentoDaCampanha({ referred_clients: 2, credited_clients: 1 })).toBe("2 chegaram · 1 concluiu o corte");
+    expect(numerosDaCampanha({ referred: 3, referred_clients: 9 })).toEqual({ chegaram: 3, concluiram: 0 });
   });
 });

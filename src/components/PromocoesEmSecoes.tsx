@@ -9,6 +9,7 @@ import {
   clientesQueChegaram,
   aReceber,
   andamentoDaCampanha,
+  numerosDaCampanha,
   participarDaCampanha,
   mensagemDaAdesao,
   type MeuLink,
@@ -285,8 +286,8 @@ export function PromocoesEmSecoes({
                   accessibilityLabel={andamentoDaCampanha(c)}
                   className="flex-row gap-2 mt-3"
                 >
-                  <Numero rotulo="Chegaram" valor={c.referred ?? 0} />
-                  <Numero rotulo="Concluíram o corte" valor={c.credited ?? 0} />
+                  <Numero rotulo="Chegaram" valor={numerosDaCampanha(c).chegaram} />
+                  <Numero rotulo="Concluíram o corte" valor={numerosDaCampanha(c).concluiram} />
                 </View>
                 <Text
                   selectable

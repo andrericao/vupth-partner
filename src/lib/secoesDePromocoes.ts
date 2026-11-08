@@ -61,13 +61,16 @@ export function separarEmSecoes({ meu, noAr, cupons }: DadosDasPromocoes, agora:
     (c) => c.type !== "REFERRAL_BONUS" && !!c.code && !cupons.some((m) => m.id === c.id) && !estadoDoPrazo(c, agora)
   );
 
+  // premio-nao-aparece-no-app (08/11): o /campaigns/me tambem lista a campanha de link em que a
+  // pessoa entrou; ela ja aparece pelo /referrals/me, entao nao vira um segundo cartao de cupom.
+  const soCupons = cupons.filter((c) => c.type !== "REFERRAL_BONUS");
   return {
     linksAtivos,
-    cuponsAtivos: cupons.filter((c) => !cupomPassado(c, agora)),
+    cuponsAtivos: soCupons.filter((c) => !cupomPassado(c, agora)),
     linksDisponiveis,
     cuponsDisponiveis,
     linksPassados,
-    cuponsPassados: cupons.filter((c) => cupomPassado(c, agora)),
+    cuponsPassados: soCupons.filter((c) => cupomPassado(c, agora)),
   };
 }
 
