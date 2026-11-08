@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { View, ScrollView, useWindowDimensions } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -36,6 +37,10 @@ export function CarrosselDeCampanhas({
   participo = idsEmQueParticipo,
 }: Props) {
   const { width } = useWindowDimensions();
+  // card-de-campanha-largura-total (Andre, 08/11): sem largura, um card so dentro do ScrollView
+  // horizontal encolhia ao texto (menos da metade da tela). Agora ocupa o bloco todo, menos as
+  // margens de 16, como os outros blocos da Fila; a medida vem do proprio bloco (onLayout).
+  const [bloco, setBloco] = useState(width);
   const { data } = useQuery({
     queryKey: ["campanhas-ativas", de],
     queryFn: async () => {
@@ -56,10 +61,13 @@ export function CarrosselDeCampanhas({
   };
   // Largura do card = medida padrao dos dois apps (Andre, 29/10): um card so ocupa a tela menos as
   // margens de 16; com varios, tela - 64 (no minimo 220).
-  const largura = campanhas.length > 1 ? Math.max(width - 64, 220) : undefined;
+  const largura =
+    campanhas.length > 1
+      ? Math.max(bloco - 64, 220)
+      : Math.max(bloco - ESPACO_DO_CARROSSEL.paddingHorizontal * 2, 220);
 
   return (
-    <View className="mt-3 mb-4" testID="campanhas-da-home">
+    <View className="mt-3 mb-4" testID="campanhas-da-home" onLayout={(e) => setBloco(e.nativeEvent.layout.width)}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -67,7 +75,7 @@ export function CarrosselDeCampanhas({
         scrollEnabled={campanhas.length > 1}
       >
         {campanhas.map((c) => (
-          <View key={c.id} style={largura ? { width: largura } : undefined}>
+          <View key={c.id} testID="campanha-da-home-largura" style={{ width: largura }}>
             <CardDeCampanha
               campanha={c}
               linha={[beneficioDaCampanha(c), validadeDaCampanha(c)].filter(Boolean).join(" · ")}
