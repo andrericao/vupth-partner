@@ -78,7 +78,13 @@ describe("PromocoesEmSecoes", () => {
       });
       const ativas = await r.findByTestId("promocoes-ativas");
       const cartao = within(ativas).getByTestId("link-indicacao-campanha");
-      expect(within(cartao).getByText("1 chegou · 1 concluiu o corte")).toBeTruthy();
+      // campanhas-visual (opcao A): os numeros lado a lado; o leitor de tela ouve a frase inteira
+      const numeros = within(cartao).getByTestId("link-indicacao-numeros-c1");
+      expect(numeros.props.accessibilityLabel).toBe("1 chegou · 1 concluiu o corte");
+      expect(within(numeros).getByText("Chegaram")).toBeTruthy();
+      expect(within(numeros).getByText("Concluíram o corte")).toBeTruthy();
+      expect(within(ativas).getByText("Ativas")).toBeTruthy();
+      expect(r.getByTestId("promocoes-ativas-contador").props.children).toBe(1);
       expect(within(cartao).getByTestId("link-indicacao-receber").props.children).toBe("R$ 5,00 a receber");
       expect(within(cartao).getByTestId("link-indicacao-liberar").props.children).toBe("R$ 5,00 a liberar pelo VUPTH");
       // os numeros batem: nada de "1 cliente chegou pelo seu link" fora do cartao
@@ -120,6 +126,11 @@ describe("PromocoesEmSecoes", () => {
       const passadas = await r.findByTestId("promocoes-passadas");
       expect(within(passadas).getByTestId("link-indicacao-passada-estado")).toBeTruthy();
       expect(within(passadas).getAllByTestId("cupom-passado")).toHaveLength(2);
+      // campanhas-visual (opcao A): titulo, contador e lista compacta, sem o ticket
+      expect(within(passadas).getByText("Passadas")).toBeTruthy();
+      expect(r.getByTestId("promocoes-passadas-contador").props.children).toBe(3);
+      expect(within(passadas).queryByTestId("cupom-passado-valor")).toBeNull();
+      expect(within(passadas).getAllByText("Dez por cento · 10%")).toHaveLength(2);
       expect(r.queryByTestId("promocoes-ativas")).toBeNull();
       // tocar no vencido abre Promocao encerrada
       fireEvent.press(within(passadas).getAllByTestId("cupom-passado")[0]);
@@ -147,7 +158,9 @@ describe("PromocoesEmSecoes", () => {
         listarNoAr: jest.fn().mockResolvedValue([{ ...ABERTA, description: "R$ 5 por cliente que cortar." }]),
       });
       const card = await r.findByTestId("link-indicacao-aberta");
-      expect(r.queryByTestId("link-indicacao-participar")).toBeNull();
+      // campanhas-visual (opcao A): o Participar ja esta no card; o toque so abre a explicacao
+      expect(r.getByTestId("link-indicacao-participar")).toBeTruthy();
+      expect(r.queryByTestId("link-indicacao-explicacao")).toBeNull();
       fireEvent.press(card);
       expect(r.getByText("R$ 5 por cliente que cortar.")).toBeTruthy();
       expect(r.getByText("Vale todos os dias, para qualquer serviço.")).toBeTruthy();
