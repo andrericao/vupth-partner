@@ -44,12 +44,12 @@ describe("CarrosselDeCampanhas", () => {
 
   it("campanha-do-card-sem-participar: o toque leva a Promocoes com a campanha aberta", async () => {
     const push = jest.spyOn(router, "push").mockImplementation(() => {});
-    const r = comQuery(<CarrosselDeCampanhas listar={jest.fn().mockResolvedValue([c("1", "Teste link")])} />);
+    const r = comQuery(<CarrosselDeCampanhas listar={jest.fn().mockResolvedValue([c("1", "Teste link")])} participo={NENHUMA} />);
     fireEvent.press(await r.findByTestId("campanha-da-home"));
     expect(push).toHaveBeenCalledWith("/(professional)/promocoes?campanha=1");
     r.unmount();
 
-    const r2 = comQuery(<CarrosselDeCampanhas de="owner" listar={jest.fn().mockResolvedValue([c("1", "Teste link")])} />);
+    const r2 = comQuery(<CarrosselDeCampanhas de="owner" listar={jest.fn().mockResolvedValue([c("1", "Teste link")])} participo={NENHUMA} />);
     fireEvent.press(await r2.findByTestId("campanha-da-home"));
     expect(push).toHaveBeenCalledWith("/(owner)/promocoes?from=owner&campanha=1");
     push.mockRestore();
