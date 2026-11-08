@@ -14,4 +14,9 @@ describe("ordem da tela da Fila", () => {
     expect(atendimento).toBeGreaterThan(cabecalho);
     expect(fila).toBeGreaterThan(atendimento);
   });
+
+  it("vao-entre-card-atendendo-e-proximo: o card do atendimento tem o vao de 12 px da lista embaixo", () => {
+    const card = tela.slice(tela.indexOf("function ServingCard("), tela.indexOf("export default function"));
+    expect(card).toMatch(/rounded-card mt-4 mb-3/);
+  });
 });

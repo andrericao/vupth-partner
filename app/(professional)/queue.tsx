@@ -104,7 +104,9 @@ function ServingCard({
     // nos dois temas). E o card mais claro da tela de proposito: e o que esta
     // acontecendo agora. No pausado o texto e branco nos dois temas.
     <View
-      className={`p-4 rounded-card mt-4 ${isPaused ? "bg-vupth-accentPeach" : "bg-vupth-green"}`}
+      // vao-entre-card-atendendo-e-proximo (Andre, 08/11): com o cabecalho da lista em cima
+      // (cc6ecfd), o card do proximo vem logo abaixo; mb-3 e o vao de 12 px da lista.
+      className={`p-4 rounded-card mt-4 mb-3 ${isPaused ? "bg-vupth-accentPeach" : "bg-vupth-green"}`}
     >
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-1.5">

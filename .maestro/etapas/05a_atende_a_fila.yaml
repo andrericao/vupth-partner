@@ -74,6 +74,13 @@ appId: ${APP_ID}
     below:
       id: "adicionar-cliente-topo"
     label: "05.06a · o cabecalho da lista fica acima do atendimento"
+# vao-entre-card-atendendo-e-proximo (Andre, 08/11): o card verde e o do proximo com 12 px entre eles.
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "05-vao-entre-atendimento-e-proximo"
+      O_QUE: "Fila: o card verde do atendimento e o card do proximo cliente com o vao de 12 px"
+    label: "05.06b · print do vao entre o atendimento e o proximo"
 
 # Pausar e retomar pelo menu do card verde (um toque abre)
 - tapOn:
