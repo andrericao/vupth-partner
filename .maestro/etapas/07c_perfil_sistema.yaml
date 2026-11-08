@@ -102,9 +102,10 @@ appId: ${APP_ID}
     label: "07.43j · cupom · volta ao Perfil"
 
 # agenda-do-profissional-partner: Agendamentos (conta nova: nada marcado).
+# Log 2026-11-08_113919: depois do Cupom o Perfil volta rolado ate o fim; Agendamentos fica em cima.
 - scrollUntilVisible:
     element: "Agendamentos"
-    direction: DOWN
+    direction: UP
     visibilityPercentage: 50
     centerElement: true
     timeout: 30000
