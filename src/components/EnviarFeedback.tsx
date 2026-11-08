@@ -10,7 +10,10 @@ import { enviarFeedback, FEEDBACK_MAX } from "@lib/feedbackPorEmail";
 // confirma com "Obrigado". Só logado (o Perfil já é).
 // feedback-caixa-maior (Andre, 07/11): caixa de umas 7 linhas, que cresce ao digitar; o contador
 // so aparece perto do teto do Backend.
-const CAIXA_GRANDE = { minHeight: 168, paddingVertical: 12, textAlignVertical: "top" } as const;
+// cancelar-cortado-no-feedback (Andre, 08/11): com 168 e crescendo sem teto, o Cancelar saia
+// pela borda de baixo do modal (no Android o teclado encolhe a janela, nao a altura do modal).
+// Agora umas 5 linhas e teto de 6: passou disso, o texto rola dentro da caixa.
+const CAIXA_GRANDE = { minHeight: 112, maxHeight: 136, paddingVertical: 12, textAlignVertical: "top" } as const;
 const AVISO_DO_TETO = 100;
 
 export function EnviarFeedback({ visivel, onFechar }: { visivel: boolean; onFechar: () => void }) {

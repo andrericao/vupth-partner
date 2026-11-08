@@ -42,7 +42,16 @@ describe("EnviarFeedback", () => {
     const caixa = getByTestId("feedback-texto");
     expect(caixa.props.multiline).toBe(true);
     expect(caixa.props.maxLength).toBe(1000);
-    expect(StyleSheet.flatten(caixa.props.style).minHeight).toBeGreaterThanOrEqual(160);
+    expect(StyleSheet.flatten(caixa.props.style).minHeight).toBeGreaterThanOrEqual(100);
+  });
+
+  it("cancelar-cortado-no-feedback: a caixa tem teto, para o Cancelar caber inteiro", () => {
+    const { getByTestId } = render(<EnviarFeedback visivel onFechar={jest.fn()} />);
+    const estilo = StyleSheet.flatten(getByTestId("feedback-texto").props.style);
+    expect(estilo.maxHeight).toBeLessThanOrEqual(140);
+    expect(estilo.maxHeight).toBeGreaterThanOrEqual(estilo.minHeight);
+    fireEvent.changeText(getByTestId("feedback-texto"), "linha\n".repeat(30));
+    expect(getByTestId("feedback-cancelar")).toBeTruthy();
   });
 
   it("o contador so aparece perto do teto", () => {
