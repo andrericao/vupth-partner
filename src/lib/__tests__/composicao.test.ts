@@ -3,6 +3,7 @@ import {
   somaDasContas,
   servicosComPrecoAntigo,
   avisoDoPrecoAntigo,
+  voceRecebeDaConta,
   type Composicao,
 } from "@lib/composicao";
 
@@ -119,5 +120,30 @@ describe("preco antigo", () => {
       "O serviço Asadelta está com preço antigo: a sua parte nesses atendimentos é estimada. Para atualizar: Perfil → Meus serviços → Editar → Salvar."
     );
     expect(avisoDoPrecoAntigo(["A", "B", "C"])).toContain("Os serviços A, B e C estão");
+  });
+});
+
+describe("voceRecebeDaConta (voce-recebe-com-a-chave-desligada)", () => {
+  const conta = (over: Partial<Composicao> = {}): Composicao => ({
+    clientePagou: 52.9,
+    voceRecebeu: 50,
+    empresaDePagamento: 1.99,
+    app: 1.06,
+    arredondamento: -0.15,
+    outros: 0,
+    estimados: [],
+    ...over,
+  });
+
+  it("chave ligada: o valor declarado", () => {
+    expect(voceRecebeDaConta(conta(), true)).toBe(50);
+  });
+
+  it("chave desligada: o total que o cliente pagou", () => {
+    expect(voceRecebeDaConta(conta(), false)).toBe(52.9);
+  });
+
+  it("chave desligada: multa e ajuste ficam na linha deles", () => {
+    expect(voceRecebeDaConta(conta({ clientePagou: 57.9, outros: 5 }), false)).toBe(52.9);
   });
 });

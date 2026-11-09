@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { View, Text } from "react-native";
+import { View, Text, Pressable } from "react-native";
 import { NwButton } from "@components/nw/Button";
 import { CardDeCampanha } from "@components/CardDeCampanha";
 import { PromocaoEncerradaModal, type MotivoDaPromocao } from "@components/PromocaoEncerradaModal";
@@ -9,6 +9,7 @@ import {
   clientesQueChegaram,
   aReceber,
   andamentoDaCampanha,
+  numerosDaCampanha,
   participarDaCampanha,
   mensagemDaAdesao,
   type MeuLink,
@@ -25,9 +26,10 @@ import {
   diasDaCampanha,
   estadoDoPrazo,
   motivoDoErro,
+  valorDoCard,
   type Campanha,
 } from "@lib/campanhas";
-import { separarEmSecoes, dinheiroDaIndicacao, cupomPassado } from "@lib/secoesDePromocoes";
+import { separarEmSecoes, dinheiroDaIndicacao } from "@lib/secoesDePromocoes";
 
 // promocoes-em-secoes (Andre, 05/11): a tela Promocoes em Ativas, Disponiveis e
 // Passadas (regras em secoesDePromocoes.ts). Sem campanha de link, o cartao "SEU
@@ -44,16 +46,92 @@ type Props = {
   versao?: number;
   /** Avisa que a pessoa entrou numa campanha (o carrossel da Home deixa de mostra-la). */
   aoMudar?: () => void;
+  /** Veio do card da Home: abre esta campanha em Disponiveis, ja com o Participar. */
+  campanhaAberta?: string;
 };
 
 const MENSAGEM = { titulo: "Vupth", mensagem: "Entre na fila da barbearia pelo app Vupth:" };
 
-function Secao({ titulo, testID, children }: { titulo: string; testID: string; children: ReactNode }) {
+// campanhas-visual (Andre, 08/11, opcao A do mockup S105): cada secao tem titulo de verdade,
+// um contador e uma linha que explica; o Participar ja aparece no card disponivel; as
+// Passadas viram uma lista compacta, sem o ticket. So disposicao: nenhuma regra muda.
+function Secao({
+  titulo,
+  contador,
+  legenda,
+  testID,
+  children,
+}: {
+  titulo: string;
+  contador: number;
+  legenda?: string;
+  testID: string;
+  children: ReactNode;
+}) {
   return (
     <View testID={testID} className="mt-6 gap-3">
-      <Text className="font-body text-f11 font-bold tracking-wider text-vupth-textSecondary">{titulo}</Text>
+      <View>
+        <View className="flex-row items-center gap-2">
+          <Text className="font-display text-xl text-vupth-textPrimary">{titulo}</Text>
+          <View className="bg-vupth-surface rounded-full px-2 py-0.5">
+            <Text testID={`${testID}-contador`} className="font-body text-xs font-bold text-vupth-textPrimary">
+              {contador}
+            </Text>
+          </View>
+        </View>
+        {legenda ? <Text className="font-body text-xs text-vupth-textSecondary mt-0.5">{legenda}</Text> : null}
+      </View>
       {children}
     </View>
+  );
+}
+
+// Os numeros da campanha ativa, lado a lado (eram a linha "0 chegaram · 0 concluiram o corte").
+function Numero({ rotulo, valor }: { rotulo: string; valor: number }) {
+  return (
+    <View className="flex-1 bg-vupth-background rounded-lg px-3 py-2">
+      <Text className="font-body text-f11 text-vupth-textSecondary">{rotulo}</Text>
+      <Text className="font-display text-base text-vupth-textPrimary">{valor}</Text>
+    </View>
+  );
+}
+
+// Uma campanha passada: uma linha so, nome e valor, com o selo do estado.
+function LinhaPassada({
+  campanha,
+  linha,
+  selo,
+  onPress,
+  testID,
+}: {
+  campanha: Pick<Campanha, "type" | "value_amount" | "value_percent" | "name">;
+  linha?: string | null;
+  selo: string;
+  onPress?: () => void;
+  testID: string;
+}) {
+  const conteudo = (
+    <View className="flex-row items-center justify-between gap-3 bg-vupth-surface rounded-xl px-3.5 py-3">
+      <View className="flex-1">
+        <Text className="font-heading text-sm text-vupth-textPrimary">{`${campanha.name} · ${valorDoCard(campanha)}`}</Text>
+        {linha ? <Text className="font-body text-xs text-vupth-textSecondary mt-0.5">{linha}</Text> : null}
+      </View>
+      <View testID={`${testID}-estado`} className="border border-vupth-border rounded-full px-2 py-0.5">
+        <Text className="font-body text-f11 font-bold text-vupth-textSecondary">{selo}</Text>
+      </View>
+    </View>
+  );
+  if (!onPress) return <View testID={testID}>{conteudo}</View>;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={campanha.name}
+      onPress={onPress}
+      className="active:opacity-80"
+    >
+      {conteudo}
+    </Pressable>
   );
 }
 
@@ -66,6 +144,7 @@ export function PromocoesEmSecoes({
   compartilhar = compartilharComAviso,
   versao = 0,
   aoMudar,
+  campanhaAberta,
 }: Props) {
   const [meu, setMeu] = useState<MeuLink | null>(null);
   const [noAr, setNoAr] = useState<Campanha[]>([]);
@@ -75,6 +154,12 @@ export function PromocoesEmSecoes({
   const [ativandoId, setAtivandoId] = useState<string | null>(null);
   const [motivo, setMotivo] = useState<MotivoDaPromocao | null>(null);
   const [explicando, setExplicando] = useState<string | null>(null);
+  // A tela fica montada entre uma visita e outra: outro card da Home troca a campanha aberta.
+  const [campanhaVista, setCampanhaVista] = useState<string | undefined>(undefined);
+  if (campanhaAberta !== campanhaVista) {
+    setCampanhaVista(campanhaAberta);
+    if (campanhaAberta) setExplicando(campanhaAberta);
+  }
 
   const recarregar = useCallback(() => {
     carregar()
@@ -148,9 +233,9 @@ export function PromocoesEmSecoes({
   );
   const dinheiroNoCartao = s.linksAtivos.length === 1;
 
-  const temAtivas = s.linksAtivos.length + s.cuponsAtivos.length > 0;
-  const temDisponiveis = s.linksDisponiveis.length + s.cuponsDisponiveis.length > 0;
-  const temPassadas = s.linksPassados.length + s.cuponsPassados.length > 0;
+  const nAtivas = s.linksAtivos.length + s.cuponsAtivos.length;
+  const nDisponiveis = s.linksDisponiveis.length + s.cuponsDisponiveis.length;
+  const nPassadas = s.linksPassados.length + s.cuponsPassados.length;
 
   return (
     <View testID="link-indicacao" className="mb-6">
@@ -182,11 +267,28 @@ export function PromocoesEmSecoes({
         </View>
       ) : null}
 
-      {temAtivas ? (
-        <Secao titulo="ATIVAS" testID="promocoes-ativas">
+      {nAtivas > 0 ? (
+        <Secao
+          titulo="Ativas"
+          contador={nAtivas}
+          legenda="Você participa. Compartilhe o link para ganhar."
+          testID="promocoes-ativas"
+        >
           {s.linksAtivos.map(({ link: c, base }) => (
             <View key={c.campaign_id} testID="link-indicacao-campanha">
-              <CardDeCampanha campanha={base ?? { type: "REFERRAL_BONUS", name: c.name }} linha={andamentoDaCampanha(c)}>
+              <CardDeCampanha
+                campanha={base ?? { type: "REFERRAL_BONUS", name: c.name }}
+                linha={base ? validadeDaCampanha(base) : null}
+              >
+                <View
+                  testID={`link-indicacao-numeros-${c.campaign_id}`}
+                  accessible
+                  accessibilityLabel={andamentoDaCampanha(c)}
+                  className="flex-row gap-2 mt-3"
+                >
+                  <Numero rotulo="Chegaram" valor={numerosDaCampanha(c).chegaram} />
+                  <Numero rotulo="Concluíram o corte" valor={numerosDaCampanha(c).concluiram} />
+                </View>
                 <Text
                   selectable
                   testID={`link-indicacao-link-${c.campaign_id}`}
@@ -221,8 +323,8 @@ export function PromocoesEmSecoes({
         </Secao>
       ) : null}
 
-      {temDisponiveis ? (
-        <Secao titulo="DISPONÍVEIS" testID="promocoes-disponiveis">
+      {nDisponiveis > 0 ? (
+        <Secao titulo="Disponíveis" contador={nDisponiveis} legenda="Entre com um toque." testID="promocoes-disponiveis">
           {s.linksDisponiveis.map((c) => (
             <CardDeCampanha
               key={c.id}
@@ -244,14 +346,15 @@ export function PromocoesEmSecoes({
                   {validadeAoAtivar(c) ? (
                     <Text className="font-body text-xs text-vupth-onGreenTint">{`${validadeAoAtivar(c)}.`}</Text>
                   ) : null}
-                  <NwButton
-                    title="Participar"
-                    className="h-12 mt-2"
-                    testID="link-indicacao-participar"
-                    onPress={() => entrar(c)}
-                  />
                 </View>
               )}
+              {/* opcao A: o Participar fica no card, sem tocar antes; o toque so abre a explicacao */}
+              <NwButton
+                title="Participar"
+                className="mt-3"
+                testID="link-indicacao-participar"
+                onPress={() => entrar(c)}
+              />
             </CardDeCampanha>
           ))}
           {s.cuponsDisponiveis.map((c) => (
@@ -282,27 +385,27 @@ export function PromocoesEmSecoes({
         </Secao>
       ) : null}
 
-      {temPassadas ? (
-        <Secao titulo="PASSADAS" testID="promocoes-passadas">
+      {nPassadas > 0 ? (
+        <Secao titulo="Passadas" contador={nPassadas} testID="promocoes-passadas">
           {s.linksPassados.map(({ link: c, base }) => (
-            <CardDeCampanha
+            <LinhaPassada
               key={c.campaign_id}
               campanha={base ?? { type: "REFERRAL_BONUS", name: c.name }}
               linha={andamentoDaCampanha(c)}
-              estado="ENCERRADA"
+              selo="Encerrada"
               testID="link-indicacao-passada"
             />
           ))}
           {s.cuponsPassados.map((c) => (
-            <CardDeCampanha
+            <LinhaPassada
               key={c.id}
               campanha={c}
-              linha={[beneficioDaCampanha(c), validadeDaCampanha(c), estadoDaCampanha(c)].filter(Boolean).join(" · ")}
-              estado={cupomPassado(c) && c.status !== "USED" ? "ENCERRADA" : null}
-              codigo={c.code}
+              linha={[beneficioDaCampanha(c), validadeDaCampanha(c), c.code ? `Código: ${c.code}` : null]
+                .filter(Boolean)
+                .join(" · ")}
+              selo={c.status === "USED" ? estadoDaCampanha(c) ?? "Usado" : "Encerrada"}
               onPress={c.status !== "USED" ? () => setMotivo("ENCERRADA") : undefined}
               testID="cupom-passado"
-              acessibilidade={c.name}
             />
           ))}
         </Secao>

@@ -17,6 +17,20 @@ appId: ${APP_ID}
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "15b.03 · roda fechar_aviso"
+# card-de-campanha-largura-total (Andre, 08/11): na Fila, o card da campanha ocupa a largura
+# toda. Se ainda nao participa, o card esta no carrossel: print para o Andre conferir.
+- runFlow:
+    when:
+      visible:
+        id: "campanha-da-home"
+    commands:
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: "15b-card-da-campanha-na-fila"
+            O_QUE: "Fila: o card da campanha ocupa a largura toda, como os outros blocos"
+          label: "15b.03a · print do card da campanha na Fila"
+    label: "15b.03a · card da campanha na Fila"
 - tapOn:
     id: "aba-perfil"
     label: "15b.04 · abre o Perfil"
@@ -37,6 +51,13 @@ appId: ${APP_ID}
 - assertVisible:
     text: ".*para qualquer serviço.*"
     label: "15b.10b · a explicacao diz que vale para qualquer servico"
+# rodape-colado-no-botao (Andre, 08/11): o Participar com o respiro de baixo igual ao do card.
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "15b-participar-com-respiro"
+      O_QUE: "Promocoes: o Participar com o mesmo respiro embaixo que em cima e dos lados (sem encostar na borda)"
+    label: "15b.10c · print do Participar no card"
 - tapOn:
     text: "Participar"
     label: "15b.11 · Participar"
@@ -64,8 +85,9 @@ appId: ${APP_ID}
       - assertVisible:
           text: "Compartilhar link"
           label: "15b.13b · o botao vira Compartilhar link"
+      # campanhas-visual (opcao A, 08/11): o andamento virou dois numeros lado a lado
       - assertVisible:
-          text: ".*chegaram.*"
+          text: "Concluíram o corte"
           label: "15b.13c · o andamento da campanha"
 # promocoes-em-secoes (Andre, 05/11): a campanha em que entrou fica em ATIVAS, com o
 # link, os numeros e o dinheiro num bloco so; o print das secoes vai para o Andre.
@@ -79,8 +101,11 @@ appId: ${APP_ID}
           direction: UP
           label: "15b.14a · a secao ATIVAS"
       - assertVisible:
-          text: "ATIVAS"
-          label: "15b.14b · o titulo ATIVAS"
+          text: "Ativas"
+          label: "15b.14b · o titulo Ativas (campanhas-visual, opcao A)"
+      - assertVisible:
+          id: "promocoes-ativas-contador"
+          label: "15b.14b2 · o contador das Ativas"
       - runFlow:
           file: ../apoio/para_o_andre.yaml
           env:

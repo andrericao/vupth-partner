@@ -98,3 +98,29 @@ appId: ${APP_ID}
 - assertVisible:
     text: "Você está: Trabalhando.*"
     label: "04.51 · confere Você está: Trabalhando…"
+# loja-nasce-fechada-e-reset (BAK 5f00a07): profissional novo nasce com a fila fechada e a abre na mao.
+# Condicional: antes do deploy do Backend a fila ja vem aberta.
+- tapOn:
+    text: "Opções da fila"
+    label: "04.52 · menu da fila"
+- runFlow:
+    when:
+      visible: "Reabrir fila"
+    commands:
+      - tapOn:
+          text: "Reabrir fila"
+          label: "04.53 · abre a fila"
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+          label: "04.54 · roda fechar_aviso"
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+          label: "04.55 · roda fechar_aviso"
+    label: "04.53a · abre a fila, se nasceu fechada"
+- extendedWaitUntil:
+    visible: "Fechar fila"
+    timeout: 20000
+    label: "04.56 · a fila esta aberta"
+- tapOn:
+    id: "aba-fila"
+    label: "04.57 · volta a fila"

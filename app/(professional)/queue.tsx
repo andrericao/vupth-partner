@@ -19,8 +19,9 @@ import type { AttendanceInQueue } from "@lib/types";
 import { getApiErrorMessage, API_ENV } from "@lib/api";
 import { confirmar, avisar } from "@lib/confirmar";
 import { confirmarComArtigo } from "@lib/confirmarComArtigo";
-import { confirmarRecebimento, perguntarPagamento, perguntarForma } from "@lib/pagamento";
+import { confirmarRecebimento, perguntarPagamento } from "@lib/pagamento";
 import { perguntarValorRecebido } from "@lib/bonificacao";
+import { mostrarAvisoDeTaxas } from "@lib/avisoDeTaxas";
 import { parseApiTime, isoDate } from "@lib/time";
 import { professionalCompletion } from "@lib/completion";
 import { mensagemDoAtraso, queueMenuActions, formatServices, QUEUE_ACTION_LABEL, type QueueAction } from "@lib/queueCard";
@@ -103,7 +104,9 @@ function ServingCard({
     // nos dois temas). E o card mais claro da tela de proposito: e o que esta
     // acontecendo agora. No pausado o texto e branco nos dois temas.
     <View
-      className={`p-4 rounded-card mt-4 ${isPaused ? "bg-vupth-accentPeach" : "bg-vupth-green"}`}
+      // vao-entre-card-atendendo-e-proximo (Andre, 08/11): com o cabecalho da lista em cima
+      // (cc6ecfd), o card do proximo vem logo abaixo; mb-3 e o vao de 12 px da lista.
+      className={`p-4 rounded-card mt-4 mb-3 ${isPaused ? "bg-vupth-accentPeach" : "bg-vupth-green"}`}
     >
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-1.5">
@@ -636,20 +639,25 @@ export default function ProfessionalQueueScreen() {
 
   // finalizar-e-depois-receber (Andre, 22/10): todo Finalizar passa por aqui. O
   // corte e finalizado NA HORA, sem corpo; so depois vem "Recebeu o pagamento?".
-  // Recebi -> a forma (Pix, cartao, dinheiro, nota) e o payment/confirm (PAID).
+  // Recebi -> o payment/confirm (PAID).
   // Ainda nao -> o pagamento fica pendente e ele marca depois em Relatorios.
   // A pergunta so aparece quando ha o que receber (ja pago ou sem pagamento: nada).
   const finalizarComPagamento = async (attendanceId: string) => {
     await finishAttendance(attendanceId);
+    await receberPagamento(attendanceId);
+    // PAR-6: o modal unico vem depois do corte concluido; o Backend diz se mostra.
+    await mostrarAvisoDeTaxas();
+  };
+
+  const receberPagamento = async (attendanceId: string) => {
     const recebido = await perguntarPagamento(attendanceId, {
       cliente: currentAttendance?.id === attendanceId ? currentAttendance.clientName : null,
     });
     if (recebido === undefined) return;
     if (recebido) {
       const valorRecebido = await perguntarValorRecebido(attendanceId);
-      const forma = await perguntarForma();
       try {
-        await confirmarRecebimento(attendanceId, forma, valorRecebido);
+        await confirmarRecebimento(attendanceId, valorRecebido);
       } catch (error: any) {
         Alert.alert(
           "Atendimento finalizado",
@@ -971,45 +979,9 @@ export default function ProfessionalQueueScreen() {
             </View>
           )}
   
-          {/* Atendimento em andamento manda na tela: vem ANTES de tudo. */}
-          {/* O card inteiro abre o menu, alem dos botoes: quem tentou finalizar
-              pelo MENU (e nao pelos botoes) tem que achar as acoes onde procurou —
-              foi ali que o Andre procurou por quatro rodadas. */}
-          {currentAttendance && (
-            <Pressable
-              // Toque simples TAMBEM abre (Andre, 24/09): so segurar ninguem
-              // descobria — "nem eu sabia". Os botoes de dentro (Pausar,
-              // Finalizar) continuam agindo sozinhos: o toque vai ao mais fundo.
-              onPress={() => setMenuTarget(currentAttendance)}
-              onLongPress={() => setMenuTarget(currentAttendance)}
-              accessibilityRole="button"
-              accessibilityLabel={`Opções de ${currentAttendance.clientName}`}
-              accessibilityHint="Abre Finalizar, Pausar e Remover"
-            >
-            <ServingCard
-              attendance={currentAttendance}
-              onFinish={() =>
-                handleAction(async () => {
-                  // Pausado nao finaliza (S36): retoma e finaliza, em vez de
-                  // deixar o profissional preso num botao que e recusado.
-                  await finalizarAtendimento(
-                    currentAttendance.id,
-                    currentAttendance.status === "PAUSED",
-                    { retomar: resumeAttendance, finalizar: finalizarComPagamento }
-                  );
-                  clearAttendanceStart(currentAttendance.id);
-                  void pedirFeedbackDoApp("profissional");
-                })
-              }
-              onPause={() => handleAction(() => pauseAttendance(currentAttendance.id))}
-              onResume={() => handleAction(() => resumeAttendance(currentAttendance.id))}
-            />
-            </Pressable>
-          )}
-  
           {/* O pedido de encaixe estava so num ponto de 12px no menu ☰ — e o
               profissional nao olha o menu, olha a FILA. Fica depois do
-              atendimento em curso (que sempre manda) e ANTES da lista de espera,
+              aviso da fila, ANTES do cabecalho da lista de espera,
               porque tem relogio proprio: 5 minutos, e some sozinho. */}
           {resumoSolicitacoes && (
             <SolicitacoesCard
@@ -1092,6 +1064,43 @@ export default function ProfessionalQueueScreen() {
               </View>
               <AceitandoNovos aceitando={aceitandoNovos} onToggle={alternarAceitando} />
             </View>
+          )}
+
+          {/* lista-de-espera-acima-dos-cards (Andre, 07/11): o cabecalho da lista fica em cima, com ou sem
+              atendimento; o cliente em atendimento e a fila vem abaixo dele. */}
+          {/* O card inteiro abre o menu, alem dos botoes: quem tentou finalizar
+              pelo MENU (e nao pelos botoes) tem que achar as acoes onde procurou —
+              foi ali que o Andre procurou por quatro rodadas. */}
+          {currentAttendance && (
+            <Pressable
+              // Toque simples TAMBEM abre (Andre, 24/09): so segurar ninguem
+              // descobria — "nem eu sabia". Os botoes de dentro (Pausar,
+              // Finalizar) continuam agindo sozinhos: o toque vai ao mais fundo.
+              onPress={() => setMenuTarget(currentAttendance)}
+              onLongPress={() => setMenuTarget(currentAttendance)}
+              accessibilityRole="button"
+              accessibilityLabel={`Opções de ${currentAttendance.clientName}`}
+              accessibilityHint="Abre Finalizar, Pausar e Remover"
+            >
+            <ServingCard
+              attendance={currentAttendance}
+              onFinish={() =>
+                handleAction(async () => {
+                  // Pausado nao finaliza (S36): retoma e finaliza, em vez de
+                  // deixar o profissional preso num botao que e recusado.
+                  await finalizarAtendimento(
+                    currentAttendance.id,
+                    currentAttendance.status === "PAUSED",
+                    { retomar: resumeAttendance, finalizar: finalizarComPagamento }
+                  );
+                  clearAttendanceStart(currentAttendance.id);
+                  void pedirFeedbackDoApp("profissional");
+                })
+              }
+              onPause={() => handleAction(() => pauseAttendance(currentAttendance.id))}
+              onResume={() => handleAction(() => resumeAttendance(currentAttendance.id))}
+            />
+            </Pressable>
           )}
 
           {waitingList.length > 0 && (

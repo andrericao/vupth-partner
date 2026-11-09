@@ -17,6 +17,10 @@ export type LinkDaCampanha = {
   ends_at?: string | null;
   referred?: number | null;
   credited?: number | null;
+  // premio-nao-aparece-no-app (conta do Fabiano, 08/11): o /referrals/me do staging manda os
+  // numeros de cada campanha com estes nomes; o app so lia referred/credited e mostrava 0.
+  referred_clients?: number | null;
+  credited_clients?: number | null;
 };
 
 export type MeuLink = {
@@ -56,9 +60,15 @@ export function aLiberar(meu: Pick<MeuLink, "pending_release">): string | null {
 }
 
 /** "2 chegaram · 1 concluiu o corte". */
-export function andamentoDaCampanha(c: Pick<LinkDaCampanha, "referred" | "credited">): string {
-  const chegaram = c.referred ?? 0;
-  const concluiram = c.credited ?? 0;
+type Numeros = Pick<LinkDaCampanha, "referred" | "credited" | "referred_clients" | "credited_clients">;
+
+/** Quantos chegaram e quantos concluiram o corte nesta campanha, com qualquer um dos dois nomes. */
+export function numerosDaCampanha(c: Numeros): { chegaram: number; concluiram: number } {
+  return { chegaram: c.referred ?? c.referred_clients ?? 0, concluiram: c.credited ?? c.credited_clients ?? 0 };
+}
+
+export function andamentoDaCampanha(c: Numeros): string {
+  const { chegaram, concluiram } = numerosDaCampanha(c);
   const a = chegaram === 1 ? "1 chegou" : `${chegaram} chegaram`;
   const b = concluiram === 1 ? "1 concluiu o corte" : `${concluiram} concluíram o corte`;
   return `${a} · ${b}`;

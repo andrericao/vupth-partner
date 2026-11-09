@@ -10,6 +10,7 @@ import {
   RefreshControl,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { NwInput } from "@components/nw/Input";
 import { NwButton } from "@components/nw/Button";
@@ -17,6 +18,7 @@ import { ServiceTypeGrid } from "@components/ServiceTypeGrid";
 import { useProfessionalStore } from "@store/professional.store";
 import { getApiErrorMessage } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
+import { buscarAvisoDeTaxas, CHAVE_AVISO_DE_TAXAS } from "@lib/avisoDeTaxas";
 import { explicarPrecoDoServico } from "@lib/politicaDePreco";
 import { maskMoney, unmaskMoney } from "@lib/masks";
 import { corpoDoSplit, precoParaEditar } from "@lib/split";
@@ -25,6 +27,7 @@ import { mascaraMinutos, lerMinutos, MINUTOS_PADRAO, rotuloDoTempo } from "@lib/
 import {
   calculatePricing,
   getAbsorptionOptions,
+  voceRecebeDoPreco,
   type PricingResult,
 } from "@lib/pricing";
 import { useLimparAoSair } from "@hooks/useLimparAoSair";
@@ -49,6 +52,8 @@ function humanizeServiceType(value: string): string {
   );
 }
 
+const RISCADO = { textDecorationLine: "line-through" } as const;
+
 const ABSORPTION_LABELS: Record<number, string> = {
   0: "Cliente paga tudo",
   25: "Eu pago 25%",
@@ -66,14 +71,18 @@ function PreviaDePreco({
   opcoes,
   absorcao,
   onAbsorcao,
+  taxasAtivas,
   className = "",
 }: {
   pricing: PricingResult;
   opcoes: readonly number[];
   absorcao: number;
   onAbsorcao: (pct: number) => void;
+  taxasAtivas: boolean;
   className?: string;
 }) {
+  // DEC-186: com a chave desligada, as taxas ficam riscadas, so como informacao.
+  const riscada = taxasAtivas ? undefined : RISCADO;
   return (
     <View className={`bg-vupth-surface p-4 rounded-card border border-vupth-border ${className}`}>
       <Text className="font-heading text-vupth-textSecondary mb-3">Politica de preco (preview)</Text>
@@ -112,12 +121,14 @@ function PreviaDePreco({
 
       <View className="flex-row justify-between mb-1">
         <Text className="font-body text-sm text-vupth-textSecondary">Você recebe:</Text>
-        <Text className="font-heading text-vupth-textPrimary">{formatarReais(pricing.proReceives)}</Text>
+        <Text testID="previa-voce-recebe" className="font-heading text-vupth-textPrimary">
+          {formatarReais(voceRecebeDoPreco(pricing, taxasAtivas))}
+        </Text>
       </View>
 
       <View className="flex-row justify-between">
         <Text className="font-body text-sm text-vupth-textSecondary">Taxas Vupth:</Text>
-        <Text className="font-body text-sm text-vupth-textSecondary">
+        <Text testID="previa-taxas" className="font-body text-sm text-vupth-textSecondary" style={riscada}>
           {formatarReais(pricing.platformFee)}
         </Text>
       </View>
@@ -125,13 +136,13 @@ function PreviaDePreco({
       {/* politica-de-preco-saiba-mais (DEC-91): de onde vem a taxa. */}
       <View className="flex-row justify-between mt-1">
         <Text className="font-body text-xs text-vupth-textSecondary">· Empresa de pagamento</Text>
-        <Text className="font-body text-xs text-vupth-textSecondary">
+        <Text className="font-body text-xs text-vupth-textSecondary" style={riscada}>
           {formatarReais(pricing.intermediaryFee)}
         </Text>
       </View>
       <View className="flex-row justify-between">
         <Text className="font-body text-xs text-vupth-textSecondary">· App Vupth</Text>
-        <Text className="font-body text-xs text-vupth-textSecondary">
+        <Text className="font-body text-xs text-vupth-textSecondary" style={riscada}>
           {formatarReais(pricing.appFee)}
         </Text>
       </View>
@@ -195,6 +206,8 @@ export default function MyServicesScreen() {
   const [priceInvalid, setPriceInvalid] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const { data: avisoDeTaxas } = useQuery({ queryKey: CHAVE_AVISO_DE_TAXAS, queryFn: buscarAvisoDeTaxas });
+  const taxasAtivas = avisoDeTaxas?.taxasAtivas ?? false;
 
   // tipo-de-servico-sumiu (PAR-14): especialidade fora da lista (o backend
   // aceita texto livre, ex. "Corte") deixava a grade vazia. Agora cai em todos.
@@ -414,7 +427,7 @@ export default function MyServicesScreen() {
                       testID="edit-service-minutes"
                     />
                     <NwInput
-                      label="Seu preço — você recebe"
+                      label={taxasAtivas ? "Seu preço — você recebe" : "Seu preço"}
                       placeholder="R$ 35,00"
                       value={editPrice}
                       onChangeText={(t) => setEditPrice(maskMoney(t))}
@@ -424,6 +437,7 @@ export default function MyServicesScreen() {
 
                     {editPricing && (
                       <PreviaDePreco
+                        taxasAtivas={taxasAtivas}
                         pricing={editPricing}
                         opcoes={editAbsorptionOptions}
                         absorcao={editAbsorption}
@@ -531,7 +545,7 @@ export default function MyServicesScreen() {
               />
 
               <NwInput
-                label="Seu preço — você recebe"
+                label={taxasAtivas ? "Seu preço — você recebe" : "Seu preço"}
                 placeholder="R$ 35,00"
                 error={priceInvalid ? "Digite um preço válido — ex: R$ 35,00" : ""}
                 value={price}
@@ -545,6 +559,7 @@ export default function MyServicesScreen() {
 
               {pricing && (
                 <PreviaDePreco
+                  taxasAtivas={taxasAtivas}
                   pricing={pricing}
                   opcoes={absorptionOptions}
                   absorcao={absorption}

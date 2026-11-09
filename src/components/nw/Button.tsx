@@ -130,6 +130,16 @@ function corDoSpinner(variant: Variant, cores: Cores): string {
   return cores.textPrimary;
 }
 
+// rodape-colado-no-botao (Andre, 08/11; medido no emulador): o chamador passava `h-12` (48) e o
+// BASE tem `min-h-[54px]`. O pai reservava 48, o botao desenhava 54 e invadia o padding de
+// baixo do cartao (Participar a 3,6 dp da borda, com py-4 = 16). Altura fixa num botao pilula
+// so produz esse conflito, entao ela sai aqui, na raiz; o botao fica com os 54 que ja mostrava.
+// O ghost nao tem min-h e segue aceitando altura.
+const ALTURA_FIXA = /(^|\s)h-(\d+(\.\d+)?|\[[^\]]+\]|px|full|auto)(?=\s|$)/g;
+export function semAlturaFixa(classes: string): string {
+  return classes.replace(ALTURA_FIXA, " ").replace(/\s+/g, " ").trim();
+}
+
 export function NwButton({
   title,
   isLoading,
@@ -146,7 +156,9 @@ export function NwButton({
       accessibilityRole="button"
       accessibilityLabel={title}
       disabled={isLoading || disabled}
-      className={`${variant === "vupthGhost" ? BASE_GHOST : BASE} ${BOX[variant]} ${className ?? ""}`}
+      className={`${variant === "vupthGhost" ? BASE_GHOST : BASE} ${BOX[variant]} ${
+        variant === "vupthGhost" ? className ?? "" : semAlturaFixa(className ?? "")
+      }`}
       {...rest}
     >
       {isLoading ? (

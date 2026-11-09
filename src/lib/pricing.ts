@@ -37,6 +37,11 @@ export type PricingResult = {
   appFee: number;
 };
 
+/** DEC-186 (Andre, 07/11): com a chave desligada ele recebe o total do cliente; ligada, o que sobra das taxas. */
+export function voceRecebeDoPreco(p: PricingResult, taxasAtivas: boolean): number {
+  return taxasAtivas ? p.proReceives : p.clientPrice;
+}
+
 /** X,90 mais proximo. */
 export function roundTo90(value: number): number {
   return round2(Math.round(value - 0.90) + 0.90);

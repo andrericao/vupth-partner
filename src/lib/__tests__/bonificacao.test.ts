@@ -3,6 +3,7 @@ import {
   FLAG_COM_DESCONTO,
   buscarCalculo,
   buscarCalculoComPrazo,
+  calculoComAChave,
   linhasDoCalculo,
   perguntarValorRecebido,
   saldosDoRelatorio,
@@ -67,6 +68,31 @@ describe("linhasDoCalculo", () => {
   });
 });
 
+describe("calculoComAChave (DEC-186)", () => {
+  it("chave desligada: o Você recebe e o que o cliente paga (amount)", () => {
+    const l = linhasDoCalculo(calculoComAChave(COM_DESCONTO, false, 22.9));
+    expect(l.find((x) => x.rotulo === "Você recebe")).toEqual({ rotulo: "Você recebe", valor: "R$ 22,90" });
+  });
+
+  it("campos-seguem-a-chave: com o total no pro_receives, fica o que o Backend mandou", () => {
+    const total = { ...COM_DESCONTO, pro_receives: 32.9 };
+    expect(calculoComAChave(total, false, 22.9)).toBe(total);
+  });
+
+  it("sem amount, cai no client_pays; sem os dois, fica como veio", () => {
+    expect(calculoComAChave(COM_DESCONTO, false)?.pro_receives).toBe(22.9);
+    const semValor = { ...COM_DESCONTO, client_pays: null };
+    expect(calculoComAChave(semValor, false)).toBe(semValor);
+  });
+
+  it("chave ligada ou sem desconto: nao muda", () => {
+    expect(calculoComAChave(COM_DESCONTO, true, 22.9)).toBe(COM_DESCONTO);
+    expect(calculoComAChave(null, false, 22.9)).toBeNull();
+    const sem = { discounted: false };
+    expect(calculoComAChave(sem, false, 22.9)).toBe(sem);
+  });
+});
+
 describe("buscarCalculo", () => {
   beforeEach(() => jest.resetAllMocks());
   it("devolve o calculo quando ha desconto", async () => {
@@ -74,6 +100,11 @@ describe("buscarCalculo", () => {
     expect(await buscarCalculo("a1")).toEqual(COM_DESCONTO);
     expect(api.get).toHaveBeenCalledWith("/attendances/a1/payment");
   });
+  it("com a chave desligada, devolve o Você recebe pelo amount", async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: { breakdown: COM_DESCONTO, fees_active: false, amount: 22.9 } });
+    expect((await buscarCalculo("a1"))?.pro_receives).toBe(22.9);
+  });
+
   it("null sem desconto, sem breakdown ou com falha", async () => {
     (api.get as jest.Mock).mockResolvedValueOnce({ data: { breakdown: { discounted: false } } });
     expect(await buscarCalculo("a1")).toBeNull();

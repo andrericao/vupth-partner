@@ -39,4 +39,16 @@ describe("PendenciasDoRelatorio", () => {
     expect(r.queryByTestId("pendencias-divida")).toBeNull();
     expect(r.queryByTestId("pendencias-cortes")).toBeNull();
   });
+
+  it("PAR-6: sem as taxas ativas, risca o total e a parte de taxas do corte", () => {
+    // DEC-186: com a chave desligada o Backend (1db8ba8) ja manda o total no receives (30 = 27 + 3).
+    const report = { ...BASE, receives_total: 30, fees_total: 3, cuts: [{ attendance_id: "a", receives: 30, fees: 3 }] };
+    const riscado = { textDecorationLine: "line-through" };
+    const r = render(<PendenciasDoRelatorio report={report} taxasAtivas={false} />);
+    fireEvent.press(r.getByTestId("pendencias-secao-titulo"));
+    expect(r.getByText("R$ 3,00").props.style).toEqual(riscado);
+    expect(r.getByText(" · Taxas R$ 3,00").props.style).toEqual(riscado);
+    expect(r.getByText("Recebe R$ 30,00").props.style).toBeUndefined();
+    expect(r.getByText("R$ 30,00")).toBeTruthy();
+  });
 });

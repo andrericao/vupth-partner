@@ -127,6 +127,20 @@ env:
 - runFlow:
     file: etapas/07b_perfil.yaml
     label: "00.19b · roda 07b_perfil"
+# etapas-curtas (log 2026-11-08_111338): a 07b termina saindo; a 07c entra de novo.
+- runFlow:
+    file: apoio/entrar.yaml
+    env:
+      EMAIL: ${output.EMAIL_PROF}
+    label: "00.19c · entra como o profissional para a 07c"
+- extendedWaitUntil:
+    visible:
+      id: "aba-fila"
+    timeout: 30000
+    label: "00.19d · espera aba-fila"
+- runFlow:
+    file: etapas/07c_perfil_sistema.yaml
+    label: "00.19e · roda 07c_perfil_sistema"
 - runFlow:
     file: etapas/08a_dono_confere.yaml
     label: "00.20 · roda 08a_dono_confere"

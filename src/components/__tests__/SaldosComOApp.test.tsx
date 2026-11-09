@@ -37,5 +37,22 @@ describe("SaldosComOApp", () => {
     expect(screen.getAllByTestId("saldos-calculo")).toHaveLength(1);
     expect(screen.getByText("PAGAMENTO COM DESCONTO")).toBeTruthy();
     expect(screen.getByText("O app cobre")).toBeTruthy();
+    expect(screen.getByText("R$ 30,00")).toBeTruthy();
+  });
+
+  it("DEC-186: com a chave desligada, o Você recebe do calculo e o que o cliente paga", () => {
+    const report = {
+      ...base,
+      cuts: [
+        {
+          attendance_id: "c1",
+          breakdown: { discounted: true, list_price: 32.9, discount: 10, penalties: 0, client_pays: 22.9, pro_receives: 30, app_pays: 7.1 },
+        },
+      ],
+    } as ProfessionalReport;
+    render(<SaldosComOApp report={report} taxasAtivas={false} />);
+    fireEvent.press(screen.getByTestId("saldos-secao-titulo"));
+    expect(screen.queryByText("R$ 30,00")).toBeNull();
+    expect(screen.getAllByText("R$ 22,90")).toHaveLength(2);
   });
 });

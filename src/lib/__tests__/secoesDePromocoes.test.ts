@@ -85,6 +85,20 @@ describe("separarEmSecoes", () => {
     const s = separarEmSecoes({ meu: null, noAr: [], cupons: [] });
     expect(Object.values(s).every((l) => l.length === 0)).toBe(true);
   });
+
+  it("premio-nao-aparece-no-app: a campanha de link do /campaigns/me nao vira um cartao de cupom", () => {
+    const s = separarEmSecoes(
+      {
+        meu: { ...MEU, campaigns: [participa("a")] },
+        noAr: [link("a", { ends_at: "2026-12-10T23:59:00-03:00" })],
+        cupons: [link("a", { status: "ACTIVE", ends_at: "2026-12-10T23:59:00-03:00" }), cupom("x", { status: "ACTIVE" })],
+      },
+      AGORA
+    );
+    expect(s.linksAtivos).toHaveLength(1);
+    expect(s.cuponsAtivos.map((c) => c.id)).toEqual(["x"]);
+    expect(s.cuponsPassados).toHaveLength(0);
+  });
 });
 
 describe("dinheiroDaIndicacao", () => {
