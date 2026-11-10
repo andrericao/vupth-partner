@@ -110,6 +110,13 @@ appId: ${APP_ID}
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "07.08c · fecha a caixa do push com OK, se vier"
+# Log 2026-11-10_080106 (celular): depois do push veio a 2a caixa, "Libere a sua
+# agenda" (pedido para dia sem agenda), e escondeu o card. Fecha essa tambem.
+- runFlow:
+    when:
+      notVisible: ".*${output.CLIENTE_AMANHA}.*"
+    file: ../apoio/fechar_aviso.yaml
+    label: "07.08c2 · fecha a caixa Libere a sua agenda, se vier"
 - extendedWaitUntil:
     visible: ".*${output.CLIENTE_AMANHA}.*"
     timeout: 60000
