@@ -1,0 +1,3 @@
+07.21b_card_expediente — o que o card Expediente diz (a faixa HH:MM–HH:MM)
+07.26_expediente-semana — o card Expediente na Semana (total trabalhado)
+07.28_expediente-mes — o card Expediente no Mes (total trabalhado)
