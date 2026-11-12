@@ -311,17 +311,44 @@ celular_ok() {
 
 # Prints para o Andre (print-para-o-andre, 05/10; o mesmo formato do Client):
 # a etapa chama apoio/para_o_andre.yaml (NOME, O_QUE). Aqui os prints vao para
-# para-o-andre/ e as linhas "PARA-O-ANDRE: NOME — O_QUE" da saida da etapa para
+# para-o-andre/ e a linha "NOME — O_QUE" de cada print para
 # para-o-andre/para-o-andre.txt. O Maestro grava o print na pasta da etapa ou
 # na pasta de onde rodou — procura nas duas.
+# Log 2026-11-10_080106: a saida do Maestro traz o comando do evalScript sem
+# avaliar (' + NOME + ' — ' + O_QUE)}... COMPLETED), nao o texto. O O_QUE vem
+# entao do proprio yaml: a linha O_QUE logo abaixo do NOME do print.
+o_que_do_print() { # $1 = NOME do print
+  # NOME e O_QUE com ou sem aspas; NOME com ${VAR} (foto-nao-gravou-${QUAL}) casa
+  # com qualquer valor. Variavel dentro do O_QUE fica como esta no yaml.
+  cat "$RAIZ"/.maestro/{etapas,conjunta,avulsas,apoio}/*.yaml 2>/dev/null | awk -v alvo="$1" '
+    function limpa(v) { sub(/^[ \t]*[A-Z_]+:[ \t]*/, "", v); sub(/[ \t]+$/, "", v); gsub(/^"|"$/, "", v); return v }
+    /^[ \t]*NOME:/ {
+      n = limpa($0); achou = 0
+      if (n == alvo) achou = 1
+      else if (index(n, "${")) {
+        pre = n; sub(/\$\{.*/, "", pre); pos = n; sub(/.*\}/, "", pos)
+        if (length(alvo) >= length(pre) + length(pos) && substr(alvo, 1, length(pre)) == pre &&
+            substr(alvo, length(alvo) - length(pos) + 1) == pos) achou = 1
+      }
+      next
+    }
+    achou && /^[ \t]*O_QUE:/ { print limpa($0); exit }
+    { achou = 0 }'
+}
 PARA_O_ANDRE="$RODADA/para-o-andre"
 juntar_para_o_andre() { # $1 = nome da etapa
   local achados
   achados=$(find "$RODADA/$1" "$PWD" -maxdepth 2 -name 'para-o-andre_*.png' 2>/dev/null | sort -u)
-  grep -q 'PARA-O-ANDRE:' "$RODADA/$1.txt" 2>/dev/null || [ -n "$achados" ] || return 0
+  [ -n "$achados" ] || return 0
   mkdir -p "$PARA_O_ANDRE"
-  grep -oP 'PARA-O-ANDRE: \K.*' "$RODADA/$1.txt" >> "$PARA_O_ANDRE/para-o-andre.txt" 2>/dev/null
-  [ -n "$achados" ] && echo "$achados" | while IFS= read -r f; do [ -f "$f" ] && mv "$f" "$PARA_O_ANDRE/"; done
+  echo "$achados" | while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    local nome o_que
+    nome=$(basename "$f" .png); nome=${nome#para-o-andre_}
+    o_que=$(o_que_do_print "$nome")
+    echo "$nome — ${o_que:-(sem descricao no yaml)}" >> "$PARA_O_ANDRE/para-o-andre.txt"
+    mv "$f" "$PARA_O_ANDRE/"
+  done
   return 0
 }
 
