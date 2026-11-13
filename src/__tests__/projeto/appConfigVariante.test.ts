@@ -10,7 +10,7 @@ const raiz = path.resolve(__dirname, "../../..");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const appConfig = require(path.join(raiz, "app.config.js")) as (a: { config: any }) => any;
 const base = () => ({
-  name: "vupth parceiros",
+  name: "Vupth Parceiros",
   android: { package: "com.vupth.partner" },
   ios: { bundleIdentifier: "com.vupth.partner" },
 });
@@ -30,7 +30,7 @@ describe("app.config.js: variante", () => {
   it("sem variante vale o app.json (producao)", () => {
     const c = rodar({});
     expect(c.android.package).toBe("com.vupth.partner");
-    expect(c.name).toBe("vupth parceiros");
+    expect(c.name).toBe("Vupth Parceiros");
   });
 
   it("APP_VARIANT=preview (local, sem EAS_BUILD_PROFILE) vira o app preview", () => {

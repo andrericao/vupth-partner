@@ -8,7 +8,7 @@ jest.mock("child_process", () => ({ execSync: (...a: unknown[]) => mockExecSync(
 const appConfig = require("../../../app.config.js");
 
 const base = {
-  name: "vupth parceiros",
+  name: "Vupth Parceiros",
   android: { package: "com.vupth.partner" },
   ios: { bundleIdentifier: "com.vupth.partner" },
   extra: { eas: { projectId: "x" } },
