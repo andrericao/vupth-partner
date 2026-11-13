@@ -62,6 +62,14 @@ describe("eas.json e CI: a variante vem do env", () => {
     expect(eas.build["prod-apk"].env.APP_VARIANT).toBeUndefined();
   });
 
+  // DEC-198/201: o build da loja le as variaveis do ambiente production do EAS
+  // (EXPO_PUBLIC_SENTRY_DSN, SENTRY_AUTH_TOKEN); a chave nunca fica no arquivo.
+  it("production e prod-apk leem o ambiente production do EAS, sem a chave do Sentry no arquivo", () => {
+    expect(eas.build.production.environment).toBe("production");
+    expect(eas.build["prod-apk"].environment).toBe("production");
+    expect(JSON.stringify(eas)).not.toMatch(/SENTRY_DSN|SENTRY_AUTH_TOKEN/);
+  });
+
   it("o OTA do preview no CI recebe APP_VARIANT=preview; o da main nao", () => {
     const ci = fs.readFileSync(path.join(raiz, ".github/workflows/ci.yml"), "utf8");
     const preview = ci.slice(ci.indexOf("Publish OTA (dev -> preview)"), ci.indexOf("Publish OTA (main -> production)"));
