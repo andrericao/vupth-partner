@@ -1,5 +1,5 @@
-Rodada 2026-11-13_150337 · TAG 150337 · commit esperado b4de0d2,116115b
+Rodada 2026-11-13_151228 · TAG 151228 · commit esperado b4de0d2,116115b
 ✅ 00_atualizacao
 ❌ etapa_00b_fumaca — parou em ? — TRAVOU: passou de 300s (reprovada pelo limite de tempo)
-   print: .maestro/logs/2026-11-13_150337/FALHA_etapa_00b_fumaca.png
+   print: .maestro/logs/2026-11-13_151228/FALHA_etapa_00b_fumaca.png
    ⛔ a fumaca falhou: o resto da bateria nao rodou
