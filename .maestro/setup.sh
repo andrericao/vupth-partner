@@ -404,6 +404,20 @@ rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
     parado=$(grep -E '^ *[0-9]{2}\.[0-9A-Z]{1,2}[0-9a-z]* · ' "$saida" | tail -1 | sed -E 's/^ +//; s/\.\.\. .*$//')
     echo "TRAVOU: a etapa passou de ${limite}s e foi encerrada${parado:+ — ultimo passo visto: $parado}" | tee -a "$saida"
   fi
+  # conexao-do-maestro (13/11, rodadas 140117/150337/151228): o driver do Maestro no
+  # celular perde a porta (UNAVAILABLE, "tcp:7001): closed") e a etapa trava ate o
+  # limite, sem ser o app nem o fluxo. Repete a etapa UMA vez, com o adb refeito.
+  if [ "$rc" != "0" ] && [ -z "$REPETINDO" ] && grep -qE 'tcp:7001\): closed|StatusRuntimeException: UNAVAILABLE' "$saida"; then
+    echo "⚠️  $1 — o Maestro perdeu a conexao com o celular; repetindo a etapa uma vez" | tee -a "$RELATORIO"
+    pkill -f "maestro.cli.AppKt test" 2>/dev/null
+    adb -s "$SERIAL" forward --remove-all >/dev/null 2>&1 || true
+    adb -s "$SERIAL" shell am force-stop dev.mobile.maestro >/dev/null 2>&1 || true
+    adb -s "$SERIAL" shell am force-stop dev.mobile.maestro.test >/dev/null 2>&1 || true
+    mv "$saida" "$RODADA/$1.conexao-caiu.txt"
+    mv "$RODADA/$1" "$RODADA/$1.conexao-caiu" 2>/dev/null || true
+    REPETINDO=1 rodar "$@"
+    return $?
+  fi
   juntar_para_o_andre "$1"
   if [ "$rc" = "0" ]; then
     echo "✅ $1" >> "$RELATORIO"
@@ -411,6 +425,7 @@ rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   fi
   local motivo=""
   grep -q "device '.*' not found" "$saida" && motivo=" — o celular saiu do adb (nao e o app)"
+  grep -qE 'tcp:7001\): closed|StatusRuntimeException: UNAVAILABLE' "$saida" && motivo=" — o Maestro perdeu a conexao com o celular de novo (nao e o app)"
   local passo
   passo=$(onde_parou "$saida")
   if [ "$rc" = "124" ] || [ "$rc" = "137" ]; then
