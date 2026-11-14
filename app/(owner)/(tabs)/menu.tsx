@@ -24,7 +24,6 @@ import { confirmar } from "@lib/confirmar";
 import { abrirSuporte } from "@lib/suporte";
 import { sentryLigado } from "@lib/sentry";
 import { ReportarProblema } from "@components/ReportarProblema";
-import { CUPOM_NO_AR } from "@lib/campanhas";
 import { podeAdicionarLoja } from "@lib/multiLoja";
 import { useTema } from "@hooks/useTema";
 
@@ -277,15 +276,13 @@ export default function OwnerMenuScreen() {
                   } as any)
                 }
               />
-              {/* cupom-no-app (DEC-61): liga quando o Backend das campanhas subir. */}
-              {CUPOM_NO_AR && (
-                <MenuItem
-                  icon={Ticket}
-                  label="Promoções"
-                  hint="ativar um cupom"
-                  onPress={() => router.push("/(owner)/promocoes?from=owner" as any)}
-                />
-              )}
+              {/* cupom-no-app (DEC-61); S69: a producao ja tem as campanhas. */}
+              <MenuItem
+                icon={Ticket}
+                label="Promoções"
+                hint="ativar um cupom"
+                onPress={() => router.push("/(owner)/promocoes?from=owner" as any)}
+              />
               {/* pix-nas-configuracoes (DEC-65): a chave do dono e a alternativa. */}
               <MenuItem
                 icon={QrCode}

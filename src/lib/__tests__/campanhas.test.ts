@@ -1,6 +1,5 @@
 import { api } from "@lib/api";
 import {
-  cupomNoAr,
   usarCupom,
   minhasCampanhas,
   campanhasAtivas,
@@ -26,12 +25,6 @@ const BASE: Campanha = { id: "c1", name: "Lançamento", type: "DISCOUNT" };
 
 describe("campanhas", () => {
   afterEach(() => jest.clearAllMocks());
-
-  it("ligado onde o Backend ja subiu as campanhas (staging), desligado na producao", () => {
-    expect(cupomNoAr("staging")).toBe(true);
-    expect(cupomNoAr("dev")).toBe(true);
-    expect(cupomNoAr("prod")).toBe(false);
-  });
 
   it("usa o cupom sem espacos", async () => {
     (api.post as jest.Mock).mockResolvedValue({ data: { ...BASE, code: "VUPTH10" } });
