@@ -1,0 +1,2 @@
+Rodada 2026-11-14_161104 · TAG 161104 · commit esperado 11de405
+✅ 00_atualizacao
