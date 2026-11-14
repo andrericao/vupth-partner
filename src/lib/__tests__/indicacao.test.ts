@@ -23,6 +23,12 @@ describe("indicacao", () => {
     expect(api.get).toHaveBeenCalledWith("/referrals/me");
   });
 
+  it("com a pagina, pede as encerradas uma pagina por vez (campanhas-abas-no-topo)", async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: { code: "A", link: "l", referred_clients: 0 } });
+    await meuLinkDeIndicacao(2);
+    expect(api.get).toHaveBeenCalledWith("/referrals/me", { params: { page: 2, size: 20 } });
+  });
+
   it("a frase dos clientes que chegaram", () => {
     expect(clientesQueChegaram(0)).toBe("Nenhum cliente chegou pelo seu link ainda.");
     expect(clientesQueChegaram(1)).toBe("1 cliente chegou pelo seu link.");

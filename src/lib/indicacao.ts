@@ -38,7 +38,21 @@ export type MeuLink = {
   to_receive?: number | string | null;
   campaigns?: LinkDaCampanha[] | null;
   pending_release?: number | string | null;
+  /** campanhas-abas-no-topo (Backend, 14/11): com ?page/size, a pagina das encerradas. */
+  past?: PaginaDasPassadas | null;
 };
+
+export type PaginaDasPassadas = {
+  page: number;
+  size: number;
+  /** Quantas encerradas existem ao todo (nao so as desta pagina). */
+  total: number;
+  total_pages: number;
+  has_next: boolean;
+};
+
+/** Encerradas por pagina na aba Passadas (o Backend: padrao 20, maximo 100). */
+export const PASSADAS_POR_PAGINA = 20;
 
 /** Entra na campanha de link (POST /campaigns/{id}/join). */
 export async function participarDaCampanha(id: string): Promise<void> {
@@ -111,9 +125,15 @@ export function andamentoDaCampanha(c: Numeros): string {
   return `${a} · ${b}`;
 }
 
-/** O link de quem indica (GET /referrals/me). */
-export async function meuLinkDeIndicacao(): Promise<MeuLink> {
-  const { data } = await api.get<MeuLink>("/referrals/me");
+/**
+ * O link de quem indica (GET /referrals/me). Com `pagina`, as encerradas vem uma pagina por vez
+ * (as no ar, sempre todas) e `past` diz se ha mais (campanhas-abas-no-topo).
+ */
+export async function meuLinkDeIndicacao(pagina?: number): Promise<MeuLink> {
+  const { data } =
+    pagina === undefined
+      ? await api.get<MeuLink>("/referrals/me")
+      : await api.get<MeuLink>("/referrals/me", { params: { page: pagina, size: PASSADAS_POR_PAGINA } });
   return data;
 }
 

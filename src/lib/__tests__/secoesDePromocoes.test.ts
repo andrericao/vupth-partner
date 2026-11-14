@@ -4,6 +4,9 @@ import {
   idsEmQueParticipo,
   soDisponiveis,
   cupomPassado,
+  abaInicial,
+  juntarPagina,
+  totalDePassadas,
 } from "../secoesDePromocoes";
 import type { Campanha } from "../campanhas";
 
@@ -137,5 +140,34 @@ describe("carrossel so com as Disponiveis", () => {
   it("soDisponiveis tira as que ja participa e as encerradas", () => {
     const noAr = [link("a"), link("b"), cupom("d"), link("fim", { ends_at: "2026-10-01T00:00:00-03:00" })];
     expect(soDisponiveis(noAr, ["a", "d"], AGORA).map((c) => c.id)).toEqual(["b"]);
+  });
+});
+
+// campanhas-abas-no-topo (PAR-9, Andre 14/11, proposta B).
+describe("abas das promocoes", () => {
+  const vazias = { linksAtivos: [], cuponsAtivos: [], linksDisponiveis: [], cuponsDisponiveis: [], linksPassados: [], cuponsPassados: [] };
+
+  it("abre em Ativas; sem ativa, em Disponiveis; so com passadas, em Passadas; do card da Home, Disponiveis", () => {
+    expect(abaInicial({ ...vazias, cuponsAtivos: [cupom("a")] })).toBe("ativas");
+    expect(abaInicial({ ...vazias, linksDisponiveis: [link("d")] })).toBe("disponiveis");
+    expect(abaInicial({ ...vazias, cuponsPassados: [cupom("p")] })).toBe("passadas");
+    expect(abaInicial(vazias)).toBe("ativas");
+    expect(abaInicial({ ...vazias, cuponsAtivos: [cupom("a")] }, "d")).toBe("disponiveis");
+  });
+
+  it("juntarPagina mantem o que ja esta na tela, sem repetir, e leva o past da pagina nova", () => {
+    const p1 = { ...MEU, campaigns: [participa("a"), participa("b")], past: { page: 0, size: 2, total: 3, total_pages: 2, has_next: true } };
+    const p2 = { ...MEU, campaigns: [participa("a"), participa("c")], past: { page: 1, size: 2, total: 3, total_pages: 2, has_next: false } };
+    const junto = juntarPagina(p1, p2);
+    expect(junto.campaigns?.map((c) => c.campaign_id)).toEqual(["a", "b", "c"]);
+    expect(junto.past?.has_next).toBe(false);
+    expect(juntarPagina(null, p2)).toBe(p2);
+  });
+
+  it("totalDePassadas: o total do Backend (paginado) mais os cupons; sem paginacao, as que vieram", () => {
+    const s = { ...vazias, linksPassados: [{ link: participa("a") }], cuponsPassados: [cupom("x")] };
+    expect(totalDePassadas(s, { ...MEU, past: { page: 0, size: 20, total: 30, total_pages: 2, has_next: true } })).toBe(31);
+    expect(totalDePassadas(s, MEU)).toBe(2);
+    expect(totalDePassadas(s, null)).toBe(2);
   });
 });
