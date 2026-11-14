@@ -46,3 +46,4 @@ yarn-error.*
 .maestro/aprovados.txt
 .maestro/aprovados.txt.tmp
 .maestro/.commit_verificado
+.jest-cache/
