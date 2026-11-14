@@ -76,7 +76,7 @@ env:
     timeout: 120000
     label: "00.12e · abertura-v-pulsando · chega na entrada"
 # termos-no-rodape (PAR-4, Andre 15/10): Termos e Privacidade no rodape da
-# entrada (abrem o web do Client; o navegador fica so a mao). O rodape e fixo,
+# entrada (abrem a tela propria do app, PAR-2). O rodape e fixo,
 # fora da rolagem (tela-de-entrada, 17/10): nao ha o que rolar ate ele.
 - assertVisible:
     id: "link-termos"
@@ -87,6 +87,24 @@ env:
 - assertVisible:
     id: "go-login"
     label: "00.12h · tela-de-entrada · Entrar e o botao secundario do rodape"
+# termos-telas-no-app (PAR-2, DEC-207): o botao abre a tela propria, com as abas, por cima da
+# entrada; o voltar do Android fecha e devolve a entrada.
+- tapOn:
+    id: "botao-termos"
+    label: "00.12i · termos-telas-no-app · botao Termos e Privacidade abaixo do Entrar"
+- assertVisible:
+    text: "4. Preços e recebimento"
+    label: "00.12j · termos-telas-no-app · aba Termos de Uso com o texto do profissional"
+- tapOn:
+    id: "aba-privacidade"
+    label: "00.12k · termos-telas-no-app · troca para a aba Privacidade"
+- assertVisible:
+    text: "7. O que o cliente vê"
+    label: "00.12l · termos-telas-no-app · aba Privacidade com o texto do profissional"
+- back
+- assertVisible:
+    id: "go-login"
+    label: "00.12m · termos-telas-no-app · o voltar fecha a tela e devolve a entrada"
 
 - runFlow:
     file: etapas/01a_dono_cadastra_a_loja.yaml
