@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { LinksLegais } from "@components/LinksLegais";
+import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
 import { BarraDeStatusClara } from "@components/BarraDeStatus";
 import { SkeletonTexto } from "@components/Skeleton";
 import { Avatar } from "@components/Avatar";
@@ -21,7 +22,7 @@ import {
   Link as LinkIcon,
   ChevronRight,
   ArrowLeftRight,
-  Info, Share2, Star, Palette, Store, CalendarDays, QrCode, LifeBuoy, Ticket, Bug, MessageSquare } from "lucide-react-native";
+  Info, Share2, Star, Palette, Store, CalendarDays, QrCode, LifeBuoy, Ticket, Bug, MessageSquare, FileText } from "lucide-react-native";
 import type { ComponentType, ReactNode } from "react";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAuthStore } from "@store/auth.store";
@@ -113,6 +114,7 @@ export default function ProfessionalSettingsScreen() {
   const rolagemRef = useVoltarAoTopo();
   const pilula = usePilulaTopo(rolagemRef);
   const [reportando, setReportando] = useState(false);
+  const [termos, setTermos] = useState<Aba | null>(null);
   const [enviandoFeedback, setEnviandoFeedback] = useState(false);
 
   const insets = useSafeAreaInsets();
@@ -374,6 +376,13 @@ export default function ProfessionalSettingsScreen() {
               hint="dúvidas e passo a passo do app"
               onPress={() => abrirSuporte("profissional")}
             />
+            {/* termos-telas-no-app (PAR-2, DEC-207): a tela com as abas, sem sair do app. */}
+            <MenuCard
+              icon={FileText}
+              title="Termos e Privacidade"
+              hint="termos de uso e política de privacidade"
+              onPress={() => setTermos("uso")}
+            />
             {/* feedback-no-app (PAR-8, DEC-167): caixa de texto, sem sair do app. */}
             <MenuCard
               icon={MessageSquare}
@@ -404,6 +413,7 @@ export default function ProfessionalSettingsScreen() {
         </View>
       </ScrollView>
       <PilulaVoltarAoTopo visivel={pilula.visivel} onPress={pilula.subir} />
+      <ModalDosTermos aba={termos} onFechar={() => setTermos(null)} />
       <ReportarProblema visivel={reportando} onFechar={() => setReportando(false)} />
       <EnviarFeedback visivel={enviandoFeedback} onFechar={() => setEnviandoFeedback(false)} />
     </View>

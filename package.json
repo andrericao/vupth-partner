@@ -110,6 +110,7 @@
       "src/components/CommitDoCodigo.tsx",
       "src/components/AvisoLojaSemPonto.tsx",
       "src/components/ExporPosicao.tsx",
+      "src/components/TermosEPrivacidade.tsx",
       "!src/**/__tests__/**",
       "!src/**/*.d.ts",
       "!src/lib/types.ts",

@@ -1,6 +1,6 @@
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinksLegais } from "@components/LinksLegais";
+import { BotaoTermos, LinksLegais } from "@components/LinksLegais";
 import { NwButton } from "@components/nw/Button";
 import { router } from "expo-router";
 import { Store, User, ChevronRight } from "lucide-react-native";
@@ -142,6 +142,8 @@ export default function RoleChoiceScreen() {
             testID="go-login"
           />
         )}
+        {/* termos-telas-no-app (PAR-2, DEC-207): botao de acesso facil, logo abaixo do Entrar. */}
+        <BotaoTermos />
         {/* termos-sempre-no-rodape (PAR-13, Andre 14/11): os termos sao o ultimo elemento da tela. */}
         <CommitDoCodigo />
         <LinksLegais />

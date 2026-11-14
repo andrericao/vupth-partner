@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { LinksLegais } from "@components/LinksLegais";
+import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
@@ -17,8 +18,7 @@ import { hasAnyPending } from "@lib/completion";
 import { serviceTypeLabel } from "@lib/serviceTypes";
 import { Users, ClipboardList, ChartColumn, Store, User, LogOut, ChevronRight, ArrowLeftRight, Palette,
   Info, LifeBuoy, QrCode, Ticket, Check, Plus,
-  Bug,
-} from "lucide-react-native";
+  Bug, FileText } from "lucide-react-native";
 import type { ComponentType } from "react";
 import { confirmar } from "@lib/confirmar";
 import { abrirSuporte } from "@lib/suporte";
@@ -107,6 +107,7 @@ export default function OwnerMenuScreen() {
   // Tocar na aba JA ATIVA volta ao topo (Andre, 18/09).
   const rolagemRef = useVoltarAoTopo();
   const [reportando, setReportando] = useState(false);
+  const [termos, setTermos] = useState<Aba | null>(null);
   const pilula = usePilulaTopo(rolagemRef);
 
   const establishment = useEstablishmentStore((s) => s.establishment);
@@ -330,6 +331,13 @@ export default function OwnerMenuScreen() {
                 label="Suporte"
                 hint="dúvidas e passo a passo do app"
                 onPress={() => abrirSuporte("dono")}
+              />
+              {/* termos-telas-no-app (PAR-2, DEC-207): a tela com as abas, sem sair do app. */}
+              <MenuItem
+                icon={FileText}
+                label="Termos e Privacidade"
+                hint="termos de uso e política de privacidade"
+                onPress={() => setTermos("uso")}
                 last={!sentryLigado()}
               />
               {/* sentry-feedback-do-usuario: so com o Sentry ligado no binario. */}
@@ -358,6 +366,7 @@ export default function OwnerMenuScreen() {
         </View>
       </ScrollView>
       <PilulaVoltarAoTopo visivel={pilula.visivel} onPress={pilula.subir} />
+      <ModalDosTermos aba={termos} onFechar={() => setTermos(null)} />
       <ReportarProblema visivel={reportando} onFechar={() => setReportando(false)} />
     </View>
   );
