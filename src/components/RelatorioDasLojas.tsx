@@ -6,11 +6,14 @@ import { api, getApiErrorMessage } from "@lib/api";
 import { StatCard } from "@components/brand/StatCard";
 import { NaoRealizadosCard } from "@components/NaoRealizadosCard";
 import { useEstablishmentStore } from "@store/establishment.store";
+import { abrirSuporte } from "@lib/suporte";
+import { AVISO_DO_TETO } from "@lib/tetoDeBusca";
 import {
   PERIODOS_DAS_LOJAS,
   caminhoDoRelatorio,
   diaMes,
   intervaloDasLojas,
+  personalizadoPassaDoTeto,
   reais,
   type PeriodoDasLojas,
   type RelatorioDasLojas as DadosDasLojas,
@@ -43,6 +46,7 @@ export function RelatorioDasLojas() {
   const focado = useIsFocused();
 
   const intervalo = intervaloDasLojas(periodo, custom);
+  const longoDemais = personalizadoPassaDoTeto(periodo, custom);
   const q = useQuery({
     queryKey: ["relatorio", "dono-lojas", lojaId, intervalo?.dateFrom, intervalo?.dateTo],
     queryFn: async () =>
@@ -88,10 +92,21 @@ export function RelatorioDasLojas() {
           ))}
         </View>
       )}
-      {periodo === "custom" && !intervalo && (
+      {periodo === "custom" && !intervalo && !longoDemais && (
         <Text className="font-body text-xs text-vupth-textSecondary mt-2">
           Digite as duas datas, a inicial antes da final.
         </Text>
+      )}
+      {/* teto-de-busca-12-meses: sem erro; a tela nao pede e manda ao Suporte */}
+      {longoDemais && (
+        <Pressable
+          testID="relatorio-teto-12-meses"
+          accessibilityRole="link"
+          onPress={() => abrirSuporte("dono")}
+          className="mt-2 active:opacity-80"
+        >
+          <Text className="font-body text-xs text-vupth-textSecondary underline">{AVISO_DO_TETO}</Text>
+        </Pressable>
       )}
 
       {erro && (

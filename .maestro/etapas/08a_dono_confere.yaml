@@ -85,6 +85,10 @@ appId: ${APP_ID}
 - tapOn:
     text: "Atendimentos"
     label: "08.09 · toca em Atendimentos"
+# teto-de-busca-12-meses (Andre 13/11): Atendimentos pede um periodo (30 dias de saida), nao a vida inteira.
+- assertVisible:
+    id: "atendimentos-periodo-month"
+    label: "08.09a · os chips de periodo (Hoje, 7 dias, 30 dias)"
 - tapOn:
     text: "Retirados"
     label: "08.10 · toca em Retirados"

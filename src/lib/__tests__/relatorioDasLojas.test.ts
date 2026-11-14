@@ -4,6 +4,7 @@ import {
   dataBrParaIso,
   diaMes,
   intervaloDasLojas,
+  personalizadoPassaDoTeto,
   reais,
 } from "@lib/relatorioDasLojas";
 
@@ -69,5 +70,23 @@ describe("motivos do nao realizado (DEC-83)", () => {
     expect(observacaoDoAtendimento({ late_arrival: true })).toBe("Teve atraso");
     expect(observacaoDoAtendimento({ not_realized_reason: "CLIENT_CANCELLED" })).toBe("Cliente cancelou");
     expect(observacaoDoAtendimento({})).toBeNull();
+  });
+});
+
+// teto-de-busca-12-meses (Andre 13/11; Backend 39461dc): acima de 12 meses a tela nao pede.
+describe("teto de 12 meses no personalizado", () => {
+  it("ate 12 meses pede; acima disso nao ha intervalo e o aviso aparece", () => {
+    const cabe = { de: "13/11/2025", ate: "13/11/2026" };
+    const passa = { de: "12/11/2025", ate: "13/11/2026" };
+    expect(intervaloDasLojas("custom", cabe)).toEqual({ dateFrom: "2025-11-13", dateTo: "2026-11-13" });
+    expect(personalizadoPassaDoTeto("custom", cabe)).toBe(false);
+    expect(intervaloDasLojas("custom", passa)).toBeNull();
+    expect(personalizadoPassaDoTeto("custom", passa)).toBe(true);
+  });
+
+  it("data incompleta, invertida ou outro periodo: sem aviso do teto", () => {
+    expect(personalizadoPassaDoTeto("custom", vazio)).toBe(false);
+    expect(personalizadoPassaDoTeto("custom", { de: "13/11/2026", ate: "01/01/2020" })).toBe(false);
+    expect(personalizadoPassaDoTeto("30dias", { de: "01/01/2020", ate: "13/11/2026" })).toBe(false);
   });
 });

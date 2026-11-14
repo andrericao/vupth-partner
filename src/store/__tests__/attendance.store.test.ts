@@ -413,7 +413,8 @@ describe("attendance.store", () => {
 
       const r = await useAttendanceStore.getState().fetchHistoryPage({ professionalId: "p1" }, 0);
 
-      expect(mock.history.get[0].params).toEqual({ professionalId: "p1", page: 0, size: 20 });
+      // teto-de-busca-12-meses: pagina de 25 (Backend 39461dc)
+      expect(mock.history.get[0].params).toEqual({ professionalId: "p1", page: 0, size: 25 });
       expect(r).toEqual({ hasNext: true });
       expect(useAttendanceStore.getState().history).toHaveLength(1);
       expect(useAttendanceStore.getState().history[0].clientName).toBe("Joao");
