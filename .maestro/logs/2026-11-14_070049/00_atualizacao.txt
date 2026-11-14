@@ -107,7 +107,7 @@ Run flow when false is true... SKIPPED
   Copy text from element with id: version-line... COMPLETED
   Run ${output.INSTALADO = String(maestro.copiedText).split(' · ').pop().trim()}... COMPLETED
 00.08 · Perfil → Versão do app → Verificar atualização... COMPLETED
-00.12 · confere a versão: o commit instalado é o esperado?...Error: VERSAO ERRADA — instalado: b4de0d2 · esperado: 11dac14 ou 4ddba4f ou 799a93e ou 9bee902 ou 5111bb9. Publique o OTA da dev (ou instale o APK certo) e rode de novo.
+00.12 · confere a versão: o commit instalado é o esperado?...Error: VERSAO ERRADA — instalado: b4de0d2 · esperado: 630ad37. Publique o OTA da dev (ou instale o APK certo) e rode de novo.
 	at <js> :program(<eval>:24-27:1165-1360)
 	at <js> :anonymous(/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/scripts/confere_versao.js:1-31:20-1431)
 	at <js> :program(/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/scripts/confere_versao.js:1-31:0-1436)
@@ -150,4 +150,4 @@ Run flow when false is true... SKIPPED
 
 ==== Debug output (logs & screenshots) ====
 
-/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/logs/2026-11-13_230503/00_atualizacao
+/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/logs/2026-11-14_070049/00_atualizacao

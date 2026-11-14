@@ -1,4 +1,0 @@
-Rodada 2026-11-13_230503 · TAG 230503 · commit esperado 11dac14,4ddba4f,799a93e,9bee902,5111bb9
-❌ 00_atualizacao — parou em ?
-   print: .maestro/logs/2026-11-13_230503/FALHA_00_atualizacao.png
-   (as etapas nao rodaram: com a versao errada o teste nao serve)
