@@ -2,15 +2,13 @@ import { Linking } from "react-native";
 import { render, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { LinksLegais, linkLegal } from "../LinksLegais";
 
-jest.mock("@lib/api", () => ({ API_ENV: "staging" }));
 
 // termos-no-rodape (PAR-4, Andre 15/10): Termos de uso e Política de
-// privacidade no rodapé, nas páginas legais do web do Client.
+// privacidade no rodapé. PAR-14 (14/11): as páginas moram no site do Suporte.
 describe("LinksLegais", () => {
-  it("os links: produção no vupth.pages.dev, o resto no dev", () => {
-    expect(linkLegal("termos", "prod")).toBe("https://vupth.pages.dev/termos");
-    expect(linkLegal("privacidade", "prod")).toBe("https://vupth.pages.dev/privacidade");
-    expect(linkLegal("termos")).toBe("https://dev.vupth.pages.dev/termos");
+  it("os links abrem o site do Suporte, em qualquer ambiente", () => {
+    expect(linkLegal("termos")).toBe("https://suporte.vupth.com/termos");
+    expect(linkLegal("privacidade")).toBe("https://suporte.vupth.com/privacidade");
   });
 
   it("cada texto abre a sua página", async () => {
@@ -19,8 +17,8 @@ describe("LinksLegais", () => {
     fireEvent.press(screen.getByText("Termos de uso"));
     fireEvent.press(screen.getByText("Política de privacidade"));
     await waitFor(() => expect(abrir).toHaveBeenCalledTimes(2));
-    expect(abrir).toHaveBeenNthCalledWith(1, "https://dev.vupth.pages.dev/termos");
-    expect(abrir).toHaveBeenNthCalledWith(2, "https://dev.vupth.pages.dev/privacidade");
+    expect(abrir).toHaveBeenNthCalledWith(1, "https://suporte.vupth.com/termos");
+    expect(abrir).toHaveBeenNthCalledWith(2, "https://suporte.vupth.com/privacidade");
   });
 
   it("sem navegador: não derruba a tela", async () => {
