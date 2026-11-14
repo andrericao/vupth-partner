@@ -10,6 +10,8 @@ import {
   aReceber,
   andamentoDaCampanha,
   numerosDaCampanha,
+  dinheiroDaCampanha,
+  temDinheiroPorCampanha,
   participarDaCampanha,
   mensagemDaAdesao,
   type MeuLink,
@@ -231,7 +233,10 @@ export function PromocoesEmSecoes({
       ) : null}
     </>
   );
-  const dinheiroNoCartao = s.linksAtivos.length === 1;
+  // dinheiro-por-campanha (Andre 13/11, Backend 1bd9c8d): com o contrato novo cada cartao mostra
+  // o dinheiro dele (as encerradas tambem) e o total sai; Backend antigo segue como antes.
+  const porCampanha = temDinheiroPorCampanha(meu?.campaigns);
+  const dinheiroNoCartao = !porCampanha && s.linksAtivos.length === 1;
 
   const nAtivas = s.linksAtivos.length + s.cuponsAtivos.length;
   const nDisponiveis = s.linksDisponiveis.length + s.cuponsDisponiveis.length;
@@ -297,6 +302,14 @@ export function PromocoesEmSecoes({
                   {c.link}
                 </Text>
                 {dinheiroNoCartao ? linhasDoDinheiro : null}
+                {porCampanha && dinheiroDaCampanha(c).length > 0 ? (
+                  <Text
+                    testID={`link-indicacao-dinheiro-${c.campaign_id}`}
+                    className="font-heading text-xs text-vupth-onGreenTint mt-2"
+                  >
+                    {dinheiroDaCampanha(c).join(" · ")}
+                  </Text>
+                ) : null}
                 <NwButton
                   title="Compartilhar link"
                   variant="vupthOutline"
@@ -307,7 +320,7 @@ export function PromocoesEmSecoes({
               </CardDeCampanha>
             </View>
           ))}
-          {!dinheiroNoCartao && s.linksAtivos.length > 1 ? <View className="px-1">{linhasDoDinheiro}</View> : null}
+          {!porCampanha && s.linksAtivos.length > 1 ? <View className="px-1">{linhasDoDinheiro}</View> : null}
           {s.cuponsAtivos.map((c) => (
             <CardDeCampanha
               key={c.id}
@@ -391,7 +404,7 @@ export function PromocoesEmSecoes({
             <LinhaPassada
               key={c.campaign_id}
               campanha={base ?? { type: "REFERRAL_BONUS", name: c.name }}
-              linha={andamentoDaCampanha(c)}
+              linha={[andamentoDaCampanha(c), ...dinheiroDaCampanha(c)].join(" · ")}
               selo="Encerrada"
               testID="link-indicacao-passada"
             />

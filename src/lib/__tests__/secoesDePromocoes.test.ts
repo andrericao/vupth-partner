@@ -31,6 +31,15 @@ describe("separarEmSecoes", () => {
     expect(s.linksPassados.map((x) => x.link.campaign_id)).toEqual(["v"]);
   });
 
+  it("dinheiro-por-campanha: running=false vai para Passadas mesmo sem data de fim", () => {
+    const s = separarEmSecoes(
+      { meu: { ...MEU, campaigns: [participa("a", { running: true }), participa("e", { running: false })] }, noAr: [], cupons: [] },
+      AGORA
+    );
+    expect(s.linksAtivos.map((x) => x.link.campaign_id)).toEqual(["a"]);
+    expect(s.linksPassados.map((x) => x.link.campaign_id)).toEqual(["e"]);
+  });
+
   it("o prazo da campanha no ar vale quando o link nao traz o fim", () => {
     const s = separarEmSecoes(
       { meu: { ...MEU, campaigns: [participa("a")] }, noAr: [link("a", { ends_at: "2026-11-01T00:00:00-03:00" })], cupons: [] },

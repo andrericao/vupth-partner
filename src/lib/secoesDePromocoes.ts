@@ -47,7 +47,8 @@ export function separarEmSecoes({ meu, noAr, cupons }: DadosDasPromocoes, agora:
   for (const link of participo) {
     const base = noAr.find((c) => c.id === link.campaign_id);
     const item = { link, base };
-    if (venceu(link.ends_at ?? base?.ends_at, agora)) linksPassados.push(item);
+    // dinheiro-por-campanha (Backend 1bd9c8d): a encerrada continua na lista com running=false.
+    if (link.running === false || venceu(link.ends_at ?? base?.ends_at, agora)) linksPassados.push(item);
     else linksAtivos.push(item);
   }
 

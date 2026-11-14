@@ -21,6 +21,13 @@ export type LinkDaCampanha = {
   // numeros de cada campanha com estes nomes; o app so lia referred/credited e mostrava 0.
   referred_clients?: number | null;
   credited_clients?: number | null;
+  // dinheiro-por-campanha (Andre 13/11; contrato do Backend 1bd9c8d): cada campanha traz o seu
+  // dinheiro e se ainda esta no ar. Encerrada (running=false) continua na lista, sem compartilhar.
+  // Backend antigo nao manda nenhum dos quatro.
+  running?: boolean | null;
+  to_receive?: number | string | null;
+  pending_release?: number | string | null;
+  received?: number | string | null;
 };
 
 export type MeuLink = {
@@ -57,6 +64,36 @@ export function aLiberar(meu: Pick<MeuLink, "pending_release">): string | null {
   const v = Number(meu.pending_release);
   if (!Number.isFinite(v) || v <= 0) return null;
   return `${formatarReais(v)} a liberar pelo VUPTH`;
+}
+
+/** O Backend ja manda o dinheiro de cada campanha (1bd9c8d)? Basta um dos campos novos. */
+export function temDinheiroPorCampanha(campanhas: LinkDaCampanha[] | null | undefined): boolean {
+  return (campanhas ?? []).some(
+    (c) =>
+      typeof c.running === "boolean" ||
+      (c.to_receive ?? null) !== null ||
+      (c.pending_release ?? null) !== null ||
+      (c.received ?? null) !== null
+  );
+}
+
+/**
+ * O dinheiro de UMA campanha, so o que e maior que zero, na ordem em que acontece:
+ * "R$ 5,00 a liberar pelo VUPTH", "R$ 5,00 a receber", "R$ 10,00 recebido".
+ */
+export function dinheiroDaCampanha(c: Pick<LinkDaCampanha, "to_receive" | "pending_release" | "received">): string[] {
+  const positivo = (v: unknown) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const liberar = positivo(c.pending_release);
+  const receber = positivo(c.to_receive);
+  const recebido = positivo(c.received);
+  return [
+    liberar !== null ? `${formatarReais(liberar)} a liberar pelo VUPTH` : null,
+    receber !== null ? `${formatarReais(receber)} a receber` : null,
+    recebido !== null ? `${formatarReais(recebido)} recebido` : null,
+  ].filter((x): x is string => x !== null);
 }
 
 /** "2 chegaram · 1 concluiu o corte". */

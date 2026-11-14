@@ -112,6 +112,20 @@ appId: ${APP_ID}
             NOME: promocoes-secoes
             O_QUE: "Promoções em secoes: ATIVAS (o cartao da campanha com link, numeros e a receber), DISPONÍVEIS e PASSADAS"
           label: "15b.14c · print para o Andre (promocoes-secoes)"
+      # dinheiro-por-campanha (Andre 13/11, Backend 1bd9c8d): quando a campanha ja rendeu, o
+      # dinheiro dela aparece no proprio cartao; quem acabou de entrar nao tem a linha.
+      - runFlow:
+          when:
+            visible:
+              id: "link-indicacao-dinheiro-.*"
+          commands:
+            - runFlow:
+                file: ../apoio/para_o_andre.yaml
+                env:
+                  NOME: promocoes-dinheiro-da-campanha
+                  O_QUE: "Promocoes: o cartao da campanha com o dinheiro dela (a liberar, a receber, recebido)"
+                label: "15b.14c2 · print do dinheiro da campanha"
+          label: "15b.14c2 · dinheiro da campanha, se ja rendeu"
       - scrollUntilVisible:
           element:
             id: "cupom-codigo"

@@ -112,6 +112,48 @@ describe("PromocoesEmSecoes", () => {
       expect(compartilhar).toHaveBeenCalledWith("https://x/i/ABC?c=c2", expect.objectContaining({ titulo: "Vupth" }));
     });
 
+    it("dinheiro-por-campanha: cada cartao com o dinheiro dele, sem total; a encerrada vai para Passadas sem Compartilhar", async () => {
+      const r = montar({
+        carregar: jest.fn().mockResolvedValue({
+          ...MEU,
+          to_receive: 15,
+          pending_release: 5,
+          campaigns: [
+            { ...LINK_C1, running: true, to_receive: 10, pending_release: 5, received: 20 },
+            { ...LINK_C1, campaign_id: "c2", name: "Segunda", link: "https://x/i/ABC?c=c2", running: true, to_receive: 0, pending_release: 0, received: 0 },
+            { ...LINK_C1, campaign_id: "c3", name: "Antiga", link: "https://x/i/ABC?c=c3", running: false, to_receive: 5, pending_release: 0, received: 30 },
+          ],
+        }),
+      });
+      expect((await r.findByTestId("link-indicacao-dinheiro-c1")).props.children).toBe(
+        "R$ 5,00 a liberar pelo VUPTH · R$ 10,00 a receber · R$ 20,00 recebido"
+      );
+      // a campanha sem dinheiro nao ganha a linha; o total da raiz sai (cada cartao ja diz o seu)
+      expect(r.queryByTestId("link-indicacao-dinheiro-c2")).toBeNull();
+      expect(r.queryByTestId("link-indicacao-receber")).toBeNull();
+      expect(r.queryByTestId("link-indicacao-liberar")).toBeNull();
+      // a encerrada: so consulta, com o dinheiro dela e sem Compartilhar
+      expect(r.getAllByTestId("link-indicacao-campanha")).toHaveLength(2);
+      expect(r.getAllByTestId("link-indicacao-campanha-compartilhar")).toHaveLength(2);
+      const passada = r.getByTestId("link-indicacao-passada");
+      expect(
+        within(passada).getByText("0 chegaram · 0 concluíram o corte · R$ 5,00 a receber · R$ 30,00 recebido")
+      ).toBeTruthy();
+      expect(r.queryByTestId("link-indicacao-link-c3")).toBeNull();
+    });
+
+    it("dinheiro-por-campanha: uma campanha so, com o contrato novo, mostra o dinheiro dela e nao o da raiz", async () => {
+      const r = montar({
+        carregar: jest.fn().mockResolvedValue({
+          ...MEU,
+          to_receive: 99,
+          campaigns: [{ ...LINK_C1, running: true, to_receive: 5, pending_release: 0, received: 0 }],
+        }),
+      });
+      expect((await r.findByTestId("link-indicacao-dinheiro-c1")).props.children).toBe("R$ 5,00 a receber");
+      expect(r.queryByTestId("link-indicacao-receber")).toBeNull();
+    });
+
     it("Passadas: o cupom vencido em 28/10 e a campanha de link vencida, so para consulta", async () => {
       const r = montar({
         carregar: jest.fn().mockResolvedValue({
