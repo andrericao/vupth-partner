@@ -195,7 +195,28 @@ ULTIMO_OTA=$(git -C "$RAIZ" log -1 --format=%h origin/dev -- . \
 COMMIT=$(git -C "$RAIZ" log --format=%h --abbrev=7 "$ULTIMO_OTA^..origin/dev" | paste -sd,)
 echo "Commit esperado no app (OTA da dev): $COMMIT"
 
-CMD=(maestro "${MAESTRO_APARELHO[@]}" test -e APP_ID=com.vupth.partner.preview -e "API=$API" -e SENHA=Teste@123 -e "COMMIT=$COMMIT")
+
+# 6a. maestro-emergencia (14/11, rodada 070049): o runtime do ultimo OTA Android do
+#     canal preview, lido do EAS. O nome do app mudou (e89dede), o runtime por
+#     fingerprint mudou e o APK do celular parou de receber OTA; a 00 reprovava
+#     mandando "publicar o OTA", ja publicado. Com o runtime, a 00 separa "falta
+#     OTA" de "falta BUILD". Sem eas, sem login ou sem rede: fica vazio e a 00
+#     confere so o commit, como antes.
+EAS="$(command -v eas)"
+[ -n "$EAS" ] || EAS="$(ls -1 "$HOME"/.nvm/versions/node/*/bin/eas 2>/dev/null | tail -1)"
+eas_json() { # roda o eas com o node da mesma pasta e devolve so o JSON
+  [ -n "$EAS" ] || return 1
+  (cd "$RAIZ" && PATH="$(dirname "$EAS"):$PATH" timeout 90 "$EAS" "$@" --json --non-interactive 2>/dev/null)
+}
+RUNTIME_OTA=$(eas_json update:list --branch preview --limit 4 \
+  | grep -B6 '"platforms": *"[^"]*android' | grep -m1 -oP '"runtimeVersion": *"\K[^"]+')
+if [ -n "$RUNTIME_OTA" ]; then
+  echo "Runtime do OTA da dev (Android): $RUNTIME_OTA"
+else
+  echo "AVISO: nao li o runtime do OTA no EAS (sem eas, login ou rede) — a 00 confere so o commit."
+fi
+
+CMD=(maestro "${MAESTRO_APARELHO[@]}" test -e APP_ID=com.vupth.partner.preview -e "API=$API" -e SENHA=Teste@123 -e "COMMIT=$COMMIT" -e "RUNTIME_OTA=$RUNTIME_OTA")
 
 if [ "$SO_PREPARAR" = "1" ]; then
   echo "Tudo pronto. Rode:"
@@ -264,9 +285,31 @@ echo "Rodada $(basename "$RODADA") · TAG $TAG · commit esperado $COMMIT" > "$R
 
 # Passo NN.MM em que a etapa parou: o PRIMEIRO rotulo que falhou e o mais de
 # dentro (o "NN.00 · roda ..." que o chamou falha depois, na linha de baixo).
+# Rodada 070049: o runScript que lanca erro sai como "NN.MM · ...Error: ..." (sem
+# " FAILED"), e o relatorio dizia "parou em ?". Vale tambem esse formato.
 onde_parou() {
-  grep -m1 -E '^ *[0-9]{2}\.[0-9A-Z]{1,2}[0-9a-z]* · .*\.\.\. FAILED$' "$1" \
-    | sed -E 's/^ +//; s/\.\.\. FAILED$//'
+  grep -m1 -E '^ *[0-9]{2}\.[0-9A-Z]{1,2}[0-9a-z]* · .*\.\.\.( FAILED$|Error: )' "$1" \
+    | sed -E 's/^ +//; s/\.\.\. FAILED$//; s/\.\.\.Error: .*$//'
+}
+
+# maestro-emergencia: a 00 reprovou por BUILD (runtime do APK != runtime do OTA).
+# Diz no relatorio o commit que mudou o nativo e se ja ha APK pronto no EAS.
+falta_build() { # $1 = saida da 00
+  local erro inst nativo apk
+  erro=$(grep -m1 -oP 'Error: \KBUILD NOVO.*' "$1") || return 0
+  echo "   🔧 $erro"
+  inst=$(printf '%s' "$erro" | grep -oP 'commit \K[0-9a-f]{7,}')
+  if [ -n "$inst" ] && git -C "$RAIZ" cat-file -e "$inst^{commit}" 2>/dev/null; then
+    nativo=$(git -C "$RAIZ" log --format='%h %s' "$inst..origin/dev" -- app.json app.config.js package.json eas.json plugins android ios | tail -3)
+    [ -n "$nativo" ] && echo "   mudaram o nativo desde o $inst (o mais antigo embaixo):" && printf '%s\n' "$nativo" | sed 's/^/     /'
+  fi
+  apk=$(eas_json build:list --platform android --build-profile preview --runtime-version "$RUNTIME_OTA" --status finished --limit 1 \
+    | grep -m1 -oP '"(applicationArchiveUrl|buildUrl)": *"\K[^"]+')
+  if [ -n "$apk" ]; then
+    echo "   APK de preview pronto no EAS para este runtime: $apk (instale no celular)"
+  else
+    echo "   nao ha APK de preview com este runtime no EAS: o Andre gera (eas build -p android --profile preview) e instala"
+  fi
 }
 
 # O print da falha com o nome do passo (print-da-falha, DEC-16), na pasta da
@@ -476,6 +519,7 @@ RESULTADO=0
 if ! rodar 00_atualizacao "$FLUXOS/avulsas/00_atualizacao.yaml" "$ATUALIZACAO_MAX"; then
   RESULTADO=1
   echo "   (as etapas nao rodaram: com a versao errada o teste nao serve)" >> "$RELATORIO"
+  falta_build "$RODADA/00_atualizacao.txt" >> "$RELATORIO"
   rm -f "$MEMORIA"
 else
   [ -n "$INSTALACAO" ] && echo "$CHAVE_DO_COMMIT" > "$MEMORIA"

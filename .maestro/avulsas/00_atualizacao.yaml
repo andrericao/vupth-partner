@@ -101,4 +101,5 @@ env:
     file: ../scripts/confere_versao.js
     env:
       INSTALADO: ${output.INSTALADO}
+      RUNTIME_INSTALADO: ${output.RUNTIME_INSTALADO}
     label: "00.12 · confere a versão: o commit instalado é o esperado?"

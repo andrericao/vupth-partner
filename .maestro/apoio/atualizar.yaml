@@ -88,3 +88,6 @@ appId: ${APP_ID}
 - copyTextFrom:
     id: "version-line"
 - evalScript: ${output.INSTALADO = String(maestro.copiedText).split(' · ').pop().trim()}
+# maestro-emergencia (14/11, rodada 070049): o 1o campo e o runtime do APK. Se ele nao
+# for o runtime do OTA publicado, nenhum OTA chega a este APK: e build novo, nao OTA.
+- evalScript: ${output.RUNTIME_INSTALADO = String(maestro.copiedText).split(' · ')[0].trim()}
