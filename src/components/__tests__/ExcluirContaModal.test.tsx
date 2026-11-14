@@ -1,5 +1,5 @@
 import { fireEvent, render } from "@testing-library/react-native";
-import { ExcluirContaModal } from "../ExcluirContaModal";
+import { ExcluirContaModal, O_QUE_EXCLUI, PRAZO } from "../ExcluirContaModal";
 
 const base = { visible: true, onConfirm: jest.fn(), onClose: jest.fn() };
 
@@ -13,15 +13,18 @@ describe("ExcluirContaModal", () => {
   it("explica o que acontece e pede a senha", () => {
     const { getByText, getByPlaceholderText } = render(<ExcluirContaModal {...base} />);
     expect(getByText("Excluir conta")).toBeTruthy();
-    expect(getByText("Seus dados são apagados; o histórico da loja fica sem o seu nome.")).toBeTruthy();
+    // PAR-10 (LGPD, DEC-197): o que sai e o prazo de até 30 dias.
+    expect(getByText("Excluímos nome, e-mail, telefone, foto e chave Pix.")).toBeTruthy();
+    expect(getByText("O histórico fica sem o seu nome; cópias somem em até 30 dias.")).toBeTruthy();
     expect(getByPlaceholderText("Senha atual")).toBeTruthy();
   });
 
-  it("segue o guia de texto: sem Deletar, corpo de até 70 caracteres, botões de uma palavra", () => {
+  it("segue o guia de texto: sem Deletar, cada linha do corpo com até 70 caracteres, botões de uma palavra", () => {
     const { toJSON, getByLabelText } = render(<ExcluirContaModal {...base} />);
     const texto = JSON.stringify(toJSON());
     expect(texto).not.toMatch(/Delet/);
-    expect("Seus dados são apagados; o histórico da loja fica sem o seu nome.".length).toBeLessThanOrEqual(70);
+    expect(O_QUE_EXCLUI.length).toBeLessThanOrEqual(70);
+    expect(PRAZO.length).toBeLessThanOrEqual(70);
     expect(getByLabelText("Excluir")).toBeTruthy();
     expect(getByLabelText("Cancelar")).toBeTruthy();
   });

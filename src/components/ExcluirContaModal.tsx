@@ -23,6 +23,10 @@ type Props = {
 // O texto diz o que REALMENTE acontece: o backend anonimiza, e o atendimento
 // sobrevive sem o nome. "Todos os seus dados serao perdidos" seria mentira.
 // `Alert.prompt` nao serve: so existe no iOS.
+/** apagar-meus-dados-no-app (PAR-10, LGPD; DEC-197): o que sai e o prazo, como na Politica (item 4). */
+export const O_QUE_EXCLUI = "Excluímos nome, e-mail, telefone, foto e chave Pix.";
+export const PRAZO = "O histórico fica sem o seu nome; cópias somem em até 30 dias.";
+
 export function ExcluirContaModal({ visible, isDeleting, error, onConfirm, onClose }: Props) {
   const [password, setPassword] = useState("");
 
@@ -56,8 +60,11 @@ export function ExcluirContaModal({ visible, isDeleting, error, onConfirm, onClo
         </>
       }
     >
-      <Text className="font-body text-sm text-vupth-textSecondary">
-        Seus dados são apagados; o histórico da loja fica sem o seu nome.
+      <Text testID="delete-account-o-que-exclui" className="font-body text-sm text-vupth-textSecondary">
+        {O_QUE_EXCLUI}
+      </Text>
+      <Text testID="delete-account-prazo" className="font-body text-sm text-vupth-textSecondary">
+        {PRAZO}
       </Text>
 
       <NwInput
