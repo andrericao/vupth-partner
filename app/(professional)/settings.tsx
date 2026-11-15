@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { LinksLegais } from "@components/LinksLegais";
 import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
+import { CHAVE_DO_ENCAIXE, useRecurso } from "@lib/recursos";
 import { BarraDeStatusClara } from "@components/BarraDeStatus";
 import { SkeletonTexto } from "@components/Skeleton";
 import { Avatar } from "@components/Avatar";
@@ -22,7 +23,7 @@ import {
   Link as LinkIcon,
   ChevronRight,
   ArrowLeftRight,
-  Info, Share2, Star, Palette, Store, CalendarDays, QrCode, LifeBuoy, Ticket, Bug, MessageSquare, FileText } from "lucide-react-native";
+  Info, Share2, Star, Palette, Store, CalendarDays, QrCode, LifeBuoy, Ticket, Bug, MessageSquare, FileText, Clock } from "lucide-react-native";
 import type { ComponentType, ReactNode } from "react";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAuthStore } from "@store/auth.store";
@@ -115,6 +116,7 @@ export default function ProfessionalSettingsScreen() {
   const pilula = usePilulaTopo(rolagemRef);
   const [reportando, setReportando] = useState(false);
   const [termos, setTermos] = useState<Aba | null>(null);
+  const encaixeLigado = useRecurso(CHAVE_DO_ENCAIXE);
   const [enviandoFeedback, setEnviandoFeedback] = useState(false);
 
   const insets = useSafeAreaInsets();
@@ -376,6 +378,15 @@ export default function ProfessionalSettingsScreen() {
               hint="dúvidas e passo a passo do app"
               onPress={() => abrirSuporte("profissional")}
             />
+            {/* encaixe-tela-do-profissional (PAR-8, mockup tela 4): Perfil → Encaixes, so com a chave. */}
+            {encaixeLigado && (
+              <MenuCard
+                icon={Clock}
+                title="Encaixes"
+                hint="pedidos de encaixe de hoje"
+                onPress={() => router.push("/(professional)/encaixes" as any)}
+              />
+            )}
             {/* termos-telas-no-app (PAR-2, DEC-207): a tela com as abas, sem sair do app. */}
             <MenuCard
               icon={FileText}

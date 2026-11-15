@@ -14,6 +14,8 @@ export type LinhaDaComposicao = {
     | "rounding_fee"
     | "gateway_fee_simulated"
     | "penalty"
+    | "fit_in_professional"
+    | "fit_in_app"
     | "total";
   rotulo: string;
   valor: number;
@@ -62,6 +64,14 @@ export function linhasDaComposicao(c: ComposicaoDoCorte | null | undefined): Lin
     if (app != null)
       linhas.push({ chave: "app_fee", rotulo: "Taxa do app", valor: app, riscada: teste, nota: teste ? "Não cobrada no teste" : destino("app_fee"), forte: false });
   }
+  // encaixe-tela-do-profissional (PAR-8, DEC-190): o adicional do encaixe em linhas separadas,
+  // a parte dele e a do app.
+  const encaixeDele = numero(c.fit_in_professional);
+  if (encaixeDele != null && encaixeDele > 0)
+    linhas.push({ chave: "fit_in_professional", rotulo: "Encaixe (sua parte)", valor: encaixeDele, riscada: false, nota: DESTINO.professional, forte: false });
+  const encaixeApp = numero(c.fit_in_app);
+  if (encaixeApp != null && encaixeApp > 0)
+    linhas.push({ chave: "fit_in_app", rotulo: "Encaixe (parte do app)", valor: encaixeApp, riscada: false, nota: DESTINO.app, forte: false });
   const multa = numero(c.penalty);
   if (multa != null && multa > 0) linhas.push({ chave: "penalty", rotulo: "Multa", valor: multa, riscada: false, nota: destino("penalty"), forte: false });
   const total = numero(c.total);

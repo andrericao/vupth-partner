@@ -25,9 +25,8 @@ import { hhmmFromIso } from "@lib/time";
 import { getApiErrorMessage } from "@lib/api";
 import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
-import { CartaoDeEncaixe } from "@components/CartaoDeEncaixe";
+import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
-import { aceitarEncaixe, contraporEncaixe, recusarEncaixe } from "@lib/fitIn";
 import { DotNoCanto } from "@components/DotNoCanto";
 import { PendingDot } from "@components/PendingDot";
 import { useTema } from "@hooks/useTema";
@@ -71,21 +70,9 @@ export default function CutRequestsScreen() {
   });
   const pending = activeCutRequests(data, nowMs);
 
-  // aceitar-encaixe (DEC-136 a 141): os encaixes novos entram aqui, junto dos
-  // pedidos de corte (DEC-142). Aceitar poe o cliente na fila, entao a Fila relê.
+  // aceitar-encaixe (DEC-136 a 141): os encaixes novos aparecem aqui tambem, junto dos pedidos
+  // de corte (DEC-142); a resposta e na tela do pedido (PAR-8).
   const encaixes = usePendingFitIns();
-  const responderEncaixe = (acao: () => Promise<unknown>, entrouNaFila: boolean) => async () => {
-    await acao();
-    await encaixes.refetch();
-    if (entrouNaFila) {
-      await releDepoisDeDecidir(true, {
-        releStatus: fetchMe,
-        statusAtual: () => useProfessionalStore.getState().professional?.work_status,
-        ficarTrabalhando: () => updateMyStatus("WORKING"),
-        invalidar: (chave) => queryClient.invalidateQueries({ queryKey: chave }),
-      });
-    }
-  };
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const decide = async (id: string, accept: boolean) => {
@@ -139,15 +126,11 @@ export default function CutRequestsScreen() {
           />
   
           <View className="gap-3">
-            {encaixes.paraResponder.map((p) => (
-              <CartaoDeEncaixe
-                key={p.id}
-                pedido={p}
-                onAceitar={(id) => responderEncaixe(() => aceitarEncaixe(id), true)()}
-                onRecusar={(id) => responderEncaixe(() => recusarEncaixe(id), false)()}
-                onContrapor={(id, extra) => responderEncaixe(() => contraporEncaixe(id, extra), false)()}
-              />
-            ))}
+            {/* PAR-8 (mockup do encaixe): o pedido abre a tela dele, com o apoio a decisao. */}
+            <AvisoDeEncaixe
+              pedidos={encaixes.paraResponder}
+              onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
+            />
             {pending.length === 0 && encaixes.paraResponder.length === 0 ? (
               <EstadoVazio
                 doodle="tempo"

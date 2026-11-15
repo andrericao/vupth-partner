@@ -113,6 +113,10 @@ export type ComposicaoDoCorte = {
   gateway_fee_simulated?: number | null;
   /** false = taxas riscadas: o profissional nao paga. */
   fees_active?: boolean | null;
+  /** encaixe (DEC-136/190): o adicional em duas linhas, metade dele e metade do app; nulo sem encaixe. */
+  fit_in_extra?: number | null;
+  fit_in_professional?: number | null;
+  fit_in_app?: number | null;
 };
 
 export type CorteDoRelatorio = {

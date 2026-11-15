@@ -64,4 +64,12 @@ describe("composicaoDoCorte (relatorio-explica-valores, DEC-166)", () => {
     expect(marcaDoPagamento({ payment_declared: true, payment_contested: true })).toMatchObject({ contestado: true });
     expect(temComposicao([{ payment_declared: true }])).toBe(true);
   });
+
+  it("PAR-8: o adicional do encaixe em duas linhas, a parte dele e a do app; sem encaixe, nada", () => {
+    const linhas = linhasDaComposicao({ service: 40, fit_in_extra: 20, fit_in_professional: 10, fit_in_app: 10, total: 60 });
+    expect(linhas.map((l) => l.chave)).toEqual(["service", "fit_in_professional", "fit_in_app", "total"]);
+    expect(linhas[1]).toMatchObject({ rotulo: "Encaixe (sua parte)", valor: 10, nota: "Vai para você" });
+    expect(linhas[2]).toMatchObject({ rotulo: "Encaixe (parte do app)", valor: 10, nota: "Vai para o app" });
+    expect(linhasDaComposicao({ service: 40, fit_in_professional: null, total: 40 }).map((l) => l.chave)).toEqual(["service", "total"]);
+  });
 });

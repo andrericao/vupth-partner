@@ -1,11 +1,31 @@
-// Chaves de recursos que estao prontos no codigo mas FORA do app por decisao
-// (liga-se aqui, num lugar so, quando chegar a hora).
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@lib/api";
+import { useAuthStore } from "@store/auth.store";
 
-/**
- * Encaixe novo (aceitar-encaixe, DEC-136 a 141). Desligado por ora (Andre,
- * DEC-144): o Client nao vai implementar o pedido de encaixe agora, entao o
- * cartao "Encaixe" nao aparece em Solicitacoes, nao soma no badge e nao pede a
- * lista ao servidor. O codigo e os testes ficam; os pedidos de corte seguem
- * normais.
- */
-export const ENCAIXE_NOVO_LIGADO = false;
+// Chaves de recurso do Painel (Recursos): GET /features/me devolve as ligadas para a conta.
+// encaixe-tela-do-profissional (PAR-8, DEC-190): a chave "encaixe" liga o encaixe; desligada
+// (ou sem resposta), nada do encaixe aparece e o app nem pede a lista ao servidor.
+
+export const CHAVE_DO_ENCAIXE = "encaixe";
+
+/** As chaves ligadas para quem esta logado. Falhou: nenhuma (o recurso fica escondido). */
+export async function recursosLigados(): Promise<string[]> {
+  try {
+    const { data } = await api.get<{ enabled?: string[] }>("/features/me");
+    return Array.isArray(data?.enabled) ? data.enabled : [];
+  } catch {
+    return [];
+  }
+}
+
+/** A chave esta ligada para esta conta? Cache de 5 min; o mesmo em todas as telas. */
+export function useRecurso(chave: string): boolean {
+  const logado = useAuthStore((s) => s.isAuthenticated);
+  const { data } = useQuery({
+    queryKey: ["features-me"],
+    queryFn: recursosLigados,
+    enabled: logado,
+    staleTime: 5 * 60 * 1000,
+  });
+  return !!data?.includes(chave);
+}

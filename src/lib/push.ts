@@ -34,9 +34,14 @@ export function notificationRoute(data: any, minhaLoja?: string | null): string 
   // aceitar-encaixe (DEC-136 a 141): o pedido e a contraproposta do cliente caem em Solicitacoes.
   // Backend 482e711: o profissional recebe REQUESTED, COUNTERED e CANCELLED (caem em
   // Solicitacoes) e ACCEPTED (o cliente aceitou o valor: ele ja esta na fila).
-  if (type === "CUT_REQUESTED" || type === "FIT_IN_REQUESTED" || type === "FIT_IN_COUNTERED" || type === "FIT_IN_CANCELLED") {
-    return "/(professional)/cut-requests";
+  // encaixe-tela-do-profissional (PAR-8, DEC-190, mockup): o pedido e a contraproposta do cliente
+  // abrem direto o pedido (data.fitInRequestId); a desistencia, a lista Encaixes.
+  if (type === "FIT_IN_REQUESTED" || type === "FIT_IN_COUNTERED") {
+    const id = typeof data?.fitInRequestId === "string" ? data.fitInRequestId : null;
+    return id ? `/(professional)/encaixe?id=${id}` : "/(professional)/encaixes";
   }
+  if (type === "FIT_IN_CANCELLED") return "/(professional)/encaixes";
+  if (type === "CUT_REQUESTED") return "/(professional)/cut-requests";
   if (type === "FIT_IN_ACCEPTED") return "/(professional)/queue";
   // avisos-de-agenda-e-solicitacao (Backend 651514f): "Libere a sua agenda" leva a agenda.
   if (type === "AGENDA_RELEASE_PROMPT" || type === "AGENDA_NOT_OPEN") return "/(professional)/agenda";
