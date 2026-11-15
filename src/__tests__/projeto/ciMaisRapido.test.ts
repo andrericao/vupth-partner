@@ -24,8 +24,13 @@ describe("ci-mais-rapido", () => {
   });
 
   it("o cache do jest passa de um run para o outro", () => {
-    expect(ci).toContain("--cacheDirectory .jest-cache");
-    expect(ci).toMatch(/uses: actions\/cache@v\d+\n\s+with:\n\s+path: \.jest-cache/);
+    expect(ci).toContain("--cacheDirectory /tmp/jest-cache");
+    expect(ci).toMatch(/uses: actions\/cache@v\d+\n\s+with:\n\s+path: \/tmp\/jest-cache/);
+  });
+
+  it("o .gitignore volta ao do build instalado: ele entra no fingerprint (runtime do OTA)", () => {
+    const gi = fs.readFileSync(path.resolve(__dirname, "../../../.gitignore"), "utf8");
+    expect(gi).not.toContain(".jest-cache");
     expect(ci).toContain("cache: npm");
   });
 });

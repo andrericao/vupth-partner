@@ -55,9 +55,11 @@ jobs:
 
       # ci-mais-rapido: o cache de transformacao do jest (babel do jest-expo) passa
       # de um run para o outro; so o primeiro depois de mudar dependencia paga.
+      # Fora do repositorio (/tmp): uma linha a mais no .gitignore muda o fingerprint
+      # (o .gitignore entra no hash) e o OTA deixa de casar com o build (15/11).
       - uses: actions/cache@v4
         with:
-          path: .jest-cache
+          path: /tmp/jest-cache
           key: jest-${{ runner.os }}-${{ hashFiles('package-lock.json', 'babel.config.js') }}-${{ github.sha }}
           restore-keys: jest-${{ runner.os }}-${{ hashFiles('package-lock.json', 'babel.config.js') }}-
 
@@ -68,7 +70,7 @@ jobs:
       - name: Testes (jest)
         env:
           COBERTURA: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/dev') && '--coverage' || '' }}
-        run: npm test -- --ci $COBERTURA --bail --passWithNoTests --cacheDirectory .jest-cache
+        run: npm test -- --ci $COBERTURA --bail --passWithNoTests --cacheDirectory /tmp/jest-cache
 
       - name: Config / native sanity (expo-doctor)
         run: npx expo-doctor
