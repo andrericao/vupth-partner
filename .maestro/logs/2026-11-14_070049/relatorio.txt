@@ -1,4 +1,0 @@
-Rodada 2026-11-14_070049 · TAG 070049 · commit esperado 630ad37
-❌ 00_atualizacao — parou em ?
-   print: .maestro/logs/2026-11-14_070049/FALHA_00_atualizacao.png
-   (as etapas nao rodaram: com a versao errada o teste nao serve)

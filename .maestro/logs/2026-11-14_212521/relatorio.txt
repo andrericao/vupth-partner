@@ -1,0 +1,27 @@
+Rodada 2026-11-14_212521 · TAG 212521 · commit esperado 11de405
+✅ 00_atualizacao
+✅ etapa_00b_fumaca
+✅ etapa_01a
+✅ etapa_01b
+✅ etapa_02
+✅ etapa_03
+✅ etapa_04a
+✅ etapa_04b
+✅ etapa_05a
+✅ etapa_05b
+✅ etapa_06
+✅ etapa_07a
+✅ etapa_07b
+✅ etapa_07c
+✅ etapa_08a
+✅ etapa_08b
+✅ etapa_09
+✅ etapa_10a
+✅ etapa_10b
+✅ etapa_11
+✅ etapa_12
+✅ etapa_14
+✅ etapa_15a
+✅ etapa_15b
+❌ etapa_16 — parou em 16.43a · apagar-meus-dados-no-app · o modal diz o que sai e o prazo de 30 dias
+   print: .maestro/logs/2026-11-14_212521/FALHA_16.43a_apagar-meus-dados-no-app-o-modal-diz-o-que-sai-e-o-prazo-de-.png
