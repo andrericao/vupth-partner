@@ -19,6 +19,8 @@ jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({ establishmentId: "est-1", ownerName: "Ana" }),
 }));
+// A chave do encaixe pede o QueryClient (GET /features/me); aqui so as cores importam.
+jest.mock("@lib/recursos", () => ({ ...jest.requireActual("@lib/recursos"), useRecurso: () => false }));
 jest.mock("@hooks/useMinhaFoto", () => ({ useMinhaFoto: () => ({ uri: null, trocar: jest.fn() }) }));
 // `useScrollToTop` pede uma rota de navegacao, que a tela fora do navegador nao tem.
 jest.mock("@hooks/useVoltarAoTopo", () => ({
