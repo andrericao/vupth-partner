@@ -33,7 +33,7 @@ describe("TermosEPrivacidade", () => {
   it("pode abrir direto na Privacidade e o voltar chama onBack", () => {
     const voltar = jest.fn();
     render(<TermosEPrivacidade abaInicial="privacidade" onBack={voltar} />);
-    expect(screen.getByText("6. O que coletamos")).toBeTruthy();
+    expect(screen.getByText("6. O que coletamos, para que e com quem compartilhamos")).toBeTruthy();
     fireEvent.press(screen.getByLabelText("Voltar"));
     expect(voltar).toHaveBeenCalled();
   });

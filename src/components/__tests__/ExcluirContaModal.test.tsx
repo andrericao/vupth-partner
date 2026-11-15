@@ -14,8 +14,8 @@ describe("ExcluirContaModal", () => {
     const { getByText, getByPlaceholderText } = render(<ExcluirContaModal {...base} />);
     expect(getByText("Excluir conta")).toBeTruthy();
     // PAR-10 (LGPD, DEC-197): o que sai e o prazo de até 30 dias.
-    expect(getByText("Excluímos nome, e-mail, telefone, foto e chave Pix.")).toBeTruthy();
-    expect(getByText("O histórico fica sem o seu nome; cópias somem em até 30 dias.")).toBeTruthy();
+    expect(getByText("Apagamos seus dados pessoais, exceto o que a lei manda guardar.")).toBeTruthy();
+    expect(getByText("O atendimento fica como \"usuário removido\"; cópias somem em 30 dias.")).toBeTruthy();
     expect(getByPlaceholderText("Senha atual")).toBeTruthy();
   });
 

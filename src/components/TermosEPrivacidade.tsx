@@ -15,7 +15,7 @@ export type Aba = "uso" | "privacidade";
 type Secao = { titulo: string; corpo: string };
 type Grupo = { grupo: string; secoes: Secao[] };
 
-export const VERSAO_DO_TEXTO = "Versão de 14 de novembro de 2026, a mesma de suporte.vupth.com";
+export const VERSAO_DO_TEXTO = "Versão de 15 de novembro de 2026 (prazos provisórios), a mesma de suporte.vupth.com";
 
 export const TERMOS: Grupo[] = [
   {
@@ -47,7 +47,7 @@ export const TERMOS: Grupo[] = [
       {
         titulo: "6. Encerrar a conta",
         corpo:
-          "Você pode excluir a conta pelo aplicativo. O dono só exclui a conta depois que a loja for apagada ou passada para outra pessoa da equipe.",
+          "Você pode excluir a conta pelo aplicativo. O dono só exclui a conta depois que a loja for apagada ou passada para outra pessoa da equipe. Ao excluir a conta, seus dados pessoais são apagados, exceto o que a lei manda guardar; o atendimento continua para as outras partes, sem identificar você.",
       },
     ],
   },
@@ -74,23 +74,62 @@ export const PRIVACIDADE: Grupo[] = [
       },
       {
         titulo: "4. Por quanto tempo guardamos",
-        corpo:
-          'Enquanto a sua conta existir. Ao excluir a conta, seus dados pessoais são apagados; os atendimentos já feitos continuam no histórico, como "usuário removido". As cópias de segurança são apagadas em até 30 dias, e uma restauração não traz de volta quem excluiu a conta. Os registros de acesso (data, hora e IP) ficam pelo tempo exigido em lei (Marco Civil da Internet, art. 15).',
+        corpo: [
+          "Prazos provisórios, até a revisão de um advogado.",
+          "Conta, cadastro e aparelho: enquanto a sua conta existir.",
+          "Atendimentos, pagamentos, multas, localização e comunicações: o que ocorrer primeiro, a vida útil da conta ou 7 anos da coleta, para impostos, exigências legais e defesa em processo. Passado o prazo, o registro é eliminado ou anonimizado.",
+          "Registros de acesso (data, hora e IP): 6 meses, como manda o Marco Civil da Internet (art. 15).",
+          "Ao excluir a conta: apagamos os seus dados pessoais em até 30 dias, exceto o necessário para segurança, prevenção de fraude, exigência legal, pendências (multa, pagamento ou contestação não resolvidos) e litígio.",
+          'O atendimento fica para as outras partes (a loja, o profissional e o cliente), sem identificar quem saiu: aparece como "usuário removido".',
+          "Cópias de segurança: apagadas em até 30 dias, e uma restauração não traz de volta quem excluiu a conta.",
+        ].join("\n"),
       },
       {
         titulo: "5. Seus direitos",
-        corpo:
-          "Pela LGPD, você pode ver, corrigir e apagar seus dados, sem pedir a ninguém: corrija no app (Perfil) e exclua a conta quando quiser, pelo app ou pela web. Quem confirma é você, com o e-mail cadastrado na conta e a sua senha.",
+        corpo: [
+          "Pela LGPD, você pode:",
+          "• ter acesso aos seus dados e corrigi-los;",
+          "• pedir a eliminação ou a anonimização dos dados, e o bloqueio dos que forem desnecessários;",
+          "• se opor a um uso dos seus dados;",
+          "• saber com quem compartilhamos os seus dados;",
+          "• pedir a revisão de uma decisão tomada só por sistema automático;",
+          "• recorrer à ANPD (Autoridade Nacional de Proteção de Dados).",
+          "Corrija os dados no app (Perfil) e exclua a conta quando quiser, pelo app ou pela web; quem confirma é você, com o e-mail cadastrado na conta e a sua senha. Para os outros pedidos, escreva para contato@vupth.com.",
+        ].join("\n"),
       },
       {
-        titulo: "6. O que coletamos",
-        corpo:
-          "Além dos dados da conta, a foto, os serviços, os preços e os horários que você cadastra, e a chave Pix, se você cadastrar uma.",
+        titulo: "6. O que coletamos, para que e com quem compartilhamos",
+        corpo: [
+          "Cada dado tem uma finalidade. A base legal é a da LGPD, art. 7. Os dados da pessoa são separados dos dados da loja: a loja é pública por natureza, para o cliente achá-la.",
+          "Dados da pessoa",
+          "E-mail e senha (obrigatórios): entrar, recuperar a senha e receber convites de vínculo e de posse da loja. Só a Vupth vê o e-mail (o dono vê o de quem ele convida); a senha é guardada de forma que ninguém a lê. Base: execução de contrato.",
+          "Nome: o cliente saber quem atende e os relatórios do dono (quem atendeu, quem recebeu). O cliente e o dono da loja veem. Base: execução de contrato.",
+          "Apelido, foto e telefone de contato (opcionais, por sua escolha): o cliente achar e reconhecer você. O cliente e o dono veem. Você pode tirar quando quiser, no app. Base: consentimento.",
+          "CPF (opcional; obrigatório depois que o pagamento pelo app é ligado): receber pagamentos pelo app, pelo gateway Asaas, e cumprir obrigações fiscais. Guardado cifrado; só a Vupth e o gateway o veem. Base: execução de contrato e obrigação legal.",
+          "Chave Pix (opcional): o cliente pagar direto a você. O cliente que vai pagar a vê. Base: execução de contrato.",
+          "Código de notificação do aparelho (opcional): avisar novo cliente na fila, convites e pagamentos. Só a Vupth o vê; o Google Firebase e o Expo entregam o aviso. Base: consentimento.",
+          "Atendimentos, valores, dívidas e avaliações recebidas: relatórios seus e do dono, e repasses. Você e o dono da loja veem. Base: execução de contrato.",
+          "Relato de erro (Sentry), sem IP nem dado pessoal, e o feedback que você envia: corrigir defeitos. Base: legítimo interesse.",
+          "Dados da loja (públicos para qualquer cliente)",
+          "Nome, endereço, telefone, Instagram, horários, serviços, preços e fotos: a loja aparecer na busca e o cliente chegar. Base: execução de contrato.",
+          "Localização do aparelho (opcional, só em “Usar minha localização”): preencher o endereço e gravar a coordenada da loja, sem a qual ela não aparece na busca por proximidade. Usamos uma vez; a localização do aparelho não fica guardada. Base: consentimento.",
+          "Estudos estatísticos. Além da finalidade de cada dado, usamos os dados que o app pede para estudos estatísticos sobre o uso do serviço. Nesses estudos, não divulgamos dados que identifiquem você.",
+        ].join("\n"),
       },
       {
         titulo: "7. O que o cliente vê",
         corpo:
-          "O cliente vê o seu nome, a foto, os serviços e os preços da loja e, na hora de pagar, a sua chave Pix.",
+          "O cliente vê o seu nome, a foto, os serviços e os preços da loja e, na hora de pagar, a sua chave Pix. O apelido e o telefone de contato aparecem só se você os cadastrar.",
+      },
+      {
+        titulo: "8. Quem da Vupth acessa os seus dados",
+        corpo:
+          "A equipe Vupth acessa os dados só pelo painel interno, com login, segundo fator de segurança, permissão por tela e registro de cada ação.",
+      },
+      {
+        titulo: "9. Fale com o encarregado",
+        corpo:
+          "Para exercer um direito ou tirar uma dúvida sobre os seus dados, escreva para contato@vupth.com.",
       },
     ],
   },
@@ -100,7 +139,7 @@ export const PRIVACIDADE: Grupo[] = [
       {
         titulo: "suporte.vupth.com",
         corpo:
-          'Aqui não há cookies nem rastreadores. No formulário Fale com a gente, usamos o seu nome e e-mail só para responder. No "Este artigo ajudou?", guardamos o voto com o endereço de internet cifrado, só para contar um voto por pessoa.',
+          'Aqui não há cookies nem rastreadores. No formulário Fale com a gente, usamos o seu nome e e-mail só para responder, e guardamos a mensagem por 12 meses. No "Este artigo ajudou?", guardamos o voto com o endereço de internet cifrado, só para contar um voto por pessoa, por 90 dias.',
       },
     ],
   },
