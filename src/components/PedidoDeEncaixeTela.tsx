@@ -15,6 +15,7 @@ import {
   divisaoDoAdicional,
   lerValor,
   recusarEncaixe,
+  servicoComDuracao,
   type ApoioDoEncaixe,
   type PedidoDeEncaixe,
 } from "@lib/fitIn";
@@ -54,6 +55,10 @@ function Divisao({ valor, pedido }: { valor: number; pedido: PedidoDeEncaixe }) 
 function EfeitoNaFila({ apoio }: { apoio: ApoioDoEncaixe }) {
   const n = apoio.aheadNow + apoio.behindNow;
   const fim = hhmmFromIso(apoio.estimatedFinish);
+  const antes = hhmmFromIso(apoio.finishBefore);
+  const de = hhmmFromIso(apoio.mostAffected?.before ?? null);
+  const para = hhmmFromIso(apoio.mostAffected?.after ?? null);
+  const afetado = de && para ? `${de} → ${para}` : null;
   return (
     <View testID="encaixe-apoio" className="bg-vupth-surface rounded-card p-4 gap-2">
       <Text className="font-body text-f11 font-bold tracking-wider text-vupth-textSecondary">EFEITO NA FILA</Text>
@@ -67,7 +72,12 @@ function EfeitoNaFila({ apoio }: { apoio: ApoioDoEncaixe }) {
       </Text>
       {fim ? (
         <Text testID="encaixe-voce-termina" className="font-body text-xs text-vupth-textSecondary">
-          {`Você termina às ${fim}`}
+          {antes && antes !== fim ? `Você termina: ${antes} → ${fim}` : `Você termina às ${fim}`}
+        </Text>
+      ) : null}
+      {afetado ? (
+        <Text testID="encaixe-mais-afetado" className="font-body text-xs text-vupth-textSecondary">
+          {`Mais afetado: ${apoio.mostAffected?.name ?? "o próximo cliente"} ${afetado}`}
         </Text>
       ) : null}
       {apoio.passesClosing ? (
@@ -208,6 +218,7 @@ export function PedidoDeEncaixeTela({
 
   const hora = hhmmFromIso(pedido.desiredTime);
   const quem = pedido.clientName ?? "Um cliente";
+  const servico = servicoComDuracao(pedido);
   const frente =
     pedido.aheadCount === 0 ? "como o próximo" : `com ${pedido.aheadCount} na frente`;
 
@@ -216,7 +227,7 @@ export function PedidoDeEncaixeTela({
       <View className="bg-vupth-surface rounded-card p-4 gap-3">
         <View className="flex-row items-start justify-between gap-3">
           <Text className="flex-1 font-heading text-base text-vupth-textPrimary">
-            {pedido.serviceName ? `${quem} · ${pedido.serviceName}` : quem}
+            {servico ? `${quem} · ${servico}` : quem}
           </Text>
           <Text testID="encaixe-adicional" className="font-display text-base text-vupth-textPrimary">
             {`+ ${formatCurrency(pedido.currentExtra)}`}

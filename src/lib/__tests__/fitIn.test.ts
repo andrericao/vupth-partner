@@ -2,6 +2,7 @@ import { api } from "@lib/api";
 import {
   aceitarEncaixe,
   apoioDoEncaixe,
+  servicoComDuracao,
   contraporEncaixe,
   encaixesEsperandoOCliente,
   encaixesParaResponder,
@@ -56,6 +57,15 @@ describe("fitIn — chamadas", () => {
     expect(await apoioDoEncaixe("e1")).toMatchObject({ aheadNow: 2, behindNow: 1, absorbedUnnoticed: true, closesAt: "18:00:00" });
     (api.get as jest.Mock).mockResolvedValueOnce({ data: { ahead_now: 1, passes_closing: true } });
     expect(await apoioDoEncaixe("e1")).toMatchObject({ aheadNow: 1, passesClosing: true });
+    (api.get as jest.Mock).mockResolvedValueOnce({
+      data: { finishBefore: "2026-11-14T21:40:00Z", mostAffected: { name: "Edu", before: "b", after: "a" } },
+    });
+    expect(await apoioDoEncaixe("e1")).toMatchObject({
+      finishBefore: "2026-11-14T21:40:00Z",
+      mostAffected: { name: "Edu", before: "b", after: "a" },
+    });
+    (api.get as jest.Mock).mockResolvedValueOnce({ data: { most_affected: { name: "Edu" } } });
+    expect(await apoioDoEncaixe("e1")).toMatchObject({ finishBefore: null, mostAffected: null });
   });
 });
 
@@ -66,7 +76,13 @@ describe("fitIn — um pedido (PAR-8)", () => {
     });
     const p = await buscarEncaixe("f1");
     expect(api.get).toHaveBeenCalledWith("/attendances/fit-in-requests/f1");
-    expect(p).toMatchObject({ id: "f1", currentExtra: 20, professionalShare: 10, appShare: 10, clientName: null, serviceName: null });
+    expect(p).toMatchObject({ id: "f1", currentExtra: 20, professionalShare: 10, appShare: 10, clientName: null, serviceName: null, durationMinutes: null });
+  });
+
+  it("servicoComDuracao: nome e minutos; sem minutos so o nome; sem nome, nada", () => {
+    expect(servicoComDuracao({ serviceName: "Corte", durationMinutes: 30 })).toBe("Corte (30 min)");
+    expect(servicoComDuracao({ serviceName: "Corte", durationMinutes: null })).toBe("Corte");
+    expect(servicoComDuracao({ serviceName: null, durationMinutes: 30 })).toBeNull();
   });
 });
 
@@ -98,7 +114,7 @@ describe("fitIn — regras", () => {
   });
 
   it("as frases do apoio dizem quantos absorvem e se passa do fechamento", () => {
-    const base = { aheadNow: 1, behindNow: 2, durationMinutes: 30, sliceMinutesPerClient: 10, absorbedUnnoticed: true, estimatedFinish: null, closesAt: "18:00:00", passesClosing: false };
+    const base = { aheadNow: 1, behindNow: 2, durationMinutes: 30, sliceMinutesPerClient: 10, absorbedUnnoticed: true, estimatedFinish: null, closesAt: "18:00:00", passesClosing: false, finishBefore: null, mostAffected: null };
     expect(frasesDoApoio(base)).toEqual(["3 clientes absorvem o tempo sem perceber."]);
     expect(frasesDoApoio({ ...base, aheadNow: 1, behindNow: 0 })[0]).toBe("1 cliente absorve o tempo sem perceber.");
     expect(frasesDoApoio({ ...base, absorbedUnnoticed: false, passesClosing: true })).toEqual([

@@ -26,6 +26,7 @@ const PEDIDO: PedidoDeEncaixe = {
   appShare: 10,
   clientName: null,
   serviceName: null,
+  durationMinutes: null,
 };
 
 const APOIO: ApoioDoEncaixe = {
@@ -37,6 +38,8 @@ const APOIO: ApoioDoEncaixe = {
   estimatedFinish: "2026-11-14T22:10:00Z",
   closesAt: "19:00:00",
   passesClosing: false,
+  finishBefore: null,
+  mostAffected: null,
 };
 
 describe("AvisoDeEncaixe (tela 1)", () => {
@@ -107,6 +110,20 @@ describe("PedidoDeEncaixeTela (telas 2 e 3)", () => {
     fireEvent.press(r.getByTestId("encaixe-aceitar"));
     await waitFor(() => expect(confirmarImpl).toHaveBeenCalled());
     expect(aceitar).not.toHaveBeenCalled();
+  });
+
+  it("com os campos do BAK-14: nome, servico com duracao, fim de antes e o mais afetado", async () => {
+    const { r } = montar({
+      pedido: { ...PEDIDO, clientName: "Rafa", serviceName: "Corte", durationMinutes: 30 },
+      apoio: jest.fn().mockResolvedValue({
+        ...APOIO,
+        finishBefore: "2026-11-14T21:40:00Z",
+        mostAffected: { name: "Edu", before: "2026-11-14T18:35:00Z", after: "2026-11-14T18:45:00Z" },
+      }),
+    });
+    expect(r.getByText("Rafa · Corte (30 min)")).toBeTruthy();
+    expect((await r.findByTestId("encaixe-voce-termina")).props.children).toMatch(/→/);
+    expect(r.getByTestId("encaixe-mais-afetado").props.children).toMatch(/^Mais afetado: Edu .+ → .+$/);
   });
 
   it("Recusar responde; erro do Backend aparece na tela", async () => {

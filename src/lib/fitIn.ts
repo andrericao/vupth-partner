@@ -25,6 +25,8 @@ export type PedidoDeEncaixe = {
    */
   clientName: string | null;
   serviceName: string | null;
+  /** BAK-14: a soma dos servicos ("Corte (30 min)"); null se o Backend nao mandou. */
+  durationMinutes: number | null;
 };
 
 export type ApoioDoEncaixe = {
@@ -36,6 +38,10 @@ export type ApoioDoEncaixe = {
   estimatedFinish: string | null;
   closesAt: string | null;
   passesClosing: boolean;
+  /** BAK-14: o fim da fila sem o encaixe ("18h40 → 19h10"). */
+  finishBefore: string | null;
+  /** BAK-14: o 1o cliente atras do encaixe, com o inicio previsto antes e depois; null se ninguem fica atras. */
+  mostAffected: { name: string | null; before: string; after: string } | null;
 };
 
 function doPedido(d: any): PedidoDeEncaixe {
@@ -52,6 +58,7 @@ function doPedido(d: any): PedidoDeEncaixe {
     appShare: d.app_share == null ? null : Number(d.app_share),
     clientName: d.client_name ?? null,
     serviceName: d.service_name ?? null,
+    durationMinutes: d.duration_minutes == null ? null : Number(d.duration_minutes),
   };
 }
 
@@ -75,6 +82,17 @@ export async function contraporEncaixe(id: string, extra: number): Promise<Pedid
   return doPedido(data);
 }
 
+function doAfetado(a: any): ApoioDoEncaixe["mostAffected"] {
+  if (!a || !a.before || !a.after) return null;
+  return { name: a.name ?? null, before: a.before, after: a.after };
+}
+
+/** "Corte" + 30 -> "Corte (30 min)"; sem duracao, so o nome. */
+export function servicoComDuracao(p: Pick<PedidoDeEncaixe, "serviceName" | "durationMinutes">): string | null {
+  if (!p.serviceName) return null;
+  return p.durationMinutes ? `${p.serviceName} (${p.durationMinutes} min)` : p.serviceName;
+}
+
 export async function apoioDoEncaixe(id: string): Promise<ApoioDoEncaixe> {
   const { data } = await api.get(`/attendances/fit-in-requests/${id}/support`);
   return {
@@ -86,6 +104,8 @@ export async function apoioDoEncaixe(id: string): Promise<ApoioDoEncaixe> {
     estimatedFinish: data.estimatedFinish ?? data.estimated_finish ?? null,
     closesAt: data.closesAt ?? data.closes_at ?? null,
     passesClosing: !!(data.passesClosing ?? data.passes_closing),
+    finishBefore: data.finishBefore ?? data.finish_before ?? null,
+    mostAffected: doAfetado(data.mostAffected ?? data.most_affected),
   };
 }
 
