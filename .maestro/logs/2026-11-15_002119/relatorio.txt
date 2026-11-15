@@ -1,0 +1,8 @@
+Rodada 2026-11-15_002119 · TAG 002120 · commit esperado 832a7b1
+❌ 00_atualizacao — parou em 00.12 · confere a versão: o commit instalado é o esperado?
+   print: .maestro/logs/2026-11-15_002119/FALHA_00.12_confere-a-versao-o-commit-instalado-e-o-esperado.png
+   (as etapas nao rodaram: com a versao errada o teste nao serve)
+   🔧 BUILD NOVO — o APK instalado (runtime a7dbf8b7, commit 11de405) nao recebe o OTA da dev (runtime 7b7fd0f3): o nativo mudou. Gere e instale o APK de preview (eas build -p android --profile preview) e rode de novo.
+   mudaram o nativo desde o 11de405 (o mais antigo embaixo):
+     818615a feat(termos): tela propria de Termos e Privacidade com abas, para o dono e o profissional (PAR-2 termos-telas-no-app, DEC-207)
+   nao ha APK de preview com este runtime no EAS: o Andre gera (eas build -p android --profile preview) e instala
