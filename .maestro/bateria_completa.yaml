@@ -90,8 +90,8 @@ env:
 # termos-telas-no-app (PAR-2, DEC-207): o botao abre a tela propria, com as abas, por cima da
 # entrada; o voltar do Android fecha e devolve a entrada.
 - tapOn:
-    id: "botao-termos"
-    label: "00.12i · termos-telas-no-app · botao Termos e Privacidade abaixo do Entrar"
+    id: "link-termos"
+    label: "00.12i · termos-telas-no-app · link Termos de uso do rodape abre a tela com as abas"
 - assertVisible:
     text: "4. Preços e recebimento"
     label: "00.12j · termos-telas-no-app · aba Termos de Uso com o texto do profissional"

@@ -1,6 +1,6 @@
 import { Linking } from "react-native";
 import { render, fireEvent, screen } from "@testing-library/react-native";
-import { BotaoTermos, LinksLegais } from "../LinksLegais";
+import { LinksLegais } from "../LinksLegais";
 
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
@@ -29,15 +29,5 @@ describe("LinksLegais", () => {
     fireEvent.press(screen.getByLabelText("Voltar"));
     expect(screen.queryByTestId("termos-no-app")).toBeNull();
     expect(screen.getByTestId("links-legais")).toBeTruthy();
-  });
-});
-
-describe("BotaoTermos", () => {
-  it("abre a tela nos Termos de Uso", () => {
-    render(<BotaoTermos />);
-    expect(screen.getByText("Termos e Privacidade")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("botao-termos"));
-    expect(screen.getByTestId("termos-no-app")).toBeTruthy();
-    expect(screen.getByText("1. Aceitação")).toBeTruthy();
   });
 });

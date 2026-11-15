@@ -31,25 +31,3 @@ export function LinksLegais({ className = "" }: { className?: string }) {
     </>
   );
 }
-
-/**
- * O botao "Termos e Privacidade" da entrada (PAR-2, DEC-207: "um botão de acesso fácil"), logo abaixo
- * do "Entrar", alem da linha do rodape. Abre a tela com as abas, nos Termos de Uso.
- */
-export function BotaoTermos() {
-  const [aba, setAba] = useState<Aba | null>(null);
-  return (
-    <>
-      <Pressable
-        onPress={() => setAba("uso")}
-        hitSlop={8}
-        accessibilityRole="button"
-        testID="botao-termos"
-        className="self-center py-1 active:opacity-70"
-      >
-        <Text className="font-heading text-sm text-vupth-textPrimary">Termos e Privacidade</Text>
-      </Pressable>
-      <ModalDosTermos aba={aba} onFechar={() => setAba(null)} />
-    </>
-  );
-}
