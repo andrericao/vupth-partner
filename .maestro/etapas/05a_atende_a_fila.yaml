@@ -93,6 +93,10 @@ appId: ${APP_ID}
     visible: "Retomar"
     timeout: 20000
     label: "05.09 · espera Retomar"
+# foto-do-cliente-no-card (DEC-218): o card da vez mostra o circulo do cliente (a inicial, sem foto).
+- assertVisible:
+    id: "foto-do-cliente-da-vez"
+    label: "05.09a · foto-do-cliente-no-card · o card da vez traz o circulo do cliente"
 # cronometro-pausado (3f1068b): pausado, o relogio PARA. Le o valor, deixa
 # passar 3 s (espera opcional por um texto que nao existe) e confere o mesmo.
 - copyTextFrom:

@@ -1,5 +1,6 @@
 import { memo, useState, useCallback, useEffect, useRef } from "react";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
+import { Avatar } from "@components/Avatar";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
 import { EntradaSuave } from "@components/EntradaSuave";
 import { LinhaQueSeMove } from "@components/LinhaQueSeMove";
@@ -140,12 +141,23 @@ function ServingCard({
       </View>
 
       <View className="mt-3 gap-1">
-        <Text
-          // tema-fixo: idem
-          className={`font-display text-f22 ${isPaused ? "text-white" : "text-vupth-onGreen"}`}
-        >
-          {attendance.clientName}
-        </Text>
+        {/* foto-do-cliente-no-card (DEC-218): o profissional reconhece quem e; sem foto, a inicial. */}
+        <View className="flex-row items-center gap-3">
+          <View className="rounded-full border-2 border-vupth-surface">
+            <Avatar
+              nome={attendance.clientName}
+              uri={attendance.client_photo_url}
+              tamanho={48}
+              testID="foto-do-cliente-da-vez"
+            />
+          </View>
+          <Text
+            // tema-fixo: idem
+            className={`flex-1 font-display text-f22 ${isPaused ? "text-white" : "text-vupth-onGreen"}`}
+          >
+            {attendance.clientName}
+          </Text>
+        </View>
         <Text
           className={`font-body text-xs font-semibold ${
             // tema-fixo: idem
@@ -250,6 +262,13 @@ const QueueRow = memo(function QueueRow({
             {position}
           </Text>
         </View>
+
+        <Avatar
+          nome={attendance.clientName}
+          uri={attendance.client_photo_url}
+          tamanho={isFirst ? 40 : 32}
+          testID={`foto-do-cliente-${attendance.id}`}
+        />
 
         <View className="flex-1">
           <View className="flex-row items-center gap-2">

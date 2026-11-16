@@ -15,6 +15,7 @@ import { useWsDiagnosticsStore } from "@store/wsDiagnostics.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { resumirAtendimento, linhaDoResumo } from "@lib/snapshotDiag";
 import { broadcastApagaAtendimento } from "@lib/broadcastSuspeito";
+import { comAsFotosDoCache } from "@lib/fotoDoCliente";
 
 /**
  * Assina o tempo real da fila de um establishment via STOMP.
@@ -124,10 +125,18 @@ export function useQueueSocket(establishmentId: string | null) {
                   queryKey: ["professionals-with-queue", establishmentId],
                 });
               } else {
+                // foto-do-cliente-no-card: o socket nao leva a foto; as do cache voltam e,
+                // com atendimento novo, o GET (REST) traz a foto dele.
+                const { snapshot: comFotos, precisaDoGet } = comAsFotosDoCache(snapshot, anterior);
                 queryClient.setQueryData(
                   ["professionals-with-queue", establishmentId],
-                  snapshot
+                  comFotos
                 );
+                if (precisaDoGet) {
+                  queryClient.invalidateQueries({
+                    queryKey: ["professionals-with-queue", establishmentId],
+                  });
+                }
               }
               const meuId =
                 useProfessionalStore.getState().professional?.id ?? null;
