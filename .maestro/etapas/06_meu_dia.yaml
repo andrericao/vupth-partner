@@ -43,8 +43,11 @@ appId: ${APP_ID}
 - tapOn:
     id: "nao-realizados-por-motivo-titulo"
     label: "06.03c1 · nao-realizados · abre o dropdown"
-- assertVisible:
-    text: "Profissional removeu o cliente"
+# Log 2026-11-15_195146 (emulador): o dropdown abre, mas a linha do motivo fica abaixo da dobra,
+# atras da barra de abas: rola ate ela antes de conferir.
+- scrollUntilVisible:
+    element: "Profissional removeu o cliente"
+    direction: DOWN
     label: "06.03d · nao-realizados · com o motivo (a loja removeu o cliente)"
 - scrollUntilVisible:
     element: ${output.CLIENTE1}
