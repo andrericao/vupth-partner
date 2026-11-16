@@ -11,7 +11,7 @@
 //
 //   development -> com.vupth.partner.dev      "VUPTH dev"      Render, Metro local
 //   preview     -> com.vupth.partner.preview  "VUPTH preview"  Render, OTA da dev
-//   producao    -> com.vupth.partner          "vupth parceiros" Railway, OTA da main
+//   producao    -> com.vupth.partner          "Vupth Parceiros" Railway, OTA da main
 //
 // A variante vem de `APP_VARIANT` (eas.json, env do perfil: o eas-cli a aplica ate no
 // calculo LOCAL do fingerprint, e o `eas update` do CI a recebe do passo do workflow)

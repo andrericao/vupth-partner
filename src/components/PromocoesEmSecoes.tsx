@@ -10,6 +10,8 @@ import {
   aReceber,
   andamentoDaCampanha,
   numerosDaCampanha,
+  dinheiroDaCampanha,
+  temDinheiroPorCampanha,
   participarDaCampanha,
   mensagemDaAdesao,
   type MeuLink,
@@ -29,14 +31,22 @@ import {
   valorDoCard,
   type Campanha,
 } from "@lib/campanhas";
-import { separarEmSecoes, dinheiroDaIndicacao } from "@lib/secoesDePromocoes";
+import {
+  separarEmSecoes,
+  dinheiroDaIndicacao,
+  abaInicial,
+  juntarPagina,
+  totalDePassadas,
+  type AbaDasPromocoes,
+} from "@lib/secoesDePromocoes";
 
 // promocoes-em-secoes (Andre, 05/11): a tela Promocoes em Ativas, Disponiveis e
 // Passadas (regras em secoesDePromocoes.ts). Sem campanha de link, o cartao "SEU
 // LINK" geral fica em cima, como antes (link-de-indicacao, DEC-70). Cada carga
 // falha sozinha: sem /referrals/me os cupons aparecem; sem os cupons, o link.
 type Props = {
-  carregar?: () => Promise<MeuLink>;
+  /** GET /referrals/me; com `pagina`, as encerradas vem uma pagina por vez. */
+  carregar?: (pagina?: number) => Promise<MeuLink>;
   listarNoAr?: () => Promise<Campanha[]>;
   listarCupons?: () => Promise<Campanha[]>;
   participar?: (id: string) => Promise<void>;
@@ -52,37 +62,69 @@ type Props = {
 
 const MENSAGEM = { titulo: "Vupth", mensagem: "Entre na fila da barbearia pelo app Vupth:" };
 
-// campanhas-visual (Andre, 08/11, opcao A do mockup S105): cada secao tem titulo de verdade,
-// um contador e uma linha que explica; o Participar ja aparece no card disponivel; as
-// Passadas viram uma lista compacta, sem o ticket. So disposicao: nenhuma regra muda.
-function Secao({
-  titulo,
-  contador,
-  legenda,
-  testID,
-  children,
-}: {
-  titulo: string;
-  contador: number;
-  legenda?: string;
-  testID: string;
-  children: ReactNode;
-}) {
+// campanhas-visual (Andre, 08/11, opcao A do mockup S105): cada secao tem um contador e uma
+// linha que explica; o Participar ja aparece no card disponivel; as Passadas viram uma lista
+// compacta, sem o ticket. campanhas-abas-no-topo (PAR-9, Andre 14/11, proposta B): o titulo e o
+// contador sobem para as abas no topo e so uma secao aparece por vez.
+function Secao({ legenda, testID, children }: { legenda?: string; testID: string; children: ReactNode }) {
   return (
-    <View testID={testID} className="mt-6 gap-3">
-      <View>
-        <View className="flex-row items-center gap-2">
-          <Text className="font-display text-xl text-vupth-textPrimary">{titulo}</Text>
-          <View className="bg-vupth-surface rounded-full px-2 py-0.5">
-            <Text testID={`${testID}-contador`} className="font-body text-xs font-bold text-vupth-textPrimary">
-              {contador}
-            </Text>
-          </View>
-        </View>
-        {legenda ? <Text className="font-body text-xs text-vupth-textSecondary mt-0.5">{legenda}</Text> : null}
-      </View>
+    <View testID={testID} className="mt-4 gap-3">
+      {legenda ? <Text className="font-body text-xs text-vupth-textSecondary">{legenda}</Text> : null}
       {children}
     </View>
+  );
+}
+
+const ABAS: { key: AbaDasPromocoes; rotulo: string; testID: string }[] = [
+  { key: "ativas", rotulo: "Ativas", testID: "promocoes-ativas" },
+  { key: "disponiveis", rotulo: "Disponíveis", testID: "promocoes-disponiveis" },
+  { key: "passadas", rotulo: "Passadas", testID: "promocoes-passadas" },
+];
+
+// As abas em pilula, como as do Relatorio (AbasDoRelatorio): "Ativas · 1".
+function AbasDasPromocoes({
+  aba,
+  onMudar,
+  contadores,
+}: {
+  aba: AbaDasPromocoes;
+  onMudar: (aba: AbaDasPromocoes) => void;
+  contadores: Record<AbaDasPromocoes, number>;
+}) {
+  return (
+    <View testID="abas-das-promocoes" className="flex-row bg-vupth-surface rounded-full p-1 gap-0.5 mt-4">
+      {ABAS.map((a) => {
+        const ativa = aba === a.key;
+        return (
+          <Pressable
+            key={a.key}
+            testID={`aba-${a.testID}`}
+            onPress={() => onMudar(a.key)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: ativa }}
+            className={`flex-1 items-center justify-center py-2 rounded-full active:opacity-70 ${
+              ativa ? "bg-vupth-selecionado" : ""
+            }`}
+          >
+            <Text
+              numberOfLines={1}
+              className={`font-heading text-xs ${ativa ? "text-vupth-onSelecionado" : "text-vupth-textSecondary"}`}
+            >
+              {`${a.rotulo} · `}
+              <Text testID={`${a.testID}-contador`}>{contadores[a.key]}</Text>
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Vazia({ texto }: { texto: string }) {
+  return (
+    <Text testID="promocoes-vazia" className="font-body text-sm text-vupth-textSecondary mt-6 text-center">
+      {texto}
+    </Text>
   );
 }
 
@@ -156,13 +198,19 @@ export function PromocoesEmSecoes({
   const [explicando, setExplicando] = useState<string | null>(null);
   // A tela fica montada entre uma visita e outra: outro card da Home troca a campanha aberta.
   const [campanhaVista, setCampanhaVista] = useState<string | undefined>(undefined);
+  // A aba que a pessoa tocou; sem toque, a aba sai dos dados (abaInicial).
+  const [abaEscolhida, setAbaEscolhida] = useState<AbaDasPromocoes | null>(null);
+  const [carregandoMais, setCarregandoMais] = useState(false);
   if (campanhaAberta !== campanhaVista) {
     setCampanhaVista(campanhaAberta);
-    if (campanhaAberta) setExplicando(campanhaAberta);
+    if (campanhaAberta) {
+      setExplicando(campanhaAberta);
+      setAbaEscolhida(null);
+    }
   }
 
   const recarregar = useCallback(() => {
-    carregar()
+    carregar(0)
       .then(setMeu)
       .catch(() => {});
     listarNoAr()
@@ -178,6 +226,20 @@ export function PromocoesEmSecoes({
   }, [recarregar, versao]);
 
   const s = separarEmSecoes({ meu, noAr, cupons });
+  const aba = abaEscolhida ?? abaInicial(s, campanhaAberta);
+
+  const carregarMais = async () => {
+    if (!meu?.past?.has_next || carregandoMais) return;
+    setCarregandoMais(true);
+    try {
+      const nova = await carregar(meu.past.page + 1);
+      setMeu((atual) => juntarPagina(atual, nova));
+    } catch {
+      // a lista que ja esta na tela fica; o botao continua para tentar de novo
+    } finally {
+      setCarregandoMais(false);
+    }
+  };
   const dinheiro = dinheiroDaIndicacao(meu);
   const semCampanhaDeLink = (meu?.campaigns ?? []).length === 0;
 
@@ -191,6 +253,7 @@ export function PromocoesEmSecoes({
     try {
       await participar(c.id);
       setExplicando(null);
+      setAbaEscolhida("ativas");
       recarregar();
       aoMudar?.();
     } catch (e) {
@@ -231,11 +294,15 @@ export function PromocoesEmSecoes({
       ) : null}
     </>
   );
-  const dinheiroNoCartao = s.linksAtivos.length === 1;
+  // dinheiro-por-campanha (Andre 13/11, Backend 1bd9c8d): com o contrato novo cada cartao mostra
+  // o dinheiro dele (as encerradas tambem) e o total sai; Backend antigo segue como antes.
+  const porCampanha = temDinheiroPorCampanha(meu?.campaigns);
+  const dinheiroNoCartao = !porCampanha && s.linksAtivos.length === 1;
 
   const nAtivas = s.linksAtivos.length + s.cuponsAtivos.length;
   const nDisponiveis = s.linksDisponiveis.length + s.cuponsDisponiveis.length;
-  const nPassadas = s.linksPassados.length + s.cuponsPassados.length;
+  const nPassadas = totalDePassadas(s, meu);
+  const temAlguma = nAtivas + nDisponiveis + nPassadas > 0;
 
   return (
     <View testID="link-indicacao" className="mb-6">
@@ -267,13 +334,24 @@ export function PromocoesEmSecoes({
         </View>
       ) : null}
 
-      {nAtivas > 0 ? (
-        <Secao
-          titulo="Ativas"
-          contador={nAtivas}
-          legenda="Você participa. Compartilhe o link para ganhar."
-          testID="promocoes-ativas"
-        >
+      {temAlguma ? (
+        <AbasDasPromocoes
+          aba={aba}
+          onMudar={setAbaEscolhida}
+          contadores={{ ativas: nAtivas, disponiveis: nDisponiveis, passadas: nPassadas }}
+        />
+      ) : null}
+
+      {temAlguma && aba === "ativas" && nAtivas === 0 ? (
+        <Vazia texto="Nenhuma campanha ativa. Veja as Disponíveis." />
+      ) : null}
+      {temAlguma && aba === "disponiveis" && nDisponiveis === 0 ? (
+        <Vazia texto="Nenhuma campanha disponível agora." />
+      ) : null}
+      {temAlguma && aba === "passadas" && nPassadas === 0 ? <Vazia texto="Nenhuma campanha passada." /> : null}
+
+      {aba === "ativas" && nAtivas > 0 ? (
+        <Secao legenda="Você participa. Compartilhe o link para ganhar." testID="promocoes-ativas">
           {s.linksAtivos.map(({ link: c, base }) => (
             <View key={c.campaign_id} testID="link-indicacao-campanha">
               <CardDeCampanha
@@ -297,6 +375,14 @@ export function PromocoesEmSecoes({
                   {c.link}
                 </Text>
                 {dinheiroNoCartao ? linhasDoDinheiro : null}
+                {porCampanha && dinheiroDaCampanha(c).length > 0 ? (
+                  <Text
+                    testID={`link-indicacao-dinheiro-${c.campaign_id}`}
+                    className="font-heading text-xs text-vupth-onGreenTint mt-2"
+                  >
+                    {dinheiroDaCampanha(c).join(" · ")}
+                  </Text>
+                ) : null}
                 <NwButton
                   title="Compartilhar link"
                   variant="vupthOutline"
@@ -307,7 +393,7 @@ export function PromocoesEmSecoes({
               </CardDeCampanha>
             </View>
           ))}
-          {!dinheiroNoCartao && s.linksAtivos.length > 1 ? <View className="px-1">{linhasDoDinheiro}</View> : null}
+          {!porCampanha && s.linksAtivos.length > 1 ? <View className="px-1">{linhasDoDinheiro}</View> : null}
           {s.cuponsAtivos.map((c) => (
             <CardDeCampanha
               key={c.id}
@@ -323,8 +409,8 @@ export function PromocoesEmSecoes({
         </Secao>
       ) : null}
 
-      {nDisponiveis > 0 ? (
-        <Secao titulo="Disponíveis" contador={nDisponiveis} legenda="Entre com um toque." testID="promocoes-disponiveis">
+      {aba === "disponiveis" && nDisponiveis > 0 ? (
+        <Secao legenda="Entre com um toque." testID="promocoes-disponiveis">
           {s.linksDisponiveis.map((c) => (
             <CardDeCampanha
               key={c.id}
@@ -385,13 +471,13 @@ export function PromocoesEmSecoes({
         </Secao>
       ) : null}
 
-      {nPassadas > 0 ? (
-        <Secao titulo="Passadas" contador={nPassadas} testID="promocoes-passadas">
+      {aba === "passadas" && nPassadas > 0 ? (
+        <Secao testID="promocoes-passadas">
           {s.linksPassados.map(({ link: c, base }) => (
             <LinhaPassada
               key={c.campaign_id}
               campanha={base ?? { type: "REFERRAL_BONUS", name: c.name }}
-              linha={andamentoDaCampanha(c)}
+              linha={[andamentoDaCampanha(c), ...dinheiroDaCampanha(c)].join(" · ")}
               selo="Encerrada"
               testID="link-indicacao-passada"
             />
@@ -408,6 +494,15 @@ export function PromocoesEmSecoes({
               testID="cupom-passado"
             />
           ))}
+          {meu?.past?.has_next ? (
+            <NwButton
+              title="Carregar mais"
+              variant="secondary"
+              isLoading={carregandoMais}
+              testID="promocoes-passadas-carregar-mais"
+              onPress={carregarMais}
+            />
+          ) : null}
         </Secao>
       ) : null}
 

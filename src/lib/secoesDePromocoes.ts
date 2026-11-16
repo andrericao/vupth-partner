@@ -47,7 +47,8 @@ export function separarEmSecoes({ meu, noAr, cupons }: DadosDasPromocoes, agora:
   for (const link of participo) {
     const base = noAr.find((c) => c.id === link.campaign_id);
     const item = { link, base };
-    if (venceu(link.ends_at ?? base?.ends_at, agora)) linksPassados.push(item);
+    // dinheiro-por-campanha (Backend 1bd9c8d): a encerrada continua na lista com running=false.
+    if (link.running === false || venceu(link.ends_at ?? base?.ends_at, agora)) linksPassados.push(item);
     else linksAtivos.push(item);
   }
 
@@ -90,6 +91,36 @@ export function dinheiroDaIndicacao(meu: Pick<MeuLink, "to_receive" | "pending_r
     receber: Number.isFinite(v) && v > 0 ? `${formatarReais(v)} a receber` : null,
     liberar: aLiberar(meu),
   };
+}
+
+// campanhas-abas-no-topo (PAR-9, Andre 14/11, proposta B): as tres secoes viram abas no topo e
+// so uma aparece por vez. Abre em Ativas; sem nenhuma ativa (ou vindo do card da Fila/Home),
+// em Disponiveis. Passadas tem paginacao (Carregar mais).
+export type AbaDasPromocoes = "ativas" | "disponiveis" | "passadas";
+
+export function abaInicial(s: Secoes, campanhaAberta?: string): AbaDasPromocoes {
+  if (campanhaAberta) return "disponiveis";
+  if (s.linksAtivos.length + s.cuponsAtivos.length > 0) return "ativas";
+  if (s.linksDisponiveis.length + s.cuponsDisponiveis.length > 0) return "disponiveis";
+  if (s.linksPassados.length + s.cuponsPassados.length > 0) return "passadas";
+  return "ativas";
+}
+
+/**
+ * Junta a pagina seguinte das encerradas com o que ja esta na tela: as campanhas no ar e as
+ * encerradas ja vistas ficam (sem repetir), e o resto (dinheiro, `past`) vem da pagina nova.
+ */
+export function juntarPagina(atual: MeuLink | null, nova: MeuLink): MeuLink {
+  if (!atual) return nova;
+  const vistas = atual.campaigns ?? [];
+  const novas = (nova.campaigns ?? []).filter((c) => !vistas.some((v) => v.campaign_id === c.campaign_id));
+  return { ...nova, campaigns: [...vistas, ...novas] };
+}
+
+/** Quantas passadas ha ao todo: o total do Backend (paginado) ou as que vieram, mais os cupons. */
+export function totalDePassadas(s: Secoes, meu: MeuLink | null): number {
+  const links = meu?.past ? Math.max(meu.past.total, s.linksPassados.length) : s.linksPassados.length;
+  return links + s.cuponsPassados.length;
 }
 
 /** Os ids das campanhas de que a pessoa ja participa (link) ou que ja ativou (cupom). */

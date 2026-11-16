@@ -51,12 +51,12 @@ describe("identidade de cada variante do app", () => {
   it("o nome na tela diz qual variante e, para nao testar no app errado", () => {
     expect(aplicar("development").name).toMatch(/dev/i);
     expect(aplicar("preview").name).toMatch(/preview/i);
-    expect(aplicar("prod-apk").name).toBe("vupth parceiros");
+    expect(aplicar("prod-apk").name).toBe("Vupth Parceiros");
   });
 
   it("rodando local (sem perfil de build) vale o app.json como esta", () => {
     expect(aplicar().android.package).toBe("com.vupth.partner");
-    expect(aplicar().name).toBe("vupth parceiros");
+    expect(aplicar().name).toBe("Vupth Parceiros");
   });
 
   it("o iOS acompanha o mesmo sufixo", () => {

@@ -1,40 +1,33 @@
-import { View, Text, Pressable, Linking } from "react-native";
-import { API_ENV } from "@lib/api";
-import type { ApiEnv } from "@lib/apiEnv";
-import { baseDoWebCliente } from "@lib/linkPublico";
+import { useState } from "react";
+import { View, Text, Pressable } from "react-native";
+import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
 
-// termos-no-rodape (PAR-4, Andre 15/10): "falta o link de Termos de uso e
-// Politica de privacidade no rodape (tela de entrada e Perfil/Menu), igual ao
-// Client". As paginas legais ja estao no ar no web do Client (/termos e
-// /privacidade, paginas-legais) e valem para os dois apps.
-
-export function linkLegal(pagina: "termos" | "privacidade", env: ApiEnv = API_ENV): string {
-  return `${baseDoWebCliente(env)}/${pagina}`;
-}
-
-async function abrir(url: string) {
-  try {
-    await Linking.openURL(url);
-  } catch {
-    // sem navegador: nada a fazer na tela
-  }
-}
+// termos-no-rodape (PAR-4, Andre 15/10): "Termos de uso" e "Politica de privacidade" no rodape
+// (entrada, login, cadastro, Ajustes e Menu do dono). termos-sempre-no-rodape (PAR-13): ultimo
+// elemento da tela, centralizado, texto pequeno, textSecondary.
+// termos-telas-no-app (PAR-2, DEC-207, Andre 14/11): os links abrem a tela propria do app, com as
+// abas, por cima da tela atual, sem sair para o navegador (desfaz o link para o site do PAR-14).
+// O texto e o da parte do profissional e dono de suporte.vupth.com.
 
 export function LinksLegais({ className = "" }: { className?: string }) {
+  const [aberta, setAberta] = useState<Aba | null>(null);
   return (
-    <View className={`flex-row justify-center items-center gap-2 ${className}`} testID="links-legais">
-      <Pressable onPress={() => abrir(linkLegal("termos"))} hitSlop={8} accessibilityRole="link" testID="link-termos">
-        <Text className="font-body text-xs text-vupth-textSecondary underline">Termos de uso</Text>
-      </Pressable>
-      <Text className="font-body text-xs text-vupth-textSecondary">·</Text>
-      <Pressable
-        onPress={() => abrir(linkLegal("privacidade"))}
-        hitSlop={8}
-        accessibilityRole="link"
-        testID="link-privacidade"
-      >
-        <Text className="font-body text-xs text-vupth-textSecondary underline">Política de privacidade</Text>
-      </Pressable>
-    </View>
+    <>
+      <View className={`flex-row justify-center items-center gap-2 ${className}`} testID="links-legais">
+        <Pressable onPress={() => setAberta("uso")} hitSlop={8} accessibilityRole="link" testID="link-termos">
+          <Text className="font-body text-xs text-vupth-textSecondary underline">Termos de uso</Text>
+        </Pressable>
+        <Text className="font-body text-xs text-vupth-textSecondary">·</Text>
+        <Pressable
+          onPress={() => setAberta("privacidade")}
+          hitSlop={8}
+          accessibilityRole="link"
+          testID="link-privacidade"
+        >
+          <Text className="font-body text-xs text-vupth-textSecondary underline">Política de privacidade</Text>
+        </Pressable>
+      </View>
+      <ModalDosTermos aba={aberta} onFechar={() => setAberta(null)} />
+    </>
   );
 }

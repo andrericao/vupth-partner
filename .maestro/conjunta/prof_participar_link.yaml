@@ -20,6 +20,16 @@ appId: ${APP_ID}
       id: "link-indicacao"
     timeout: 20000
     label: "PJ14.04 · espera o bloco do link"
+# campanhas-abas-no-topo (PAR-9): a campanha ainda nao aceita mora na aba Disponiveis.
+- runFlow:
+    when:
+      visible:
+        id: "aba-promocoes-disponiveis"
+    commands:
+      - tapOn:
+          id: "aba-promocoes-disponiveis"
+          label: "PJ14.04a · aba Disponíveis"
+    label: "PJ14.04a · abre a aba Disponíveis"
 - runFlow:
     when:
       visible:
@@ -36,6 +46,16 @@ appId: ${APP_ID}
           text: "Participar"
           label: "PJ14.07 · Participar"
     label: "PJ14.05a · ainda nao participa: entra na campanha"
+# ja participava (nada em Disponiveis): o cartao com o link esta na aba Ativas.
+- runFlow:
+    when:
+      visible:
+        id: "aba-promocoes-ativas"
+    commands:
+      - tapOn:
+          id: "aba-promocoes-ativas"
+          label: "PJ14.07a · aba Ativas"
+    label: "PJ14.07a · volta para a aba Ativas"
 - scrollUntilVisible:
     element:
       id: "link-indicacao-campanha"

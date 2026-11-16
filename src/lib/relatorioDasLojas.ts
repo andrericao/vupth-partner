@@ -1,5 +1,6 @@
 import { isoDate } from "@lib/time";
 import { formatarReais } from "@lib/dinheiro";
+import { passaDoTeto } from "@lib/tetoDeBusca";
 
 // multi-loja-do-dono (Andre, 15/10): o relatorio do dono com todas as lojas
 // juntas ou uma so, por Hoje, 7 dias, 30 dias, Mes ou periodo personalizado.
@@ -58,6 +59,14 @@ export function dataBrParaIso(texto: string): string | null {
   return isoDate(dt);
 }
 
+/** O personalizado esta certo, mas passa de 12 meses: a tela mostra o aviso do teto. */
+export function personalizadoPassaDoTeto(periodo: PeriodoDasLojas, custom: { de: string; ate: string }): boolean {
+  if (periodo !== "custom") return false;
+  const de = dataBrParaIso(custom.de);
+  const ate = dataBrParaIso(custom.ate);
+  return !!de && !!ate && de <= ate && passaDoTeto(de, ate);
+}
+
 /** O intervalo (inclusivo) do periodo; personalizado invalido ou invertido volta null. */
 export function intervaloDasLojas(
   periodo: PeriodoDasLojas,
@@ -69,7 +78,8 @@ export function intervaloDasLojas(
   if (periodo === "custom") {
     const de = dataBrParaIso(custom.de);
     const ate = dataBrParaIso(custom.ate);
-    return de && ate && de <= ate ? { dateFrom: de, dateTo: ate } : null;
+    // teto-de-busca-12-meses: acima de 12 meses nao se pede (o servidor recusaria).
+    return de && ate && de <= ate && !passaDoTeto(de, ate) ? { dateFrom: de, dateTo: ate } : null;
   }
   if (periodo === "7dias") from.setDate(from.getDate() - 6);
   else if (periodo === "30dias") from.setDate(from.getDate() - 29);

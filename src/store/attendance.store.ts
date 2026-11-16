@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { PAGINA_DO_HISTORICO } from "@lib/tetoDeBusca";
 import { api } from "@lib/api";
 import { normalizarAtendimento } from "@lib/atendimentoAtual";
 import type {
@@ -111,7 +112,7 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
   },
 
   fetchHistoryPage: async (params, page) => {
-    const { data } = await api.get("/attendances", { params: { ...params, page, size: 20 } });
+    const { data } = await api.get("/attendances", { params: { ...params, page, size: PAGINA_DO_HISTORICO } });
     const items: AttendanceHistoryItem[] = Array.isArray(data) ? data : (data?.items ?? []);
     const hasNext = !Array.isArray(data) && !!data?.hasNext;
     set((s) => ({ history: page === 0 ? items : [...s.history, ...items] }));

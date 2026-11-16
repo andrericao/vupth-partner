@@ -27,6 +27,21 @@ appId: ${APP_ID}
           visibilityPercentage: 50
           timeout: 45000
       - tapOn: "Sair da conta"
+# Log 2026-11-10_071920 (04b.A7): no emulador o Perfil recarregou de novo depois da
+# 2a tentativa (cadastro 50%); espera assentar e tenta uma 3a vez.
+- runFlow:
+    when:
+      notVisible:
+        id: "dialogo-botao-1"
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - scrollUntilVisible:
+          element: "Sair da conta"
+          direction: DOWN
+          visibilityPercentage: 50
+          timeout: 45000
+      - tapOn: "Sair da conta"
 - runFlow: confirmar.yaml
 - extendedWaitUntil:
     visible: "Como você vai usar o Vupth?"

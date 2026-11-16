@@ -29,6 +29,7 @@
       }
     },
     "production": {
+      "environment": "production",
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
@@ -40,6 +41,7 @@
     },
     "prod-apk": {
       "extends": "production",
+      "environment": "production",
       "autoIncrement": false,
       "distribution": "internal",
       "android": {

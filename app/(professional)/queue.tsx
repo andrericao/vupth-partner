@@ -3,6 +3,7 @@ import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
 import { EntradaSuave } from "@components/EntradaSuave";
 import { LinhaQueSeMove } from "@components/LinhaQueSeMove";
+import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
 import { View, Text, Pressable, ScrollView, Alert, RefreshControl, BackHandler, Modal, Platform } from "react-native";
 import { router } from "expo-router";
 import { ChevronRight, Info, Ellipsis, UserPlus, Users, Clock, UtensilsCrossed, Star, RotateCw } from "lucide-react-native";
@@ -780,7 +781,7 @@ export default function ProfessionalQueueScreen() {
   // com fila ativa (409 ESTABLISHMENT_HAS_ACTIVE_ATTENDANCES) e tratado pelo
   // handleAction, que traduz a mensagem.
   // aceitar-encaixe: os encaixes novos somam no badge do menu ⋯ (DEC-142).
-  const { count: encaixesNovos } = usePendingFitIns();
+  const { count: encaixesNovos, paraResponder: encaixesParaResponder } = usePendingFitIns();
   // abrir-agenda (DEC-130): no domingo, a caixa da vespera para quem esta em modo agenda.
   useAvisoDaVespera(professional?.operation_mode === "AGENDA_ONLY");
   // C2: contagem de encaixes pendentes pelo hook compartilhado — a MESMA
@@ -1102,6 +1103,13 @@ export default function ProfessionalQueueScreen() {
             />
             </Pressable>
           )}
+
+          {/* encaixe-tela-do-profissional (PAR-8, mockup tela 1): o aviso do pedido, acima da lista
+              de espera, so com pedido para responder (e a chave "encaixe" ligada). */}
+          <AvisoDeEncaixe
+            pedidos={encaixesParaResponder}
+            onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
+          />
 
           {waitingList.length > 0 && (
             <View>

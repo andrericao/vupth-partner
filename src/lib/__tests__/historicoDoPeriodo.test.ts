@@ -56,3 +56,23 @@ describe("pertoDoFim", () => {
     expect(pertoDoFim(rolagem(2200))).toBe(true);
   });
 });
+
+// teto-de-busca-12-meses (Andre 13/11): o historico da loja leva o periodo, como o Meu dia.
+describe("paramsDoHistoricoDaLoja", () => {
+  const { paramsDoHistoricoDaLoja } = jest.requireActual("../historicoDoPeriodo");
+  const agora = new Date(2026, 10, 13, 12, 0, 0);
+
+  it("a loja, o periodo e o status escolhido", () => {
+    expect(paramsDoHistoricoDaLoja("loja-1", "ALL", "month", agora)).toEqual({
+      establishmentId: "loja-1",
+      dateFrom: "2026-10-15",
+      dateTo: "2026-11-13",
+    });
+    expect(paramsDoHistoricoDaLoja("loja-1", "REMOVED", "day", agora)).toEqual({
+      establishmentId: "loja-1",
+      dateFrom: "2026-11-13",
+      dateTo: "2026-11-13",
+      status: "REMOVED",
+    });
+  });
+});

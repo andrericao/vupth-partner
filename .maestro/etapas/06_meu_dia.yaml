@@ -43,8 +43,11 @@ appId: ${APP_ID}
 - tapOn:
     id: "nao-realizados-por-motivo-titulo"
     label: "06.03c1 · nao-realizados · abre o dropdown"
-- assertVisible:
-    text: "Profissional removeu o cliente"
+# Log 2026-11-15_195146 (emulador): o dropdown abre, mas a linha do motivo fica abaixo da dobra,
+# atras da barra de abas: rola ate ela antes de conferir.
+- scrollUntilVisible:
+    element: "Profissional removeu o cliente"
+    direction: DOWN
     label: "06.03d · nao-realizados · com o motivo (a loja removeu o cliente)"
 - scrollUntilVisible:
     element: ${output.CLIENTE1}
@@ -66,8 +69,11 @@ appId: ${APP_ID}
     text: "Você recebe"
     label: "06.05c · conta · mostra a parte do profissional"
 # PAR-6: a chave profissional_paga_taxa nasce desligada no staging; as taxas vem riscadas.
-- assertVisible:
-    id: "conta-taxa-riscada"
+# Log 2026-11-15_215648 (emulador): as taxas ficam logo abaixo da dobra; rola ate elas.
+- scrollUntilVisible:
+    element:
+      id: "conta-taxa-riscada"
+    direction: DOWN
     label: "06.05c1 · conta · as taxas aparecem riscadas"
 # voce-recebe-com-a-chave-desligada (Andre, 07/11): o servico custa R$ 30,00 e o cliente
 # paga R$ 32,90; com a chave desligada, o profissional recebe os R$ 32,90.

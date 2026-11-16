@@ -10,7 +10,7 @@ const raiz = path.resolve(__dirname, "../../..");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const appConfig = require(path.join(raiz, "app.config.js")) as (a: { config: any }) => any;
 const base = () => ({
-  name: "vupth parceiros",
+  name: "Vupth Parceiros",
   android: { package: "com.vupth.partner" },
   ios: { bundleIdentifier: "com.vupth.partner" },
 });
@@ -30,7 +30,7 @@ describe("app.config.js: variante", () => {
   it("sem variante vale o app.json (producao)", () => {
     const c = rodar({});
     expect(c.android.package).toBe("com.vupth.partner");
-    expect(c.name).toBe("vupth parceiros");
+    expect(c.name).toBe("Vupth Parceiros");
   });
 
   it("APP_VARIANT=preview (local, sem EAS_BUILD_PROFILE) vira o app preview", () => {
@@ -60,6 +60,14 @@ describe("eas.json e CI: a variante vem do env", () => {
     expect(eas.build.development.env.APP_VARIANT).toBe("development");
     expect(eas.build.production.env.APP_VARIANT).toBeUndefined();
     expect(eas.build["prod-apk"].env.APP_VARIANT).toBeUndefined();
+  });
+
+  // DEC-198/201: o build da loja le as variaveis do ambiente production do EAS
+  // (EXPO_PUBLIC_SENTRY_DSN, SENTRY_AUTH_TOKEN); a chave nunca fica no arquivo.
+  it("production e prod-apk leem o ambiente production do EAS, sem a chave do Sentry no arquivo", () => {
+    expect(eas.build.production.environment).toBe("production");
+    expect(eas.build["prod-apk"].environment).toBe("production");
+    expect(JSON.stringify(eas)).not.toMatch(/SENTRY_DSN|SENTRY_AUTH_TOKEN/);
   });
 
   it("o OTA do preview no CI recebe APP_VARIANT=preview; o da main nao", () => {

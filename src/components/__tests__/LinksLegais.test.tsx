@@ -1,33 +1,33 @@
 import { Linking } from "react-native";
-import { render, fireEvent, screen, waitFor } from "@testing-library/react-native";
-import { LinksLegais, linkLegal } from "../LinksLegais";
+import { render, fireEvent, screen } from "@testing-library/react-native";
+import { LinksLegais } from "../LinksLegais";
 
-jest.mock("@lib/api", () => ({ API_ENV: "staging" }));
+jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
-// termos-no-rodape (PAR-4, Andre 15/10): Termos de uso e Política de
-// privacidade no rodapé, nas páginas legais do web do Client.
+// termos-no-rodape (PAR-4, Andre 15/10): Termos de uso e Política de privacidade no rodapé.
+// termos-telas-no-app (PAR-2, DEC-207): os links abrem a tela própria do app, não o site.
 describe("LinksLegais", () => {
-  it("os links: produção no vupth.pages.dev, o resto no dev", () => {
-    expect(linkLegal("termos", "prod")).toBe("https://vupth.pages.dev/termos");
-    expect(linkLegal("privacidade", "prod")).toBe("https://vupth.pages.dev/privacidade");
-    expect(linkLegal("termos")).toBe("https://dev.vupth.pages.dev/termos");
-  });
-
-  it("cada texto abre a sua página", async () => {
-    const abrir = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  it("Termos de uso abre a tela do app na aba Termos de Uso, sem sair para o navegador", () => {
+    const abrir = jest.spyOn(Linking, "openURL");
     render(<LinksLegais />);
-    fireEvent.press(screen.getByText("Termos de uso"));
-    fireEvent.press(screen.getByText("Política de privacidade"));
-    await waitFor(() => expect(abrir).toHaveBeenCalledTimes(2));
-    expect(abrir).toHaveBeenNthCalledWith(1, "https://dev.vupth.pages.dev/termos");
-    expect(abrir).toHaveBeenNthCalledWith(2, "https://dev.vupth.pages.dev/privacidade");
+    expect(screen.queryByTestId("termos-no-app")).toBeNull();
+    fireEvent.press(screen.getByTestId("link-termos"));
+    expect(screen.getByTestId("termos-no-app")).toBeTruthy();
+    expect(screen.getByText("4. Preços e recebimento")).toBeTruthy();
+    expect(abrir).not.toHaveBeenCalled();
   });
 
-  it("sem navegador: não derruba a tela", async () => {
-    const abrir = jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("sem"));
+  it("Política de privacidade abre a mesma tela já na aba Privacidade", () => {
     render(<LinksLegais className="mt-2" />);
+    fireEvent.press(screen.getByTestId("link-privacidade"));
+    expect(screen.getByText("7. O que o cliente vê")).toBeTruthy();
+  });
+
+  it("o voltar da tela fecha e devolve o rodapé", () => {
+    render(<LinksLegais />);
     fireEvent.press(screen.getByTestId("link-termos"));
-    await waitFor(() => expect(abrir).toHaveBeenCalled());
+    fireEvent.press(screen.getByLabelText("Voltar"));
+    expect(screen.queryByTestId("termos-no-app")).toBeNull();
     expect(screen.getByTestId("links-legais")).toBeTruthy();
   });
 });

@@ -41,6 +41,11 @@ appId: ${APP_ID}
 - tapOn:
     text: "Promoções"
     label: "15b.06 · abre Promoções"
+# campanhas-abas-no-topo (PAR-9): com um cupom ativo (15a) a tela abre em Ativas; a campanha
+# de link ainda nao aceita mora na aba Disponiveis.
+- tapOn:
+    id: "aba-promocoes-disponiveis"
+    label: "15b.07 · aba Disponíveis"
 - scrollUntilVisible:
     element: ${NOME_CAMPANHA}
     direction: DOWN
@@ -100,18 +105,49 @@ appId: ${APP_ID}
             id: "promocoes-ativas"
           direction: UP
           label: "15b.14a · a secao ATIVAS"
+      # campanhas-abas-no-topo (PAR-9, proposta B): o titulo e o contador moram na aba do topo,
+      # que abre selecionada; a aba Passadas mostra so as encerradas (com Carregar mais).
       - assertVisible:
-          text: "Ativas"
-          label: "15b.14b · o titulo Ativas (campanhas-visual, opcao A)"
+          id: "aba-promocoes-ativas"
+          label: "15b.14b · a aba Ativas no topo"
       - assertVisible:
           id: "promocoes-ativas-contador"
           label: "15b.14b2 · o contador das Ativas"
+      - tapOn:
+          id: "aba-promocoes-passadas"
+          label: "15b.14b3 · toca na aba Passadas"
+      - assertNotVisible:
+          id: "promocoes-ativas"
+          label: "15b.14b4 · so uma secao por vez"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: promocoes-aba-passadas
+            O_QUE: "Promocoes, proposta B: a aba Passadas (lista compacta; Carregar mais quando ha mais de 20)"
+          label: "15b.14b5 · print da aba Passadas"
+      - tapOn:
+          id: "aba-promocoes-ativas"
+          label: "15b.14b6 · volta para Ativas"
       - runFlow:
           file: ../apoio/para_o_andre.yaml
           env:
             NOME: promocoes-secoes
-            O_QUE: "Promoções em secoes: ATIVAS (o cartao da campanha com link, numeros e a receber), DISPONÍVEIS e PASSADAS"
+            O_QUE: "Promoções em abas no topo (proposta B): a aba ATIVAS com o cartao da campanha (link, numeros e a receber)"
           label: "15b.14c · print para o Andre (promocoes-secoes)"
+      # dinheiro-por-campanha (Andre 13/11, Backend 1bd9c8d): quando a campanha ja rendeu, o
+      # dinheiro dela aparece no proprio cartao; quem acabou de entrar nao tem a linha.
+      - runFlow:
+          when:
+            visible:
+              id: "link-indicacao-dinheiro-.*"
+          commands:
+            - runFlow:
+                file: ../apoio/para_o_andre.yaml
+                env:
+                  NOME: promocoes-dinheiro-da-campanha
+                  O_QUE: "Promocoes: o cartao da campanha com o dinheiro dela (a liberar, a receber, recebido)"
+                label: "15b.14c2 · print do dinheiro da campanha"
+          label: "15b.14c2 · dinheiro da campanha, se ja rendeu"
       - scrollUntilVisible:
           element:
             id: "cupom-codigo"

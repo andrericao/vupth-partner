@@ -142,8 +142,9 @@ export default function RoleChoiceScreen() {
             testID="go-login"
           />
         )}
-        <LinksLegais />
+        {/* termos-sempre-no-rodape (PAR-13, Andre 14/11): os termos sao o ultimo elemento da tela. */}
         <CommitDoCodigo />
+        <LinksLegais />
       </View>
     </View>
   );

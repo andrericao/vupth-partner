@@ -8,6 +8,8 @@ import {
   aLiberar,
   andamentoDaCampanha,
   numerosDaCampanha,
+  dinheiroDaCampanha,
+  temDinheiroPorCampanha,
 } from "@lib/indicacao";
 
 jest.mock("@lib/api", () => ({ api: { get: jest.fn(), post: jest.fn() } }));
@@ -19,6 +21,12 @@ describe("indicacao", () => {
     (api.get as jest.Mock).mockResolvedValue({ data: dado });
     await expect(meuLinkDeIndicacao()).resolves.toEqual(dado);
     expect(api.get).toHaveBeenCalledWith("/referrals/me");
+  });
+
+  it("com a pagina, pede as encerradas uma pagina por vez (campanhas-abas-no-topo)", async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: { code: "A", link: "l", referred_clients: 0 } });
+    await meuLinkDeIndicacao(2);
+    expect(api.get).toHaveBeenCalledWith("/referrals/me", { params: { page: 2, size: 20 } });
   });
 
   it("a frase dos clientes que chegaram", () => {
@@ -76,5 +84,32 @@ describe("indicacao", () => {
     expect(numerosDaCampanha({ referred_clients: 1, credited_clients: 1 })).toEqual({ chegaram: 1, concluiram: 1 });
     expect(andamentoDaCampanha({ referred_clients: 2, credited_clients: 1 })).toBe("2 chegaram · 1 concluiu o corte");
     expect(numerosDaCampanha({ referred: 3, referred_clients: 9 })).toEqual({ chegaram: 3, concluiram: 0 });
+  });
+});
+
+// dinheiro-por-campanha (Andre 13/11; contrato do Backend 1bd9c8d)
+describe("dinheiro por campanha", () => {
+  it("so o que e maior que zero, na ordem: a liberar, a receber, recebido", () => {
+    expect(dinheiroDaCampanha({ pending_release: 5, to_receive: "10", received: 1234.5 })).toEqual([
+      "R$ 5,00 a liberar pelo VUPTH",
+      "R$ 10,00 a receber",
+      "R$ 1.234,50 recebido",
+    ]);
+    expect(dinheiroDaCampanha({ pending_release: 0, to_receive: 5, received: null })).toEqual(["R$ 5,00 a receber"]);
+  });
+
+  it("zero, ausente ou lixo: nada", () => {
+    expect(dinheiroDaCampanha({})).toEqual([]);
+    expect(dinheiroDaCampanha({ pending_release: "x", to_receive: -1, received: 0 })).toEqual([]);
+  });
+
+  it("temDinheiroPorCampanha: basta um campo novo em uma campanha; Backend antigo nao tem", () => {
+    const base = { campaign_id: "a", name: "A", link: "l" };
+    expect(temDinheiroPorCampanha(null)).toBe(false);
+    expect(temDinheiroPorCampanha([base])).toBe(false);
+    expect(temDinheiroPorCampanha([base, { ...base, running: false }])).toBe(true);
+    expect(temDinheiroPorCampanha([{ ...base, to_receive: 0 }])).toBe(true);
+    expect(temDinheiroPorCampanha([{ ...base, pending_release: 0 }])).toBe(true);
+    expect(temDinheiroPorCampanha([{ ...base, received: 0 }])).toBe(true);
   });
 });

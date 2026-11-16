@@ -160,14 +160,15 @@ export default function LoginScreen() {
                 </Text>
               </Pressable>
             </View>
-            {/* termos-e-politica-nas-telas-de-entrada (Andre, 28/10): os dois links num
-                bloco proprio, separado do formulario e dos botoes. */}
-            <View className="mt-4 pt-4 border-t border-vupth-border" testID="bloco-legal">
-              <LinksLegais />
-            </View>
             {/* O commit sem login, tambem aqui: o Andre confere o OTA no
                 aparelho sem entrar (commit-visivel, 03/10). */}
             <CommitDoCodigo />
+            {/* termos-e-politica-nas-telas-de-entrada (Andre, 28/10): os dois links num
+                bloco proprio, separado do formulario e dos botoes. termos-sempre-no-rodape
+                (PAR-13, 14/11): o ultimo elemento da tela, abaixo do commit. */}
+            <View className="mt-4 pt-4 border-t border-vupth-border" testID="bloco-legal">
+              <LinksLegais />
+            </View>
           </View>
         </View>
       </ScrollView>

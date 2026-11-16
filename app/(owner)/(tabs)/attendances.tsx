@@ -12,6 +12,7 @@ import { seloDoStatus, observacaoDoAtendimento } from "@lib/statusAtendimento";
 import { LinhaDoPagamento } from "@components/LinhaDoPagamento";
 import { confirmarRecebimento, formatarReais } from "@lib/pagamento";
 import { confirmar } from "@lib/confirmar";
+import { paramsDoHistoricoDaLoja, rotuloDoFiltroSemStatus } from "@lib/historicoDoPeriodo";
 
 function AttendanceHistoryCard({
   item,
@@ -65,13 +66,21 @@ function AttendanceHistoryCard({
 }
 
 type Filter = "ALL" | "FINISHED" | "CANCELLED" | "REMOVED";
+// teto-de-busca-12-meses (Andre 13/11): a tela pedia a vida inteira da loja, sem datas e sem
+// pagina. Agora pede um periodo (30 dias de saida) e 25 por vez, com "Carregar mais".
+type Period = "day" | "week" | "month";
+const PERIODS: Period[] = ["day", "week", "month"];
 
 export default function OwnerAttendancesScreen() {
   const establishment = useEstablishmentStore((s) => s.establishment);
   const history = useAttendanceStore((s) => s.history);
-  const fetchHistory = useAttendanceStore((s) => s.fetchHistory);
+  const fetchHistoryPage = useAttendanceStore((s) => s.fetchHistoryPage);
 
   const [filter, setFilter] = useState<Filter>("ALL");
+  const [period, setPeriod] = useState<Period>("month");
+  const [pagina, setPagina] = useState(0);
+  const [temMais, setTemMais] = useState(false);
+  const [carregandoMais, setCarregandoMais] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -83,9 +92,9 @@ export default function OwnerAttendancesScreen() {
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const params: Record<string, string> = { establishmentId: establishment.id };
-      if (filter !== "ALL") params.status = filter;
-      await fetchHistory(params);
+      const { hasNext } = await fetchHistoryPage(paramsDoHistoricoDaLoja(establishment.id, filter, period), 0);
+      setPagina(0);
+      setTemMais(hasNext);
       setLoaded(true);
     } catch (error: any) {
       const msg = getApiErrorMessage(error, "Não foi possível carregar os atendimentos.");
@@ -93,7 +102,22 @@ export default function OwnerAttendancesScreen() {
     } finally {
       setIsLoading(false);
     }
-  }, [establishment?.id, filter, fetchHistory]);
+  }, [establishment?.id, filter, period, fetchHistoryPage]);
+
+  const carregarMais = async () => {
+    if (!establishment?.id || !temMais || carregandoMais) return;
+    setCarregandoMais(true);
+    try {
+      const proxima = pagina + 1;
+      const { hasNext } = await fetchHistoryPage(paramsDoHistoricoDaLoja(establishment.id, filter, period), proxima);
+      setPagina(proxima);
+      setTemMais(hasNext);
+    } catch {
+      // Fica a lista que ja veio; tocar de novo tenta outra vez.
+    } finally {
+      setCarregandoMais(false);
+    }
+  };
 
   useEffect(() => {
     // loadHistory faz fetch on-mount/filtro e sinaliza isLoading — padrao
@@ -149,7 +173,30 @@ export default function OwnerAttendancesScreen() {
           onBack={() => router.navigate("/(owner)/menu" as any)}
         />
 
-        <View className="flex-row gap-2 mt-4 mb-4">
+        <View className="flex-row gap-2 mt-4">
+          {PERIODS.map((p) => (
+            <Pressable
+              key={p}
+              testID={`atendimentos-periodo-${p}`}
+              accessibilityRole="button"
+              onPress={() => setPeriod(p)}
+              className={`py-2 px-4 rounded-full shrink-0 ${
+                period === p ? "bg-vupth-selecionado" : "bg-vupth-surface"
+              }`}
+            >
+              <Text
+                numberOfLines={1}
+                className={`font-body text-sm text-center ${
+                  period === p ? "text-vupth-onSelecionado" : "text-vupth-textSecondary"
+                }`}
+              >
+                {rotuloDoFiltroSemStatus(p)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View className="flex-row gap-2 mt-3 mb-4">
           {filters.map((f) => (
             <Pressable
               key={f.key}
@@ -190,12 +237,16 @@ export default function OwnerAttendancesScreen() {
         {loaded && !errorMsg && history.length > 0 && (
           <View className="bg-vupth-greenTint p-3 rounded-card mb-4">
             <View className="flex-row justify-between items-center">
-              <Text className="font-body text-sm text-vupth-onGreenTint">
+              <Text testID="atendimentos-contagem" className="font-body text-sm text-vupth-onGreenTint">
                 {history.length} atendimento{history.length !== 1 ? "s" : ""}
+                {temMais ? " carregados" : ""}
               </Text>
-              <Text className="font-heading text-vupth-onGreenTint">
-                {formatarReais(totalRevenue)}
-              </Text>
+              {/* o total so fecha com a lista inteira: com mais paginas, some ate carregar tudo */}
+              {!temMais ? (
+                <Text testID="atendimentos-total" className="font-heading text-vupth-onGreenTint">
+                  {formatarReais(totalRevenue)}
+                </Text>
+              ) : null}
             </View>
           </View>
         )}
@@ -212,6 +263,19 @@ export default function OwnerAttendancesScreen() {
             {history.map((item) => (
               <AttendanceHistoryCard key={item.id} item={item} onRecebi={recebi} />
             ))}
+            {temMais ? (
+              <Pressable
+                testID="atendimentos-carregar-mais"
+                accessibilityRole="button"
+                disabled={carregandoMais}
+                onPress={carregarMais}
+                className="bg-vupth-surface rounded-card py-3 mt-1 active:opacity-80"
+              >
+                <Text className="font-body text-sm text-vupth-textPrimary text-center">
+                  {carregandoMais ? "Carregando…" : "Carregar mais"}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
       </View>

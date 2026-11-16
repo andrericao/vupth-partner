@@ -83,7 +83,8 @@ describe("PromocoesEmSecoes", () => {
       expect(numeros.props.accessibilityLabel).toBe("1 chegou · 1 concluiu o corte");
       expect(within(numeros).getByText("Chegaram")).toBeTruthy();
       expect(within(numeros).getByText("Concluíram o corte")).toBeTruthy();
-      expect(within(ativas).getByText("Ativas")).toBeTruthy();
+      // campanhas-abas-no-topo (proposta B): o titulo e o contador moram na aba, que abre selecionada
+      expect(r.getByTestId("aba-promocoes-ativas").props.accessibilityState).toMatchObject({ selected: true });
       expect(r.getByTestId("promocoes-ativas-contador").props.children).toBe(1);
       expect(within(cartao).getByTestId("link-indicacao-receber").props.children).toBe("R$ 5,00 a receber");
       expect(within(cartao).getByTestId("link-indicacao-liberar").props.children).toBe("R$ 5,00 a liberar pelo VUPTH");
@@ -112,6 +113,49 @@ describe("PromocoesEmSecoes", () => {
       expect(compartilhar).toHaveBeenCalledWith("https://x/i/ABC?c=c2", expect.objectContaining({ titulo: "Vupth" }));
     });
 
+    it("dinheiro-por-campanha: cada cartao com o dinheiro dele, sem total; a encerrada vai para Passadas sem Compartilhar", async () => {
+      const r = montar({
+        carregar: jest.fn().mockResolvedValue({
+          ...MEU,
+          to_receive: 15,
+          pending_release: 5,
+          campaigns: [
+            { ...LINK_C1, running: true, to_receive: 10, pending_release: 5, received: 20 },
+            { ...LINK_C1, campaign_id: "c2", name: "Segunda", link: "https://x/i/ABC?c=c2", running: true, to_receive: 0, pending_release: 0, received: 0 },
+            { ...LINK_C1, campaign_id: "c3", name: "Antiga", link: "https://x/i/ABC?c=c3", running: false, to_receive: 5, pending_release: 0, received: 30 },
+          ],
+        }),
+      });
+      expect((await r.findByTestId("link-indicacao-dinheiro-c1")).props.children).toBe(
+        "R$ 5,00 a liberar pelo VUPTH · R$ 10,00 a receber · R$ 20,00 recebido"
+      );
+      // a campanha sem dinheiro nao ganha a linha; o total da raiz sai (cada cartao ja diz o seu)
+      expect(r.queryByTestId("link-indicacao-dinheiro-c2")).toBeNull();
+      expect(r.queryByTestId("link-indicacao-receber")).toBeNull();
+      expect(r.queryByTestId("link-indicacao-liberar")).toBeNull();
+      // a encerrada: so consulta, com o dinheiro dela e sem Compartilhar
+      expect(r.getAllByTestId("link-indicacao-campanha")).toHaveLength(2);
+      expect(r.getAllByTestId("link-indicacao-campanha-compartilhar")).toHaveLength(2);
+      fireEvent.press(r.getByTestId("aba-promocoes-passadas"));
+      const passada = r.getByTestId("link-indicacao-passada");
+      expect(
+        within(passada).getByText("0 chegaram · 0 concluíram o corte · R$ 5,00 a receber · R$ 30,00 recebido")
+      ).toBeTruthy();
+      expect(r.queryByTestId("link-indicacao-link-c3")).toBeNull();
+    });
+
+    it("dinheiro-por-campanha: uma campanha so, com o contrato novo, mostra o dinheiro dela e nao o da raiz", async () => {
+      const r = montar({
+        carregar: jest.fn().mockResolvedValue({
+          ...MEU,
+          to_receive: 99,
+          campaigns: [{ ...LINK_C1, running: true, to_receive: 5, pending_release: 0, received: 0 }],
+        }),
+      });
+      expect((await r.findByTestId("link-indicacao-dinheiro-c1")).props.children).toBe("R$ 5,00 a receber");
+      expect(r.queryByTestId("link-indicacao-receber")).toBeNull();
+    });
+
     it("Passadas: o cupom vencido em 28/10 e a campanha de link vencida, so para consulta", async () => {
       const r = montar({
         carregar: jest.fn().mockResolvedValue({
@@ -127,7 +171,8 @@ describe("PromocoesEmSecoes", () => {
       expect(within(passadas).getByTestId("link-indicacao-passada-estado")).toBeTruthy();
       expect(within(passadas).getAllByTestId("cupom-passado")).toHaveLength(2);
       // campanhas-visual (opcao A): titulo, contador e lista compacta, sem o ticket
-      expect(within(passadas).getByText("Passadas")).toBeTruthy();
+      // sem nada ativo nem disponivel, abre direto na aba Passadas
+      expect(r.getByTestId("aba-promocoes-passadas").props.accessibilityState).toMatchObject({ selected: true });
       expect(r.getByTestId("promocoes-passadas-contador").props.children).toBe(3);
       expect(within(passadas).queryByTestId("cupom-passado-valor")).toBeNull();
       expect(within(passadas).getAllByText("Dez por cento · 10%")).toHaveLength(2);
@@ -247,5 +292,76 @@ describe("PromocoesEmSecoes", () => {
       />
     );
     await waitFor(() => expect(listarCupons).toHaveBeenCalledTimes(2));
+  });
+
+  // campanhas-abas-no-topo (PAR-9, Andre 14/11, proposta B): abas no topo, uma secao por vez,
+  // Passadas com paginacao (GET /referrals/me?page=&size=).
+  describe("abas no topo", () => {
+    const PASSADA = (id: string) => ({ ...LINK_C1, campaign_id: id, name: `Antiga ${id}`, running: false });
+
+    it("abre em Ativas e troca de aba com um toque; a aba vazia diz que nao ha nada", async () => {
+      const r = montar({
+        carregar: jest.fn().mockResolvedValue({ ...MEU, campaigns: [{ ...LINK_C1, running: true }] }),
+      });
+      expect(await r.findByTestId("promocoes-ativas")).toBeTruthy();
+      expect(r.getByTestId("promocoes-disponiveis-contador").props.children).toBe(0);
+      fireEvent.press(r.getByTestId("aba-promocoes-disponiveis"));
+      expect(r.queryByTestId("promocoes-ativas")).toBeNull();
+      expect(r.getByTestId("promocoes-vazia").props.children).toBe("Nenhuma campanha disponível agora.");
+      expect(r.getByTestId("aba-promocoes-disponiveis").props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it("sem nenhuma ativa, abre em Disponiveis; vindo do card da Home tambem", async () => {
+      const r = montar({ listarNoAr: jest.fn().mockResolvedValue([ABERTA]) });
+      expect(await r.findByTestId("promocoes-disponiveis")).toBeTruthy();
+      expect(r.getByTestId("aba-promocoes-disponiveis").props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it("sem nenhuma campanha, nao ha abas", async () => {
+      const r = montar();
+      await r.findByTestId("link-indicacao-geral");
+      expect(r.queryByTestId("abas-das-promocoes")).toBeNull();
+    });
+
+    it("Passadas: pede a 1a pagina, conta o total do Backend e o Carregar mais traz a seguinte", async () => {
+      const carregar = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ...MEU,
+          campaigns: [PASSADA("p1"), PASSADA("p2")],
+          past: { page: 0, size: 20, total: 3, total_pages: 2, has_next: true },
+        })
+        .mockResolvedValueOnce({
+          ...MEU,
+          campaigns: [PASSADA("p3")],
+          past: { page: 1, size: 20, total: 3, total_pages: 2, has_next: false },
+        });
+      const r = montar({ carregar });
+      expect(await r.findByTestId("promocoes-passadas")).toBeTruthy();
+      expect(carregar).toHaveBeenCalledWith(0);
+      expect(r.getByTestId("promocoes-passadas-contador").props.children).toBe(3);
+      expect(r.getAllByTestId("link-indicacao-passada")).toHaveLength(2);
+      fireEvent.press(r.getByTestId("promocoes-passadas-carregar-mais"));
+      await waitFor(() => expect(carregar).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(r.getAllByTestId("link-indicacao-passada")).toHaveLength(3));
+      expect(carregar).toHaveBeenLastCalledWith(1);
+      expect(r.queryByTestId("promocoes-passadas-carregar-mais")).toBeNull();
+    });
+
+    it("Carregar mais que falha deixa a lista e o botao para tentar de novo", async () => {
+      const carregar = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ...MEU,
+          campaigns: [PASSADA("p1")],
+          past: { page: 0, size: 20, total: 2, total_pages: 2, has_next: true },
+        })
+        .mockRejectedValueOnce(new Error("rede"));
+      const r = montar({ carregar });
+      fireEvent.press(await r.findByTestId("promocoes-passadas-carregar-mais"));
+      await waitFor(() => expect(carregar).toHaveBeenCalledTimes(2));
+      expect(r.getAllByTestId("link-indicacao-passada")).toHaveLength(1);
+      expect(r.getByTestId("promocoes-passadas-carregar-mais")).toBeTruthy();
+    });
   });
 });

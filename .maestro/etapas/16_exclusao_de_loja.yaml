@@ -74,6 +74,9 @@ appId: ${APP_ID}
 - tapOn:
     id: "delete-account"
     label: "16.43 · toca em Excluir conta"
+- assertVisible:
+    text: ".*30 dias.*"
+    label: "16.43a · apagar-meus-dados-no-app · o modal diz o que sai e o prazo de 30 dias (texto de 15/11)"
 - tapOn:
     id: "delete-account-password"
     label: "16.44 · toca na senha"
