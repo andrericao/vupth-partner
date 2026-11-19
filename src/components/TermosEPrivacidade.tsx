@@ -80,7 +80,7 @@ export const PRIVACIDADE: Grupo[] = [
           "Atendimentos, pagamentos, multas, localização e comunicações: o que ocorrer primeiro, a vida útil da conta ou 7 anos da coleta, para impostos, exigências legais e defesa em processo. Passado o prazo, o registro é eliminado ou anonimizado.",
           "Registros de acesso (data, hora e IP): 6 meses, como manda o Marco Civil da Internet (art. 15).",
           "Ao excluir a conta: apagamos os seus dados pessoais em até 30 dias, exceto o necessário para segurança, prevenção de fraude, exigência legal, pendências (multa, pagamento ou contestação não resolvidos) e litígio.",
-          'O atendimento fica para as outras partes (a loja, o profissional e o cliente), sem identificar quem saiu: aparece como "usuário removido".',
+          "O atendimento fica para as outras partes (a loja, o profissional e o cliente), sem identificar quem saiu: os dados pessoais de quem saiu são trocados por um texto aleatório, parecido com um código, que não leva até a pessoa. A foto é apagada.",
           "Cópias de segurança: apagadas em até 30 dias, e uma restauração não traz de volta quem excluiu a conta.",
         ].join("\n"),
       },

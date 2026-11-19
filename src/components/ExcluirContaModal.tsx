@@ -25,7 +25,7 @@ type Props = {
 // `Alert.prompt` nao serve: so existe no iOS.
 /** apagar-meus-dados-no-app (PAR-10, LGPD; DEC-197): o que sai e o prazo, como na Politica (item 4). */
 export const O_QUE_EXCLUI = "Apagamos seus dados pessoais, exceto o que a lei manda guardar.";
-export const PRAZO = "O atendimento fica como \"usuário removido\"; cópias somem em 30 dias.";
+export const PRAZO = "Seus dados viram um código aleatório; cópias somem em 30 dias.";
 
 export function ExcluirContaModal({ visible, isDeleting, error, onConfirm, onClose }: Props) {
   const [password, setPassword] = useState("");
