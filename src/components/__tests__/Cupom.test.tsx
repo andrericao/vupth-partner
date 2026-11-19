@@ -9,7 +9,7 @@ jest.mock("@lib/api", () => ({
 // cupom-no-app (DEC-61, DEC-63): campo, "Ativar" e os cupons ja ativados.
 // O primeiro render a frio passa de 5 s com a maquina carregada (pre-push de 23/10).
 jest.setTimeout(20000);
-const CAMPANHA = { id: "c1", name: "Lançamento", type: "FEE_WAIVER", ends_at: "2026-11-30T12:00:00-03:00" };
+const CAMPANHA = { id: "c1", name: "Lançamento", type: "FEE_WAIVER", ends_at: "2030-11-30T12:00:00-03:00" };
 
 describe("Cupom", () => {
   it("lista os cupons ja usados", async () => {
@@ -72,7 +72,7 @@ describe("Cupom", () => {
     const nova = {
       ...CAMPANHA,
       id: "c2",
-      ends_at: "2026-11-17T21:30:00-03:00",
+      ends_at: "2030-11-17T21:30:00-03:00",
       weekdays: "TUESDAY,WEDNESDAY,THURSDAY",
       description: "R$ 5 de desconto no primeiro corte.",
     };

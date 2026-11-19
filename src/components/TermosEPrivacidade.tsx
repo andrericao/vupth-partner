@@ -94,7 +94,7 @@ export const PRIVACIDADE: Grupo[] = [
           "• saber com quem compartilhamos os seus dados;",
           "• pedir a revisão de uma decisão tomada só por sistema automático;",
           "• recorrer à ANPD (Autoridade Nacional de Proteção de Dados).",
-          "Corrija os dados no app (Perfil) e exclua a conta quando quiser, pelo app ou pela web; quem confirma é você, com o e-mail cadastrado na conta e a sua senha. Para os outros pedidos, escreva para contato@vupth.com.",
+          "Corrija os dados no app (Perfil) e exclua a conta quando quiser, pelo app ou pela web; quem confirma é você, com o e-mail cadastrado na conta e a sua senha. Para os outros pedidos, escreva para contato@vupth.com; respondemos em até 15 dias.",
         ].join("\n"),
       },
       {
