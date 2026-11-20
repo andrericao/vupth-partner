@@ -57,7 +57,7 @@ jobs:
       # de um run para o outro; so o primeiro depois de mudar dependencia paga.
       # Fora do repositorio (/tmp): uma linha a mais no .gitignore muda o fingerprint
       # (o .gitignore entra no hash) e o OTA deixa de casar com o build (15/11).
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: /tmp/jest-cache
           key: jest-${{ runner.os }}-${{ hashFiles('package-lock.json', 'babel.config.js') }}-${{ github.sha }}
