@@ -3,8 +3,9 @@ import { Animated, Easing, View, Text, useWindowDimensions } from "react-native"
 import { NwButton } from "@components/nw/Button";
 import { CommitDoCodigo } from "@components/CommitDoCodigo";
 import { EASE, MS, movimentoReduzido } from "@lib/motion";
-import { useTema } from "@hooks/useTema";
-import { fraseDestaAbertura } from "@lib/frasesDaAbertura";
+import { vars } from "nativewind";
+import { coresDoTema, varsDoTema } from "@theme/tema";
+import { dicaDestaAbertura, type DicaDaAbertura } from "@lib/dicasDaAbertura";
 
 // Tela do portao de readiness (ver src/lib/readiness.ts): o app espera a API
 // responder antes de liberar login e cadastro.
@@ -30,10 +31,26 @@ import { fraseDestaAbertura } from "@lib/frasesDaAbertura";
 // escuro", 12,25:1 sobre o background). O layout raiz so mostra esta tela depois
 // de ler o tema do aparelho, entao quem escolheu o escuro nao ve um clarao
 // branco. No claro nada muda: o V segue o PNG como esta.
+//
+// abertura-verde (DEC-233, Andre 21/11): o splash nativo do Partner e forest
+// (#163300), entao a abertura e SEMPRE a do tema escuro dos tokens, qualquer que
+// seja o tema do app: fundo `surface` (= forest no escuro), V e texto claros
+// (`background` do claro = branco puro no V e no titulo, `greenTint` do claro no corpo) e o marca-texto BRANCO (`background` do claro) com a palavra em `forest`;
+// a barra de 4 s tambem e branca. As classes `vupth-*` leem as variaveis do escuro por `vars()`.
+//
+// abertura-dicas (DEC-230/231/232, Andre 21/11): a opcao 3 do mockup (marca-texto),
+// respiracao B. Minimo de 4 s MESMO com tudo carregado (substitui o "sem minimo" de
+// 18/10); o V fica parado no alto (a varredura de entrada e a saida seguem); a dica
+// ocupa o meio e respira: escala 1 a 1,025 e opacidade 0,9 a 1, em laco de 3,6 s,
+// ease in-out. Movimento reduzido: dica parada e saida imediata (apos os 4 s).
 
 const LOGO_V = require("../../assets/logo-v.png");
 const V = { width: 96, height: 80 };
 const VARREDURA_MS = 600;
+/** Tempo minimo da abertura (DEC-232): vale mesmo com o servidor quente. */
+export const MINIMO_MS = 4000;
+/** Respiracao B: ciclo de 3,6 s (meia volta de 1,8 s), escala ate 1,025, opacidade ate 90%. */
+export const RESPIRACAO = { meiaVoltaMs: 1800, escala: 1.025, opacidadeMin: 0.9 };
 
 type Props = {
   failed?: boolean;
@@ -45,29 +62,86 @@ type Props = {
 
 export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props) {
   const { width } = useWindowDimensions();
-  const { escuro, cores } = useTema();
+  const [cores] = useState(() => coresDoTema("escuro"));
+  // Branco puro: o token `background` do CLARO (#FFFFFF), que o escuro nao tem.
+  const [branco] = useState(() => coresDoTema("claro").background);
+  // Corpo da dica: so cor de identidade do tema CLARO (o escuro esta oculto); o
+  // `greenTint` tem ~12:1 sobre o forest. O textSecondary do escuro (#B5C2AB) nao entra.
+  const [corpo] = useState(() => coresDoTema("claro").greenTint);
+  const [variaveis] = useState(() => vars(varsDoTema("escuro")));
   // O PNG do V e uma forma so, com transparencia: `tintColor` o repinta inteiro.
-  // Forest sobre o fundo escuro seria 1:1, entao la o V e green.
-  const tinta = escuro ? { tintColor: cores.green } : null;
+  // Forest sobre forest seria 1:1, entao o V e branco (André, 21/11).
+  const tinta = { tintColor: branco };
   const [varredura] = useState(() => new Animated.Value(0));
   const [deslize] = useState(() => new Animated.Value(0));
-  const [pulso] = useState(() => new Animated.Value(0));
+  const [respiro] = useState(() => new Animated.Value(0));
+  const [entradaDica] = useState(() => new Animated.Value(0));
+  const [barra] = useState(() => new Animated.Value(0));
   const [saida] = useState(() => new Animated.Value(0));
   const [entrou, setEntrou] = useState(false);
-  const laco = useRef<Animated.CompositeAnimation | null>(null);
   const vivo = useRef(true);
   const aoSair = useRef(onSaiu);
-  // frases-na-abertura (PAR-7, DEC-167): uma frase por abertura, sob o V.
-  const [frase, setFrase] = useState<string | null>(null);
+  // Uma dica por abertura, no meio da tela (rotacao guardada no aparelho).
+  const [dica, setDica] = useState<DicaDaAbertura | null>(null);
   useEffect(() => {
-    let vivoFrase = true;
-    fraseDestaAbertura().then((f) => {
-      if (vivoFrase) setFrase(f);
+    let vivoDica = true;
+    dicaDestaAbertura().then((d) => {
+      if (vivoDica) setDica(d);
     });
     return () => {
-      vivoFrase = false;
+      vivoDica = false;
     };
   }, []);
+
+  // Tempo minimo: a saida so comeca depois dele, mesmo com o portao aberto antes.
+  const [minimo, setMinimo] = useState(false);
+  useEffect(() => {
+    if (failed) return;
+    const t = setTimeout(() => setMinimo(true), MINIMO_MS);
+    // A barra branca enche em 4 s (o minimo); movimento reduzido a mostra cheia.
+    barra.setValue(0);
+    let enchendo: Animated.CompositeAnimation | null = null;
+    let vivoBarra = true;
+    movimentoReduzido().then((reduzido) => {
+      if (!vivoBarra) return;
+      if (reduzido) {
+        barra.setValue(1);
+        return;
+      }
+      enchendo = Animated.timing(barra, { toValue: 1, duration: MINIMO_MS, easing: Easing.linear, useNativeDriver: false });
+      enchendo.start();
+    });
+    return () => {
+      vivoBarra = false;
+      enchendo?.stop();
+      clearTimeout(t);
+      setMinimo(false);
+    };
+  }, [failed, barra]);
+
+  // A dica entra (fade) e respira em laco; movimento reduzido a deixa parada.
+  useEffect(() => {
+    if (failed || !dica) return;
+    let vivoDica = true;
+    let laco2: Animated.CompositeAnimation | null = null;
+    movimentoReduzido().then((reduzido) => {
+      if (!vivoDica) return;
+      if (reduzido) {
+        entradaDica.setValue(1);
+        return;
+      }
+      Animated.timing(entradaDica, { toValue: 1, duration: MS.entrada, easing: EASE.entrada, useNativeDriver: true }).start();
+      const meia = { duration: RESPIRACAO.meiaVoltaMs, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
+      laco2 = Animated.loop(
+        Animated.sequence([Animated.timing(respiro, { ...meia, toValue: 1 }), Animated.timing(respiro, { ...meia, toValue: 0 })])
+      );
+      laco2.start();
+    });
+    return () => {
+      vivoDica = false;
+      laco2?.stop();
+    };
+  }, [failed, dica, respiro, entradaDica]);
 
   // O callback e lido na hora de sair, nao na de montar.
   useEffect(() => {
@@ -97,31 +171,21 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
       entrada.start(({ finished }) => {
         if (!finished || !vivo.current) return;
         setEntrou(true);
-        const meia = { duration: MS.pulso, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
-        laco.current = Animated.loop(
-          Animated.sequence([
-            Animated.timing(pulso, { ...meia, toValue: 1 }),
-            Animated.timing(pulso, { ...meia, toValue: 0 }),
-          ])
-        );
-        laco.current.start();
       });
     });
     return () => {
       vivo.current = false;
       entrada?.stop();
-      laco.current?.stop();
       // Falhou e tentou de novo: o V entra outra vez, e a saida precisa esperar
       // esta nova varredura, nao a da tentativa anterior.
       setEntrou(false);
     };
-  }, [failed, varredura, deslize, pulso]);
+  }, [failed, varredura, deslize]);
 
   // O portao pode abrir antes de a varredura acabar (staging quente): a saida
   // espera o V estar inteiro, senao ele sairia cortado pela metade.
   useEffect(() => {
-    if (!pronto || !entrou || failed) return;
-    laco.current?.stop();
+    if (!pronto || !entrou || !minimo || failed) return;
     movimentoReduzido().then((reduzido) => {
       if (!vivo.current) return;
       if (reduzido) {
@@ -134,11 +198,15 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
         }
       );
     });
-  }, [pronto, entrou, failed, saida]);
+  }, [pronto, entrou, minimo, failed, saida]);
+
+  // O marca-texto cai na ultima palavra do titulo.
+  const palavras = dica?.titulo.split(" ") ?? [];
+  const titulo = { resto: palavras.slice(0, -1), marcada: palavras.slice(-1)[0] ?? "" };
 
   return (
-    <View className="flex-1 items-center justify-center bg-vupth-background px-6">
-      <View className="items-center gap-6 w-full">
+    <View className="flex-1 items-center justify-center bg-vupth-surface px-6" style={variaveis}>
+      <View className="items-center gap-6 w-full" style={failed ? undefined : { flex: 1, justifyContent: "flex-start", paddingTop: "20%" }}>
         {failed ? (
           <Animated.Image
             source={LOGO_V}
@@ -158,13 +226,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
               accessible
               accessibilityLabel="Vupth, abrindo"
               testID="abertura-v-pulsando"
-              style={[
-                V,
-                {
-                  opacity: pulso.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }),
-                  transform: [{ scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] }) }],
-                },
-              ]}
+              style={V}
             >
               <Animated.View
                 style={{
@@ -185,13 +247,52 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
             </Animated.View>
           </Animated.View>
         )}
-        {!failed && frase && (
-          <Text
-            testID="abertura-frase"
-            className="font-body text-sm text-vupth-textSecondary text-center"
-          >
-            {frase}
-          </Text>
+        {!failed && dica && (
+          <View style={{ flex: 1, justifyContent: "center", alignSelf: "stretch" }}>
+            <Animated.View
+              testID="abertura-dica"
+              style={{
+                opacity: Animated.multiply(
+                  entradaDica,
+                  respiro.interpolate({ inputRange: [0, 1], outputRange: [RESPIRACAO.opacidadeMin, 1] }),
+                ),
+                transform: [{ scale: respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.escala] }) }],
+              }}
+            >
+              {/* Palavra a palavra, em linha que quebra: o marca-texto e um View (fundo
+                  branco, padding vertical, sem overflow), nao um Text aninhado — assim a
+                  palavra sozinha na 2a linha, com acento, nao e cortada em cima. */}
+              <View
+                testID="abertura-dica-titulo"
+                accessible
+                accessibilityLabel={dica.titulo}
+                style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}
+              >
+                {titulo.resto.map((palavra, i) => (
+                  <Text key={`${palavra}-${i}`} className="font-heading text-[25px] leading-[31px]" style={{ color: branco }}>
+                    {palavra}
+                    {" "}
+                  </Text>
+                ))}
+                <View testID="abertura-dica-marca" style={{ backgroundColor: branco, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}>
+                  <Text className="font-heading text-[25px] leading-[31px]" style={{ color: cores.forest }}>
+                    {titulo.marcada}
+                  </Text>
+                </View>
+              </View>
+              <Text testID="abertura-dica-detalhe" className="font-body text-sm mt-2.5" style={{ color: corpo }}>
+                {dica.detalhe}
+              </Text>
+            </Animated.View>
+          </View>
+        )}
+        {!failed && (
+          <View testID="abertura-barra" style={{ alignSelf: "stretch", height: 2, backgroundColor: cores.forestSoft, overflow: "hidden" }}>
+            <Animated.View
+              testID="abertura-barra-cheia"
+              style={{ height: 2, backgroundColor: branco, width: barra.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }}
+            />
+          </View>
         )}
         {failed && (
           <>
