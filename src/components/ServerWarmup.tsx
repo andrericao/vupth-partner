@@ -39,10 +39,33 @@ export function tamanhoDoV(larguraDaTela: number, alturaDaTela: number) {
 /** Tempo minimo da abertura (DEC-232): vale mesmo com o servidor quente. */
 export const MINIMO_MS = 4000;
 /**
- * A respiracao: ciclo de 3,6 s (meia volta de 1,8 s). A B aprovada (1 a 1,025 e
- * 90%) nao aparecia no celular (DEC-238); subiu um degrau: 1 a 1,04 e ate 80%.
+ * A respiracao, com os MESMOS numeros e nomes do Client (DEC-238): ciclo de 3,6 s,
+ * escala ate 1,04 e opacidade ate 80%. (A B de 1,025 e 90% nao aparecia no celular.)
  */
-export const RESPIRACAO = { meiaVoltaMs: 1800, escala: 1.04, opacidadeMin: 0.8 };
+export const RESPIRACAO = { cicloMs: 3600, escalaMaxima: 1.04, opacidadeMinima: 0.8 };
+/** O fade-in da dica (o MS.entrada do Client). */
+export const FADE_IN_MS = 450;
+/**
+ * Marca-texto animado (DEC-239): o fundo se desenha da esquerda para a direita, de 0 a
+ * 100% da largura da palavra, como uma caneta; comeca `atrasoMs` depois de a dica
+ * aparecer e dura `duracaoMs` (ease-out), uma vez por dica. Reduced-motion: ja inteiro.
+ */
+export const MARCA_TEXTO = { duracaoMs: 600, atrasoMs: 300 };
+
+/** O LAYOUT da abertura, os mesmos numeros do Client (DEC-238): so as cores mudam. */
+export const LAYOUT_DA_ABERTURA = {
+  /** Centro do V, como fracao da altura da tela (o V tem o tamanho do V do splash). */
+  centroDoV: 0.22,
+  /** Topo do bloco da dica, como fracao da altura da tela. */
+  topoDaDica: 0.5,
+  /** Margem lateral do bloco da dica. */
+  margemLateral: 28,
+  fonteDoTitulo: "Archivo_800ExtraBold",
+  tamanhoDoTitulo: 25,
+  alturaDaLinhaDoTitulo: 38,
+  tamanhoDoCorpo: 14,
+  espacoTituloCorpo: 10,
+};
 
 type Props = {
   failed?: boolean;
@@ -61,6 +84,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   const tinta = escuro ? { tintColor: cores.green } : null;
   const [respiro] = useState(() => new Animated.Value(0));
   const [entradaDica] = useState(() => new Animated.Value(0));
+  const [marca] = useState(() => new Animated.Value(0));
   const [saida] = useState(() => new Animated.Value(0));
   const [saindo, setSaindo] = useState(false);
   const [minimo, setMinimo] = useState(false);
@@ -104,10 +128,14 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
       if (!vivo.current) return;
       if (reduzido) {
         entradaDica.setValue(1);
+        marca.setValue(1);
         return;
       }
-      Animated.timing(entradaDica, { toValue: 1, duration: MS.entrada, easing: EASE.entrada, useNativeDriver: true }).start();
-      const meia = { duration: RESPIRACAO.meiaVoltaMs, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
+      Animated.timing(entradaDica, { toValue: 1, duration: FADE_IN_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
+      // O marca-texto se desenha uma vez por dica, depois do atraso; a largura nao roda no driver nativo.
+      marca.setValue(0);
+      Animated.timing(marca, { toValue: 1, duration: MARCA_TEXTO.duracaoMs, delay: MARCA_TEXTO.atrasoMs, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+      const meia = { duration: RESPIRACAO.cicloMs / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
       laco = Animated.loop(
         Animated.sequence([Animated.timing(respiro, { ...meia, toValue: 1 }), Animated.timing(respiro, { ...meia, toValue: 0 })])
       );
@@ -117,7 +145,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
       vivo.current = false;
       laco?.stop();
     };
-  }, [failed, dica, respiro, entradaDica]);
+  }, [failed, dica, respiro, entradaDica, marca]);
 
   // Saida: passados os 4 s e com o portao aberto. A tela some por fade.
   const podeSair = pronto && minimo && !failed;
@@ -184,21 +212,21 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
         accessibilityLabel="Vupth, abrindo"
         source={LOGO_V}
         resizeMode="contain"
-        style={[v, tinta, { position: "absolute", top: Math.round(height * 0.22 - v.height / 2) }]}
+        style={[v, tinta, { position: "absolute", top: Math.round(height * LAYOUT_DA_ABERTURA.centroDoV - v.height / 2) }]}
       />
       {dica ? (
         <Animated.View
           testID="abertura-dica"
           style={{
             position: "absolute",
-            left: 28,
-            right: 28,
-            top: Math.round(height * 0.5),
+            left: LAYOUT_DA_ABERTURA.margemLateral,
+            right: LAYOUT_DA_ABERTURA.margemLateral,
+            top: Math.round(height * LAYOUT_DA_ABERTURA.topoDaDica),
             opacity: Animated.multiply(
               entradaDica,
-              respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.opacidadeMin] }),
+              respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.opacidadeMinima] }),
             ),
-            transform: [{ scale: respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.escala] }) }],
+            transform: [{ scale: respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.escalaMaxima] }) }],
           }}
         >
           {/* Palavra a palavra, em linha que quebra: o marca-texto e um View (fundo green, folga
@@ -214,7 +242,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
               <Text
                 key={`${palavra}-${i}`}
                 className="text-vupth-textPrimary"
-                style={{ fontFamily: "Archivo_800ExtraBold", fontSize: 25, lineHeight: 38 }}
+                style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo }}
               >
                 {palavra}
                 {" "}
@@ -222,14 +250,28 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
             ))}
             <View
               testID="abertura-dica-marca"
-              style={{ backgroundColor: cores.green, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}
+              style={{ borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}
             >
-              <Text style={{ fontFamily: "Archivo_800ExtraBold", fontSize: 25, lineHeight: 38, color: cores.onGreen }}>
+              {/* A "caneta": o fundo green cresce de 0 a 100% da largura atras da palavra, que fica
+                  legivel o tempo todo (onGreen sobre o fundo branco da abertura e sobre o green). */}
+              <Animated.View
+                testID="abertura-dica-marca-fundo"
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  backgroundColor: cores.green,
+                  borderRadius: 4,
+                  width: marca.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
+                }}
+              />
+              <Text style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo, color: cores.onGreen }}>
                 {titulo.marcada}
               </Text>
             </View>
           </View>
-          <Text testID="abertura-dica-detalhe" className="text-vupth-textSecondary" style={{ fontSize: 14, marginTop: 10 }}>
+          <Text testID="abertura-dica-detalhe" className="text-vupth-textSecondary" style={{ fontSize: LAYOUT_DA_ABERTURA.tamanhoDoCorpo, marginTop: LAYOUT_DA_ABERTURA.espacoTituloCorpo }}>
             {dica.detalhe}
           </Text>
         </Animated.View>

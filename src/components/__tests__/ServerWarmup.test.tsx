@@ -3,8 +3,7 @@ import { act, fireEvent, render as renderPuro } from "@testing-library/react-nat
 import { renderWithProvider as render } from "../../test-utils/renderWithProvider";
 import { coresDoTema } from "@theme/tema";
 import { dicaDestaAbertura } from "@lib/dicasDaAbertura";
-import { MS } from "@lib/motion";
-import { MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
+import { FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
 
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -104,9 +103,10 @@ describe("ServerWarmup", () => {
     it("o marca-texto usa o par green + onGreen na ultima palavra", async () => {
       const { findByTestId } = renderPuro(<ServerWarmup />);
       const marca = await findByTestId("abertura-dica-marca");
-      expect(StyleSheet.flatten(marca.props.style).backgroundColor).toBe(cores.green);
-      expect(StyleSheet.flatten(marca.props.children.props.style).color).toBe(cores.onGreen);
-      expect(marca.props.children.props.children).toBe("teste");
+      const [fundo, palavra] = marca.props.children;
+      expect(StyleSheet.flatten(fundo.props.style).backgroundColor).toBe(cores.green);
+      expect(StyleSheet.flatten(palavra.props.style).color).toBe(cores.onGreen);
+      expect(palavra.props.children).toBe("teste");
     });
 
     it("titulo e corpo pelas classes do tema (textPrimary e textSecondary)", async () => {
@@ -127,7 +127,7 @@ describe("ServerWarmup", () => {
       (dicaDestaAbertura as jest.Mock).mockResolvedValueOnce({ titulo: "Veja o relatório", detalhe: "x." });
       const { findByTestId } = renderPuro(<ServerWarmup />);
       expect(await findByTestId("abertura-dica-titulo")).toHaveTextContent("Veja o relatório");
-      expect((await findByTestId("abertura-dica-marca")).props.children.props.children).toBe("relatório");
+      expect((await findByTestId("abertura-dica-marca")).props.children[1].props.children).toBe("relatório");
       (dicaDestaAbertura as jest.Mock).mockResolvedValueOnce({ titulo: "Avise", detalhe: "x." });
       const so = renderPuro(<ServerWarmup />);
       expect(await so.findByTestId("abertura-dica-marca")).toBeTruthy();
@@ -157,24 +157,62 @@ describe("ServerWarmup", () => {
       await esvaziar();
       await esvaziar();
       await act(async () => {
-        jest.advanceTimersByTime(MS.entrada + RESPIRACAO.meiaVoltaMs * 2 + 100);
+        jest.advanceTimersByTime(FADE_IN_MS + RESPIRACAO.cicloMs + 100);
       });
       return { laco, timing, tela };
     };
 
-    it("o degrau escolhido: ciclo de 3,6 s, escala ate 1,04 e opacidade ate 80%", () => {
-      expect(RESPIRACAO.meiaVoltaMs * 2).toBe(3600);
-      expect(RESPIRACAO.escala).toBe(1.04);
-      expect(RESPIRACAO.opacidadeMin).toBe(0.8);
+    it("os MESMOS numeros do Client: ciclo 3,6 s, escala ate 1,04, opacidade ate 80%, fade-in de 450 ms", () => {
+      expect(RESPIRACAO).toEqual({ cicloMs: 3600, escalaMaxima: 1.04, opacidadeMinima: 0.8 });
+      expect(FADE_IN_MS).toBe(450);
       expect(MINIMO_MS).toBe(4000);
+      expect(LAYOUT_DA_ABERTURA).toEqual({
+        centroDoV: 0.22,
+        topoDaDica: 0.5,
+        margemLateral: 28,
+        fonteDoTitulo: "Archivo_800ExtraBold",
+        tamanhoDoTitulo: 25,
+        alturaDaLinhaDoTitulo: 38,
+        tamanhoDoCorpo: 14,
+        espacoTituloCorpo: 10,
+      });
     });
 
     it("com movimento reduzido DESLIGADO: monta o laco, com as duas meias voltas (ida e volta) de 1,8 s", async () => {
       const { laco, timing } = await aposAbrir(false);
       expect(laco).toHaveBeenCalledTimes(1);
-      const meias = timing.mock.calls.filter(([, c]) => (c as { duration: number }).duration === RESPIRACAO.meiaVoltaMs);
+      const meias = timing.mock.calls.filter(([, c]) => (c as { duration: number }).duration === RESPIRACAO.cicloMs / 2);
       expect(meias.map(([, c]) => (c as { toValue: number }).toValue)).toEqual([1, 0]);
       expect(meias.every(([, c]) => (c as { useNativeDriver: boolean }).useNativeDriver === true)).toBe(true);
+    });
+
+    // DEC-239: o marca-texto se desenha da esquerda para a direita, uma vez por dica.
+    it("marca-texto: constantes (600 ms, atraso de 300 ms) e a animacao monta com reduced-motion desligado", async () => {
+      expect(MARCA_TEXTO).toEqual({ duracaoMs: 600, atrasoMs: 300 });
+      const { timing } = await aposAbrir(false);
+      const desenho = timing.mock.calls.filter(([, c]) => (c as { duration: number }).duration === MARCA_TEXTO.duracaoMs);
+      expect(desenho).toHaveLength(1);
+      expect(desenho[0][1]).toMatchObject({ toValue: 1, delay: MARCA_TEXTO.atrasoMs, useNativeDriver: false });
+    });
+
+    it("marca-texto: o fundo cresce de 0 a 100% da largura (comeca vazio, a palavra fica legivel)", async () => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+      const { getByTestId } = renderPuro(<ServerWarmup />);
+      await esvaziar();
+      await esvaziar();
+      const fundo = () => StyleSheet.flatten(getByTestId("abertura-dica-marca-fundo").props.style) as { width: string; backgroundColor: string };
+      expect(fundo().width).toBe("0%");
+      expect(fundo().backgroundColor).toBe(cores.green);
+      const palavra = getByTestId("abertura-dica-marca").props.children[1];
+      expect(StyleSheet.flatten(palavra.props.style).color).toBe(cores.onGreen);
+    });
+
+    it("marca-texto com movimento reduzido: ja inteiro, sem animar", async () => {
+      const { timing, tela } = await aposAbrir(true);
+      expect(timing.mock.calls.some(([, c]) => (c as { duration: number }).duration === MARCA_TEXTO.duracaoMs)).toBe(false);
+      const fundo = StyleSheet.flatten(tela.getByTestId("abertura-dica-marca-fundo").props.style) as { width: string };
+      expect(fundo.width).toBe("100%");
     });
 
     it("com movimento reduzido LIGADO: nenhum laco e a dica fica parada e inteira", async () => {
