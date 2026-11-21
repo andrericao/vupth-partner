@@ -78,7 +78,7 @@ describe("ServerWarmup", () => {
     it("o titulo e Archivo 800 de 25 com linha de 38; o corpo tem 14 com 10 de espaco", async () => {
       const { findByTestId } = renderPuro(<ServerWarmup />);
       const titulo = await findByTestId("abertura-dica-titulo");
-      const primeira = StyleSheet.flatten(titulo.props.children[0][0].props.style);
+      const primeira = StyleSheet.flatten(titulo.props.children[0].props.style);
       expect(primeira).toMatchObject({ fontFamily: "Archivo_800ExtraBold", fontSize: 25, lineHeight: 38 });
       const detalhe = StyleSheet.flatten((await findByTestId("abertura-dica-detalhe")).props.style);
       expect(detalhe).toMatchObject({ fontSize: 14, marginTop: 10 });
@@ -112,7 +112,7 @@ describe("ServerWarmup", () => {
     it("titulo e corpo pelas classes do tema (textPrimary e textSecondary)", async () => {
       const { findByTestId } = renderPuro(<ServerWarmup />);
       const titulo = await findByTestId("abertura-dica-titulo");
-      expect(titulo.props.children[0][0].props.className).toContain("text-vupth-textPrimary");
+      expect(titulo.props.children[0].props.className).toContain("text-vupth-textPrimary");
       expect((await findByTestId("abertura-dica-detalhe")).props.className).toContain("text-vupth-textSecondary");
     });
 
@@ -132,6 +132,22 @@ describe("ServerWarmup", () => {
       const so = renderPuro(<ServerWarmup />);
       expect(await so.findByTestId("abertura-dica-marca")).toBeTruthy();
       expect(so.getByTestId("abertura-dica-titulo")).toHaveTextContent("Avise");
+    });
+
+    it("a palavra do marca-texto e a escolhida (marcada), mesmo no meio da frase, e o resto fica em texto normal (DEC-240)", async () => {
+      (dicaDestaAbertura as jest.Mock).mockResolvedValueOnce({ titulo: "Consulte promoções em configurações", marcada: "promoções" });
+      const { findByTestId } = renderPuro(<ServerWarmup />);
+      const titulo = await findByTestId("abertura-dica-titulo");
+      expect(titulo).toHaveTextContent("Consulte promoções em configurações");
+      expect((await findByTestId("abertura-dica-marca")).props.children[1].props.children).toBe("promoções");
+      expect(titulo.props.children[0].props.children[0]).toBe("Consulte");
+    });
+
+    it("sem `detalhe` nao ha a linha de baixo (as frases do Andre sao uma so)", async () => {
+      (dicaDestaAbertura as jest.Mock).mockResolvedValueOnce({ titulo: "Consulte promoções em configurações", marcada: "promoções" });
+      const { findByTestId, queryByTestId } = renderPuro(<ServerWarmup />);
+      await findByTestId("abertura-dica-titulo");
+      expect(queryByTestId("abertura-dica-detalhe")).toBeNull();
     });
 
     it("sem barra de carregamento (DEC-237): nem abrindo nem falhou", () => {
