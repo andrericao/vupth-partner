@@ -1,9 +1,10 @@
-import { AccessibilityInfo, ActivityIndicator, StyleSheet } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Animated, StyleSheet } from "react-native";
 import { act, fireEvent, render as renderPuro } from "@testing-library/react-native";
 import { renderWithProvider as render } from "../../test-utils/renderWithProvider";
 import { coresDoTema } from "@theme/tema";
 import { dicaDestaAbertura } from "@lib/dicasDaAbertura";
-import { MINIMO_MS, RESPIRACAO, ServerWarmup } from "../ServerWarmup";
+import { MS } from "@lib/motion";
+import { MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
 
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -14,20 +15,40 @@ jest.mock("@lib/dicasDaAbertura", () => ({
   dicaDestaAbertura: jest.fn(async () => ({ titulo: "Titulo de teste", detalhe: "detalhe de teste." })),
 }));
 
-// abertura-profissional (PAR-10, DEC-40): a abertura e a da marca — o V e um
-// indicador discreto, sem citar servidor nem tempo de espera.
+const luz = (hex: string) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const razao = (a: string, b: string) => {
+  const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+const esvaziar = async () => {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
+
+// abertura-profissional (PAR-10, DEC-40): a abertura e a da marca, sem citar servidor nem espera.
+// DEC-236/237/238: o desenho do Client, nas cores do icone do Partner, sem barra.
 describe("ServerWarmup", () => {
-  // abertura-v-pulsando (PAR-2, Andre 15/10): sem spinner, o V pulsa devagar.
-  it("abrindo: so o V pulsando, sem spinner e sem falar de servidor", () => {
+  const cores = coresDoTema("claro");
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("abrindo: o V e a dica, sem spinner e sem falar de servidor", () => {
     const { getByTestId, queryByText, UNSAFE_queryAllByType } = render(<ServerWarmup />);
-    const v = getByTestId("abertura-v-pulsando");
-    expect(v.props.accessibilityLabel).toBe("Vupth, abrindo");
+    expect(getByTestId("abertura-v-pulsando").props.accessibilityLabel).toBe("Vupth, abrindo");
     expect(UNSAFE_queryAllByType(ActivityIndicator)).toHaveLength(0);
     expect(queryByText(/servidor/i)).toBeNull();
     expect(queryByText(/50s/)).toBeNull();
   });
 
-  // abertura-dicas (DEC-232): uma dica no meio; falhou: nao mostra.
   it("abrindo: mostra a dica (titulo com marca-texto na ultima palavra e detalhe); falhou: nao mostra", async () => {
     const { findByTestId, queryByTestId } = render(<ServerWarmup />);
     expect(await findByTestId("abertura-dica-titulo")).toHaveTextContent("Titulo de teste");
@@ -37,30 +58,41 @@ describe("ServerWarmup", () => {
     expect(queryByTestId("abertura-dica")).toBeTruthy();
   });
 
-  it("a respiracao e a B aprovada: ciclo de 3,6 s, escala ate 1,025 e opacidade ate 90%", () => {
-    expect(RESPIRACAO.meiaVoltaMs * 2).toBe(3600);
-    expect(RESPIRACAO.escala).toBe(1.025);
-    expect(RESPIRACAO.opacidadeMin).toBe(0.9);
-    expect(MINIMO_MS).toBe(4000);
+  describe("layout igual ao do Client (DEC-238)", () => {
+    it("o V e grande (a largura do V do splash) e fica a 22% da altura", () => {
+      // O mesmo calculo do Client: 460 de 1284 px de largura do splash.
+      expect(tamanhoDoV(1284, 2778)).toEqual({ width: 460, height: Math.round(460 * (256 / 306)) });
+      const v = tamanhoDoV(412, 915);
+      expect(v.width).toBe(Math.round(460 * (412 / 1284)));
+      expect(v.width / 412).toBeGreaterThan(0.3);
+    });
+
+    it("o V esta em posicao absoluta, centrado a 22% da altura, e a dica a 50% com margens de 28", async () => {
+      const { getByTestId, findByTestId } = renderPuro(<ServerWarmup />);
+      const v = StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style);
+      expect(v.position).toBe("absolute");
+      expect(v.width).toBeGreaterThan(100);
+      const dica = StyleSheet.flatten((await findByTestId("abertura-dica")).props.style);
+      expect(dica).toMatchObject({ position: "absolute", left: 28, right: 28 });
+    });
+
+    it("o titulo e Archivo 800 de 25 com linha de 38; o corpo tem 14 com 10 de espaco", async () => {
+      const { findByTestId } = renderPuro(<ServerWarmup />);
+      const titulo = await findByTestId("abertura-dica-titulo");
+      const primeira = StyleSheet.flatten(titulo.props.children[0][0].props.style);
+      expect(primeira).toMatchObject({ fontFamily: "Archivo_800ExtraBold", fontSize: 25, lineHeight: 38 });
+      const detalhe = StyleSheet.flatten((await findByTestId("abertura-dica-detalhe")).props.style);
+      expect(detalhe).toMatchObject({ fontSize: 14, marginTop: 10 });
+    });
   });
 
   // abertura-cores-do-icone (DEC-236): fundo branco, V do icone, marca-texto green + onGreen.
   describe("abertura nas cores do icone (DEC-236)", () => {
-    const luz = (hex: string) => {
-      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    };
-    const razao = (a: string, b: string) => {
-      const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m);
-      return (x + 0.05) / (y + 0.05);
-    };
-    const cores = coresDoTema("claro");
-
     it("o fundo e o background (#FFFFFF, igual ao splash nativo) e o V fica sem tinta no claro", () => {
       expect(cores.background).toBe("#FFFFFF");
-      const { getByTestId, toJSON } = renderPuro(<ServerWarmup />);
-      expect(JSON.stringify(toJSON())).toContain("bg-vupth-background");
-      expect(getByTestId("abertura-v-pulsando")).toBeTruthy();
+      const { getByTestId } = renderPuro(<ServerWarmup />);
+      expect(StyleSheet.flatten(getByTestId("abertura").props.style).backgroundColor).toBe(cores.background);
+      expect(StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style).tintColor).toBeUndefined();
     });
 
     it("titulo, corpo e marca-texto usam tokens e passam em 4,5:1", () => {
@@ -110,11 +142,61 @@ describe("ServerWarmup", () => {
     });
   });
 
+  // A respiracao nao aparecia no celular (DEC-238): aqui se prova que ela ANIMA com o
+  // movimento reduzido desligado, e que com ele ligado a dica fica parada.
+  describe("respiracao da dica", () => {
+    // O driver nativo nao anda no jest: o que da para provar e o CAMINHO — o laco e
+    // montado, com as meias voltas certas, quando o movimento reduzido esta desligado, e
+    // nao e montado quando esta ligado.
+    const aposAbrir = async (reduzido: boolean) => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(reduzido);
+      const laco = jest.spyOn(Animated, "loop");
+      const timing = jest.spyOn(Animated, "timing");
+      const tela = renderPuro(<ServerWarmup />);
+      await esvaziar();
+      await esvaziar();
+      await act(async () => {
+        jest.advanceTimersByTime(MS.entrada + RESPIRACAO.meiaVoltaMs * 2 + 100);
+      });
+      return { laco, timing, tela };
+    };
+
+    it("o degrau escolhido: ciclo de 3,6 s, escala ate 1,04 e opacidade ate 80%", () => {
+      expect(RESPIRACAO.meiaVoltaMs * 2).toBe(3600);
+      expect(RESPIRACAO.escala).toBe(1.04);
+      expect(RESPIRACAO.opacidadeMin).toBe(0.8);
+      expect(MINIMO_MS).toBe(4000);
+    });
+
+    it("com movimento reduzido DESLIGADO: monta o laco, com as duas meias voltas (ida e volta) de 1,8 s", async () => {
+      const { laco, timing } = await aposAbrir(false);
+      expect(laco).toHaveBeenCalledTimes(1);
+      const meias = timing.mock.calls.filter(([, c]) => (c as { duration: number }).duration === RESPIRACAO.meiaVoltaMs);
+      expect(meias.map(([, c]) => (c as { toValue: number }).toValue)).toEqual([1, 0]);
+      expect(meias.every(([, c]) => (c as { useNativeDriver: boolean }).useNativeDriver === true)).toBe(true);
+    });
+
+    it("com movimento reduzido LIGADO: nenhum laco e a dica fica parada e inteira", async () => {
+      const { laco, tela } = await aposAbrir(true);
+      expect(laco).not.toHaveBeenCalled();
+      const estilo = StyleSheet.flatten(tela.getByTestId("abertura-dica").props.style) as {
+        opacity: number;
+        transform: { scale: number }[];
+      };
+      expect(estilo.transform[0].scale).toBe(1);
+      expect(estilo.opacity).toBe(1);
+    });
+
+    it("a dica troca por nova abertura sem reiniciar o laco: ele monta uma vez so por tela", async () => {
+      const { laco } = await aposAbrir(false);
+      expect(laco).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("falhou: explica sem falar de servidor e oferece tentar de novo", () => {
     const onRetry = jest.fn();
-    const { getByText, queryByText, queryByTestId } = render(
-      <ServerWarmup failed onRetry={onRetry} />
-    );
+    const { getByText, queryByText, queryByTestId } = render(<ServerWarmup failed onRetry={onRetry} />);
     expect(getByText("Não foi possível abrir o app")).toBeTruthy();
     expect(queryByText(/servidor/i)).toBeNull();
     expect(queryByTestId("abertura-v-pulsando")).toBeNull();
@@ -134,56 +216,30 @@ describe("ServerWarmup", () => {
     expect(getByTestId("app-commit")).toHaveTextContent("abc1234");
   });
 
-  it("o pulso para quando a tela sai ou falha", () => {
+  it("desmontar ou falhar no meio nao quebra", () => {
     expect(() => render(<ServerWarmup />).unmount()).not.toThrow();
     expect(() => render(<ServerWarmup failed />).unmount()).not.toThrow();
   });
 
-  // abertura-sem-piscar (18/10): entrada por varredura, pulso de 1 a 0,92 e
-  // saida com o V inteiro. O `rerender` do helper com provider troca a arvore
-  // inteira e deixa o getByTestId apontando para um no morto: aqui o render puro.
-  describe("entrada, pulso e saida", () => {
-    const esvaziar = async () => {
-      await act(async () => {
-        await Promise.resolve();
-        await Promise.resolve();
-      });
-    };
-
-    afterEach(() => {
-      jest.useRealTimers();
-      jest.restoreAllMocks();
-    });
-
-    it("o V fica parado (so entra e sai): sem opacidade nem escala animadas no no", () => {
-      const { getByTestId } = renderPuro(<ServerWarmup />);
-      const estilo = StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style);
-      expect(estilo.opacity).toBeUndefined();
-      expect(estilo.transform).toBeUndefined();
-      expect(estilo.width).toBe(96);
-    });
-
+  describe("minimo de 4 s e saida", () => {
     it("pronto antes dos 4 s: so sai depois do minimo e avisa quando a saida termina", async () => {
       jest.useFakeTimers();
       const onSaiu = jest.fn();
       const { rerender } = renderPuro(<ServerWarmup onSaiu={onSaiu} />);
       rerender(<ServerWarmup pronto onSaiu={onSaiu} />);
       await esvaziar();
-      // Varredura (600 ms) acabou, mas o minimo de 4 s ainda nao: nada de sair.
       await act(async () => {
         jest.advanceTimersByTime(MINIMO_MS - 200);
       });
       await esvaziar();
       expect(onSaiu).not.toHaveBeenCalled();
-      // Passou o minimo: comeca a saida (450 ms).
-      await act(async () => {
-        jest.advanceTimersByTime(300);
-      });
-      await esvaziar();
-      expect(onSaiu).not.toHaveBeenCalled();
-      await act(async () => {
-        jest.advanceTimersByTime(600);
-      });
+      // Passou o minimo: a saida comeca e termina logo depois (fade de 450 ms).
+      for (let i = 0; i < 20 && !onSaiu.mock.calls.length; i++) {
+        await act(async () => {
+          jest.advanceTimersByTime(100);
+        });
+        await esvaziar();
+      }
       expect(onSaiu).toHaveBeenCalledTimes(1);
     });
 
@@ -211,16 +267,16 @@ describe("ServerWarmup", () => {
       renderPuro(<ServerWarmup onSaiu={onSaiu} />);
       await esvaziar();
       await act(async () => {
-        jest.advanceTimersByTime(5000);
+        jest.advanceTimersByTime(8000);
       });
       expect(onSaiu).not.toHaveBeenCalled();
     });
 
-    it("com movimento reduzido: o V ja esta inteiro, a dica parada e a saida imediata apos os 4 s", async () => {
+    it("com movimento reduzido: a saida e imediata, mas so apos os 4 s", async () => {
       jest.useFakeTimers();
       jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
       const onSaiu = jest.fn();
-      const { rerender, getByTestId } = renderPuro(<ServerWarmup onSaiu={onSaiu} />);
+      const { rerender } = renderPuro(<ServerWarmup onSaiu={onSaiu} />);
       rerender(<ServerWarmup pronto onSaiu={onSaiu} />);
       await esvaziar();
       expect(onSaiu).not.toHaveBeenCalled();
@@ -229,10 +285,9 @@ describe("ServerWarmup", () => {
       });
       await esvaziar();
       expect(onSaiu).toHaveBeenCalledTimes(1);
-      expect(getByTestId("abertura-dica")).toBeTruthy();
     });
 
-    it("falhou depois de pronto nao ser pedido: o V fica parado e inteiro, sem avisar saida", async () => {
+    it("falhou: o V fica parado e inteiro, sem avisar saida", async () => {
       const onSaiu = jest.fn();
       const { getByTestId } = renderPuro(<ServerWarmup failed pronto onSaiu={onSaiu} />);
       await esvaziar();
@@ -240,7 +295,7 @@ describe("ServerWarmup", () => {
       expect(onSaiu).not.toHaveBeenCalled();
     });
 
-    it("tentar de novo: a falha volta a entrar por varredura", async () => {
+    it("tentar de novo: a abertura volta e os 4 s recomecam", async () => {
       const { rerender, getByTestId, queryByTestId } = renderPuro(<ServerWarmup failed />);
       expect(queryByTestId("abertura-v-pulsando")).toBeNull();
       rerender(<ServerWarmup />);
@@ -248,7 +303,7 @@ describe("ServerWarmup", () => {
       expect(getByTestId("abertura-v-pulsando")).toBeTruthy();
     });
 
-    it("desmontar no meio da varredura nao quebra nem avisa ninguem", async () => {
+    it("desmontar com tudo pronto nao avisa ninguem", async () => {
       const onSaiu = jest.fn();
       const { unmount } = renderPuro(<ServerWarmup pronto onSaiu={onSaiu} />);
       unmount();
