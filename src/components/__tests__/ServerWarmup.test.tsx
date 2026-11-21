@@ -44,8 +44,8 @@ describe("ServerWarmup", () => {
     expect(MINIMO_MS).toBe(4000);
   });
 
-  // abertura-verde (DEC-233): fundo forest, V e texto claros, marca-texto com contraste 4,5.
-  describe("abertura verde (DEC-233)", () => {
+  // abertura-cores-do-icone (DEC-236): fundo branco, V do icone, marca-texto green + onGreen.
+  describe("abertura nas cores do icone (DEC-236)", () => {
     const luz = (hex: string) => {
       const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
       return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -54,56 +54,44 @@ describe("ServerWarmup", () => {
       const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m);
       return (x + 0.05) / (y + 0.05);
     };
-    const cores = coresDoTema("escuro");
+    const cores = coresDoTema("claro");
 
-    it("o fundo e o forest (surface do escuro) e o V e o titulo claros, mesmo com o app no claro", () => {
-      expect(cores.surface).toBe("#163300");
+    it("o fundo e o background (#FFFFFF, igual ao splash nativo) e o V fica sem tinta no claro", () => {
+      expect(cores.background).toBe("#FFFFFF");
       const { getByTestId, toJSON } = renderPuro(<ServerWarmup />);
-      expect(JSON.stringify(toJSON())).toContain("bg-vupth-surface");
+      expect(JSON.stringify(toJSON())).toContain("bg-vupth-background");
       expect(getByTestId("abertura-v-pulsando")).toBeTruthy();
     });
 
-    it("os pares tem contraste minimo de 4,5: titulo, detalhe e marca-texto", () => {
-      expect(razao(coresDoTema("claro").background, cores.surface)).toBeGreaterThanOrEqual(4.5);
-      expect(razao(coresDoTema("claro").greenTint, cores.surface)).toBeGreaterThanOrEqual(4.5);
+    it("titulo, corpo e marca-texto usam tokens e passam em 4,5:1", () => {
+      expect(razao(cores.textPrimary, cores.background)).toBeGreaterThanOrEqual(4.5);
+      expect(razao(cores.textSecondary, cores.background)).toBeGreaterThanOrEqual(4.5);
       expect(razao(cores.onGreen, cores.green)).toBeGreaterThanOrEqual(4.5);
-      expect(razao(cores.green, cores.surface)).toBeGreaterThanOrEqual(4.5);
     });
 
-    it("V e titulo sao brancos puros (token background do claro)", async () => {
-      expect(coresDoTema("claro").background).toBe("#FFFFFF");
-      const { findByTestId } = renderPuro(<ServerWarmup />);
-      const titulo = await findByTestId("abertura-dica-titulo");
-      const primeira = titulo.props.children[0][0];
-      expect(StyleSheet.flatten(primeira.props.style).color).toBe("#FFFFFF");
-    });
-
-    it("o corpo da dica usa o greenTint do claro, nunca o textSecondary do escuro (#B5C2AB)", async () => {
-      const { findByTestId } = renderPuro(<ServerWarmup />);
-      const cor = StyleSheet.flatten((await findByTestId("abertura-dica-detalhe")).props.style).color;
-      expect(cor).toBe(coresDoTema("claro").greenTint);
-      expect(cor).not.toBe(cores.textSecondary);
-    });
-
-    it("o marca-texto e BRANCO com a palavra em forest (contraste 4,5), na ultima palavra", async () => {
+    it("o marca-texto usa o par green + onGreen na ultima palavra", async () => {
       const { findByTestId } = renderPuro(<ServerWarmup />);
       const marca = await findByTestId("abertura-dica-marca");
-      expect(StyleSheet.flatten(marca.props.style).backgroundColor).toBe("#FFFFFF");
-      expect(StyleSheet.flatten(marca.props.children.props.style).color).toBe(cores.forest);
-      expect(razao(cores.forest, "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+      expect(StyleSheet.flatten(marca.props.style).backgroundColor).toBe(cores.green);
+      expect(StyleSheet.flatten(marca.props.children.props.style).color).toBe(cores.onGreen);
       expect(marca.props.children.props.children).toBe("teste");
     });
 
-    it("sem palavra cortada: o marca-texto tem folga vertical, sem overflow, e a linha e maior que a letra", async () => {
+    it("titulo e corpo pelas classes do tema (textPrimary e textSecondary)", async () => {
+      const { findByTestId } = renderPuro(<ServerWarmup />);
+      const titulo = await findByTestId("abertura-dica-titulo");
+      expect(titulo.props.children[0][0].props.className).toContain("text-vupth-textPrimary");
+      expect((await findByTestId("abertura-dica-detalhe")).props.className).toContain("text-vupth-textSecondary");
+    });
+
+    it("sem palavra cortada: o marca-texto tem folga vertical e nenhum overflow", async () => {
       const { findByTestId } = renderPuro(<ServerWarmup />);
       const marca = StyleSheet.flatten((await findByTestId("abertura-dica-marca")).props.style);
       expect(marca.overflow).toBeUndefined();
-      expect(marca.paddingVertical).toBeGreaterThan(0);
-      const letra = marca.paddingVertical; // folga em cima e embaixo
-      expect(letra).toBeGreaterThanOrEqual(2);
+      expect(marca.paddingVertical).toBeGreaterThanOrEqual(2);
     });
 
-    it("palavra sozinha e com acento: o titulo nao se perde (mesma estrutura, texto inteiro)", async () => {
+    it("palavra sozinha e com acento: o titulo nao se perde", async () => {
       (dicaDestaAbertura as jest.Mock).mockResolvedValueOnce({ titulo: "Veja o relatório", detalhe: "x." });
       const { findByTestId } = renderPuro(<ServerWarmup />);
       expect(await findByTestId("abertura-dica-titulo")).toHaveTextContent("Veja o relatório");
@@ -114,11 +102,11 @@ describe("ServerWarmup", () => {
       expect(so.getByTestId("abertura-dica-titulo")).toHaveTextContent("Avise");
     });
 
-    it("a barra de carregamento e branca (sem green)", () => {
-      const { getByTestId, queryByTestId } = renderPuro(<ServerWarmup />);
-      expect(StyleSheet.flatten(getByTestId("abertura-barra-cheia").props.style).backgroundColor).toBe("#FFFFFF");
+    it("sem barra de carregamento (DEC-237): nem abrindo nem falhou", () => {
+      const { queryByTestId } = renderPuro(<ServerWarmup />);
+      expect(queryByTestId("abertura-barra")).toBeNull();
+      expect(queryByTestId("abertura-barra-cheia")).toBeNull();
       expect(renderPuro(<ServerWarmup failed />).queryByTestId("abertura-barra")).toBeNull();
-      expect(queryByTestId("abertura-barra")).toBeTruthy();
     });
   });
 

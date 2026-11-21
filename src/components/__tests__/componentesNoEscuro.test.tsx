@@ -200,29 +200,31 @@ describe.each(TEMAS)("componentes no tema %s", (tema) => {
     });
   });
 
-  // DEC-233: a abertura NAO segue o tema; e sempre forest (surface do escuro), qualquer que
-  // seja o tema do app. O V e branco puro (background do claro).
-  describe("ServerWarmup (abertura verde, igual nos dois temas)", () => {
+  // DEC-236: a abertura segue o icone (fundo branco, V do icone) e o tema, como o resto do app.
+  describe("ServerWarmup (abertura nas cores do icone, segue o tema)", () => {
     const tinta = (no: { props: { style?: unknown } }) => StyleSheet.flatten(no.props.style as ImageStyle)?.tintColor;
-    const forest = coresDoTema("escuro");
-    const branco = coresDoTema("claro").background;
 
-    it("o fundo e a surface do escuro (forest) e o V e branco puro, em qualquer tema do app", () => {
+    it("o fundo e o background do tema e o V so e repintado no escuro (green, 3:1 ou mais)", () => {
       const { UNSAFE_getAllByType, toJSON } = render(<ServerWarmup />);
       const raiz = toJSON() as { props: { className: string } };
-      expect(tokenDaClasse(raiz, "bg")).toBe("surface");
+      expect(tokenDaClasse(raiz, "bg")).toBe("background");
       const imagens = UNSAFE_getAllByType(Animated.Image);
       expect(imagens).toHaveLength(1);
-      expect(tinta(imagens[0])).toBe(branco);
-      expect(razao(branco, forest.surface)).toBeGreaterThanOrEqual(GRAFICO);
+      if (tema === "claro") {
+        // o claro e o PNG do icone, sem tinta
+        expect(tinta(imagens[0])).toBeUndefined();
+      } else {
+        expect(tinta(imagens[0])).toBe(cores.green);
+        expect(razao(cores.green, cores.background)).toBeGreaterThanOrEqual(GRAFICO);
+      }
     });
 
-    it("falhou: o V parado leva a mesma tinta e o aviso passa em 4,5:1 sobre o forest", () => {
+    it("falhou: o V parado leva a mesma tinta e o aviso passa em 4,5:1 sobre o fundo", () => {
       const { getByTestId, getByText, toJSON } = render(<ServerWarmup failed />);
       const raiz = toJSON() as { props: { className: string } };
-      expect(tinta(getByTestId("abertura-v"))).toBe(branco);
+      expect(tinta(getByTestId("abertura-v"))).toBe(tema === "escuro" ? cores.green : undefined);
       for (const texto of [getByText("Não foi possível abrir o app"), getByText("Confira a sua internet e tente de novo.")]) {
-        expect(contrasteDasClasses(texto, raiz, "escuro")).toBeGreaterThanOrEqual(TEXTO);
+        expect(contrasteDasClasses(texto, raiz, tema)).toBeGreaterThanOrEqual(TEXTO);
       }
     });
   });
@@ -249,10 +251,9 @@ describe("no claro as cores sao as de antes da conversao", () => {
     expect(screen.UNSAFE_getByType(X).props.color).toBe("#163300");
   });
 
-  it("a abertura e forest (surface do escuro) e o V e branco puro, mesmo no claro (DEC-233)", () => {
+  it("a abertura e branca (background #FFFFFF, igual ao splash nativo) e o V nao tem tinta (DEC-236)", () => {
     const { toJSON } = render(<ServerWarmup />);
-    expect(tokenDaClasse(toJSON() as never, "bg")).toBe("surface");
-    expect(coresDoTema("escuro").surface).toBe("#163300");
+    expect(tokenDaClasse(toJSON() as never, "bg")).toBe("background");
     expect(coresDoTema("claro").background).toBe("#FFFFFF");
   });
 });

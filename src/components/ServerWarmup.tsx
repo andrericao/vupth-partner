@@ -3,8 +3,7 @@ import { Animated, Easing, View, Text, useWindowDimensions } from "react-native"
 import { NwButton } from "@components/nw/Button";
 import { CommitDoCodigo } from "@components/CommitDoCodigo";
 import { EASE, MS, movimentoReduzido } from "@lib/motion";
-import { vars } from "nativewind";
-import { coresDoTema, varsDoTema } from "@theme/tema";
+import { useTema } from "@hooks/useTema";
 import { dicaDestaAbertura, type DicaDaAbertura } from "@lib/dicasDaAbertura";
 
 // Tela do portao de readiness (ver src/lib/readiness.ts): o app espera a API
@@ -32,11 +31,10 @@ import { dicaDestaAbertura, type DicaDaAbertura } from "@lib/dicasDaAbertura";
 // de ler o tema do aparelho, entao quem escolheu o escuro nao ve um clarao
 // branco. No claro nada muda: o V segue o PNG como esta.
 //
-// abertura-verde (DEC-233, Andre 21/11): o splash nativo do Partner e forest
-// (#163300), entao a abertura e SEMPRE a do tema escuro dos tokens, qualquer que
-// seja o tema do app: fundo `surface` (= forest no escuro), V e texto claros
-// (`background` do claro = branco puro no V e no titulo, `greenTint` do claro no corpo) e o marca-texto BRANCO (`background` do claro) com a palavra em `forest`;
-// a barra de 4 s tambem e branca. As classes `vupth-*` leem as variaveis do escuro por `vars()`.
+// abertura-cores-do-icone (DEC-236, Andre 21/11; substitui a DEC-233): a abertura
+// segue o ICONE do Partner (e o splash nativo, #FFFFFF): fundo `background`, V no
+// verde do proprio icone (o PNG, sem tinta no claro), titulo `textPrimary`, corpo
+// `textSecondary`, marca-texto `green` + `onGreen`. So tokens, pelo tema como o resto do app.
 //
 // abertura-dicas (DEC-230/231/232, Andre 21/11): a opcao 3 do mockup (marca-texto),
 // respiracao B. Minimo de 4 s MESMO com tudo carregado (substitui o "sem minimo" de
@@ -62,21 +60,14 @@ type Props = {
 
 export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props) {
   const { width } = useWindowDimensions();
-  const [cores] = useState(() => coresDoTema("escuro"));
-  // Branco puro: o token `background` do CLARO (#FFFFFF), que o escuro nao tem.
-  const [branco] = useState(() => coresDoTema("claro").background);
-  // Corpo da dica: so cor de identidade do tema CLARO (o escuro esta oculto); o
-  // `greenTint` tem ~12:1 sobre o forest. O textSecondary do escuro (#B5C2AB) nao entra.
-  const [corpo] = useState(() => coresDoTema("claro").greenTint);
-  const [variaveis] = useState(() => vars(varsDoTema("escuro")));
-  // O PNG do V e uma forma so, com transparencia: `tintColor` o repinta inteiro.
-  // Forest sobre forest seria 1:1, entao o V e branco (André, 21/11).
-  const tinta = { tintColor: branco };
+  const { escuro, cores } = useTema();
+  // O PNG do V e uma forma so, com transparencia: no claro fica como o icone; no
+  // escuro (oculto por ora) o V vira green, senao seria forest sobre forest.
+  const tinta = escuro ? { tintColor: cores.green } : null;
   const [varredura] = useState(() => new Animated.Value(0));
   const [deslize] = useState(() => new Animated.Value(0));
   const [respiro] = useState(() => new Animated.Value(0));
   const [entradaDica] = useState(() => new Animated.Value(0));
-  const [barra] = useState(() => new Animated.Value(0));
   const [saida] = useState(() => new Animated.Value(0));
   const [entrou, setEntrou] = useState(false);
   const vivo = useRef(true);
@@ -98,26 +89,11 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   useEffect(() => {
     if (failed) return;
     const t = setTimeout(() => setMinimo(true), MINIMO_MS);
-    // A barra branca enche em 4 s (o minimo); movimento reduzido a mostra cheia.
-    barra.setValue(0);
-    let enchendo: Animated.CompositeAnimation | null = null;
-    let vivoBarra = true;
-    movimentoReduzido().then((reduzido) => {
-      if (!vivoBarra) return;
-      if (reduzido) {
-        barra.setValue(1);
-        return;
-      }
-      enchendo = Animated.timing(barra, { toValue: 1, duration: MINIMO_MS, easing: Easing.linear, useNativeDriver: false });
-      enchendo.start();
-    });
     return () => {
-      vivoBarra = false;
-      enchendo?.stop();
       clearTimeout(t);
       setMinimo(false);
     };
-  }, [failed, barra]);
+  }, [failed]);
 
   // A dica entra (fade) e respira em laco; movimento reduzido a deixa parada.
   useEffect(() => {
@@ -205,7 +181,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   const titulo = { resto: palavras.slice(0, -1), marcada: palavras.slice(-1)[0] ?? "" };
 
   return (
-    <View className="flex-1 items-center justify-center bg-vupth-surface px-6" style={variaveis}>
+    <View className="flex-1 items-center justify-center bg-vupth-background px-6">
       <View className="items-center gap-6 w-full" style={failed ? undefined : { flex: 1, justifyContent: "flex-start", paddingTop: "20%" }}>
         {failed ? (
           <Animated.Image
@@ -260,7 +236,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
               }}
             >
               {/* Palavra a palavra, em linha que quebra: o marca-texto e um View (fundo
-                  branco, padding vertical, sem overflow), nao um Text aninhado — assim a
+                  green, padding vertical, sem overflow), nao um Text aninhado — assim a
                   palavra sozinha na 2a linha, com acento, nao e cortada em cima. */}
               <View
                 testID="abertura-dica-titulo"
@@ -269,29 +245,21 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
                 style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}
               >
                 {titulo.resto.map((palavra, i) => (
-                  <Text key={`${palavra}-${i}`} className="font-heading text-[25px] leading-[31px]" style={{ color: branco }}>
+                  <Text key={`${palavra}-${i}`} className="font-heading text-[25px] leading-[31px] text-vupth-textPrimary">
                     {palavra}
                     {" "}
                   </Text>
                 ))}
-                <View testID="abertura-dica-marca" style={{ backgroundColor: branco, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}>
-                  <Text className="font-heading text-[25px] leading-[31px]" style={{ color: cores.forest }}>
+                <View testID="abertura-dica-marca" style={{ backgroundColor: cores.green, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}>
+                  <Text className="font-heading text-[25px] leading-[31px]" style={{ color: cores.onGreen }}>
                     {titulo.marcada}
                   </Text>
                 </View>
               </View>
-              <Text testID="abertura-dica-detalhe" className="font-body text-sm mt-2.5" style={{ color: corpo }}>
+              <Text testID="abertura-dica-detalhe" className="font-body text-sm mt-2.5 text-vupth-textSecondary">
                 {dica.detalhe}
               </Text>
             </Animated.View>
-          </View>
-        )}
-        {!failed && (
-          <View testID="abertura-barra" style={{ alignSelf: "stretch", height: 2, backgroundColor: cores.forestSoft, overflow: "hidden" }}>
-            <Animated.View
-              testID="abertura-barra-cheia"
-              style={{ height: 2, backgroundColor: branco, width: barra.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }}
-            />
           </View>
         )}
         {failed && (
