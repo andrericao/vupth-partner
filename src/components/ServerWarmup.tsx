@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View, Text, useWindowDimensions } from "react-native";
 import { NwButton } from "@components/nw/Button";
 import { CommitDoCodigo } from "@components/CommitDoCodigo";
@@ -164,9 +164,10 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
     });
   }, [podeSair, saida]);
 
-  // O marca-texto cai na ultima palavra do titulo.
+  // O marca-texto cai na palavra escolhida da frase (`marcada`); sem ela, na ultima.
   const palavras = dica?.titulo.split(" ") ?? [];
-  const titulo = { resto: palavras.slice(0, -1), marcada: palavras.slice(-1)[0] ?? "" };
+  const achada = dica?.marcada ? palavras.indexOf(dica.marcada) : -1;
+  const indiceMarcada = achada >= 0 ? achada : palavras.length - 1;
 
   if (failed) {
     return (
@@ -238,42 +239,58 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
             accessibilityLabel={dica.titulo}
             style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}
           >
-            {titulo.resto.map((palavra, i) => (
-              <Text
-                key={`${palavra}-${i}`}
-                className="text-vupth-textPrimary"
-                style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo }}
-              >
-                {palavra}
-                {" "}
-              </Text>
-            ))}
-            <View
-              testID="abertura-dica-marca"
-              style={{ borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}
-            >
-              {/* A "caneta": o fundo green cresce de 0 a 100% da largura atras da palavra, que fica
-                  legivel o tempo todo (onGreen sobre o fundo branco da abertura e sobre o green). */}
-              <Animated.View
-                testID="abertura-dica-marca-fundo"
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  backgroundColor: cores.green,
-                  borderRadius: 4,
-                  width: marca.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
-                }}
-              />
-              <Text style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo, color: cores.onGreen }}>
-                {titulo.marcada}
-              </Text>
-            </View>
+            {palavras.map((palavra, i) =>
+              i === indiceMarcada ? (
+                <Fragment key={`${palavra}-${i}`}>
+                <View
+                  testID="abertura-dica-marca"
+                  style={{ borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}
+                >
+                  {/* A "caneta": o fundo green cresce de 0 a 100% da largura atras da palavra, que fica
+                      legivel o tempo todo (onGreen sobre o fundo branco da abertura e sobre o green). */}
+                  <Animated.View
+                    testID="abertura-dica-marca-fundo"
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      backgroundColor: cores.green,
+                      borderRadius: 4,
+                      width: marca.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
+                    }}
+                  />
+                  <Text style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo, color: cores.onGreen }}>
+                    {palavra}
+                  </Text>
+                </View>
+                {/* O espaco depois da palavra marcada, fora do marca-texto (a frase segue). */}
+                {i < palavras.length - 1 ? (
+                  <Text
+                    className="text-vupth-textPrimary"
+                    style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo }}
+                  >
+                    {" "}
+                  </Text>
+                ) : null}
+                </Fragment>
+              ) : (
+                <Text
+                  key={`${palavra}-${i}`}
+                  className="text-vupth-textPrimary"
+                  style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo }}
+                >
+                  {palavra}
+                  {" "}
+                </Text>
+              ),
+            )}
           </View>
-          <Text testID="abertura-dica-detalhe" className="text-vupth-textSecondary" style={{ fontSize: LAYOUT_DA_ABERTURA.tamanhoDoCorpo, marginTop: LAYOUT_DA_ABERTURA.espacoTituloCorpo }}>
-            {dica.detalhe}
-          </Text>
+          {dica.detalhe ? (
+            <Text testID="abertura-dica-detalhe" className="text-vupth-textSecondary" style={{ fontSize: LAYOUT_DA_ABERTURA.tamanhoDoCorpo, marginTop: LAYOUT_DA_ABERTURA.espacoTituloCorpo }}>
+              {dica.detalhe}
+            </Text>
+          ) : null}
         </Animated.View>
       ) : null}
       <View style={{ position: "absolute", bottom: 24, left: 24, right: 24 }}>

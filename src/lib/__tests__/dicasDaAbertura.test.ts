@@ -10,18 +10,27 @@ jest.mock("@lib/armazenamentoOpcional", () => ({
 }));
 
 describe("dicasDaAbertura", () => {
-  it("sao as 4 dicas do mockup aprovado, curtas e com titulo de mais de uma palavra", () => {
-    expect(DICAS_DA_ABERTURA).toHaveLength(4);
+  // DEC-240: as frases do Andre, nesta ordem, so o texto.
+  it("sao as 4 frases do Andre, na ordem dele", () => {
+    expect(DICAS_DA_ABERTURA.map((d) => d.titulo)).toEqual([
+      "Escolha entre trabalhar com fila e agenda ou apenas agenda",
+      "Seu feedback é importante, nos ajude a melhorar",
+      "Consulte promoções em configurações",
+      "Vupth, tempo de qualidade para aproveitar a vida, não para desperdiçar em filas",
+    ]);
+  });
+
+  it("cada frase tem a palavra do marca-texto, que e uma palavra da propria frase", () => {
     DICAS_DA_ABERTURA.forEach((d) => {
-      expect(d.titulo.length + d.detalhe.length).toBeLessThanOrEqual(80);
-      expect(d.titulo.split(" ").length).toBeGreaterThan(1);
+      expect(d.marcada).toBeTruthy();
+      expect(d.titulo.split(" ")).toContain(d.marcada);
     });
   });
 
   // abertura-sem-punicao (DEC-235): durante o teste, nenhuma dica de multa, bloqueio, cobranca ou punicao.
   it("nenhuma dica fala de multa, bloqueio, cobranca ou punicao", () => {
     DICAS_DA_ABERTURA.forEach((d) => {
-      expect(`${d.titulo} ${d.detalhe}`).not.toMatch(/multa|bloque|cobran|cobrar|puni|penal|suspens/i);
+      expect(`${d.titulo} ${d.detalhe ?? ""}`).not.toMatch(/multa|bloque|cobran|cobrar|puni|penal|suspens/i);
     });
   });
 

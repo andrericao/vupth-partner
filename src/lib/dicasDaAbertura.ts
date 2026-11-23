@@ -1,19 +1,17 @@
 import { gravarItem, lerItem } from "@lib/armazenamentoOpcional";
 
-// Dicas da abertura (DEC-230/231/232): lista em arquivo unico, so as do mockup
-// aprovado pelo Andre (fontes/partner/mockups-abertura-3). So funcionalidades que
-// EXISTEM no Partner; dica nova so com o OK dele. O titulo termina na palavra que
-// recebe o marca-texto.
-// DEC-235 (abertura-sem-punicao): durante o teste, nada de dica sobre multa, bloqueio,
-// cobranca ou punicao. O Partner nao tinha nenhuma; para religar depois, uma dica
-// dessas entra aqui (com o texto aprovado pelo Andre) e sai o filtro do teste.
-export type DicaDaAbertura = { titulo: string; detalhe: string };
+// Frases da abertura (DEC-240, Andre 21/11): as frases dele, nesta ordem; so funcionalidades
+// que EXISTEM no Partner. Frase nova so com o OK dele. `marcada` e a palavra que leva o
+// marca-texto (sem `marcada`, a ultima). `detalhe` e opcional (a linha menor abaixo).
+// DEC-235 (abertura-sem-punicao): durante o teste, nada sobre multa, bloqueio, cobranca ou
+// punicao; para religar depois, uma frase dessas entra aqui (texto aprovado pelo Andre).
+export type DicaDaAbertura = { titulo: string; marcada?: string; detalhe?: string };
 
 export const DICAS_DA_ABERTURA: readonly DicaDaAbertura[] = [
-  { titulo: "Responda ao pedido rápido", detalhe: "o cliente nem sai da fila." },
-  { titulo: "Avise o atraso", detalhe: "quem espera agradece e volta." },
-  { titulo: "Veja o relatório da semana", detalhe: "antes de abrir, para prever o pico." },
-  { titulo: "Mantenha seus horários certos", detalhe: "a fila só funciona com a agenda em dia." },
+  { titulo: "Escolha entre trabalhar com fila e agenda ou apenas agenda", marcada: "fila" },
+  { titulo: "Seu feedback é importante, nos ajude a melhorar", marcada: "feedback" },
+  { titulo: "Consulte promoções em configurações", marcada: "promoções" },
+  { titulo: "Vupth, tempo de qualidade para aproveitar a vida, não para desperdiçar em filas", marcada: "qualidade" },
 ];
 
 const CHAVE = "abertura.frase.indice";
