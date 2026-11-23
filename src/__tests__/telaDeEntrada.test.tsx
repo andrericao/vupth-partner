@@ -134,7 +134,7 @@ describe.each(TEMAS)("tela de entrada no tema %s", (tema) => {
     const cartao = screen.getByTestId("role-owner");
     expect(tokenDaClasse(cartao, "bg")).toBe("green");
     const titulo = within(cartao).getByText("Sou dono de loja");
-    const descricao = within(cartao).getByText("Gerencie sua loja, profissionais e filas");
+    const descricao = within(cartao).getByText("Gerencie sua loja, profissionais e agenda");
     expect(tokenDaClasse(titulo, "text")).toBe("onGreen");
     expect(tokenDaClasse(descricao, "text")).toBe("onGreen");
     expect(contrasteDasClasses(titulo, cartao, tema)).toBeGreaterThanOrEqual(4.5);

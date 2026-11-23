@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { LinksLegais } from "@components/LinksLegais";
 import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
+import { DicasDoVupth } from "@components/DicasDoVupth";
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
@@ -17,7 +18,7 @@ import { useSolicitacoesDeVinculo } from "@hooks/useSolicitacoesDeVinculo";
 import { hasAnyPending } from "@lib/completion";
 import { serviceTypeLabel } from "@lib/serviceTypes";
 import { Users, ClipboardList, ChartColumn, Store, User, LogOut, ChevronRight, ArrowLeftRight, Palette,
-  Info, LifeBuoy, QrCode, Ticket, Check, Plus,
+  Info, Lightbulb, LifeBuoy, QrCode, Ticket, Check, Plus,
   Bug, FileText } from "lucide-react-native";
 import type { ComponentType } from "react";
 import { confirmar } from "@lib/confirmar";
@@ -108,6 +109,7 @@ export default function OwnerMenuScreen() {
   const rolagemRef = useVoltarAoTopo();
   const [reportando, setReportando] = useState(false);
   const [termos, setTermos] = useState<Aba | null>(null);
+  const [dicas, setDicas] = useState(false);
   const pilula = usePilulaTopo(rolagemRef);
 
   const establishment = useEstablishmentStore((s) => s.establishment);
@@ -332,6 +334,14 @@ export default function OwnerMenuScreen() {
                 hint="dúvidas e passo a passo do app"
                 onPress={() => abrirSuporte("dono")}
               />
+              {/* As promessas do parceiro: sairam da abertura (que agora e generica) e
+                  viraram destino, para consultar quando quiser. */}
+              <MenuItem
+                icon={Lightbulb}
+                label="Dicas do Vupth"
+                hint="o que o app faz por você"
+                onPress={() => setDicas(true)}
+              />
               {/* termos-telas-no-app (PAR-2, DEC-207): a tela com as abas, sem sair do app. */}
               <MenuItem
                 icon={FileText}
@@ -367,6 +377,7 @@ export default function OwnerMenuScreen() {
       </ScrollView>
       <PilulaVoltarAoTopo visivel={pilula.visivel} onPress={pilula.subir} />
       <ModalDosTermos aba={termos} onFechar={() => setTermos(null)} />
+      <DicasDoVupth visivel={dicas} onFechar={() => setDicas(false)} />
       <ReportarProblema visivel={reportando} onFechar={() => setReportando(false)} />
     </View>
   );

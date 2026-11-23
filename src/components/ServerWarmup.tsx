@@ -248,8 +248,11 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   }, [podeSair, width, height]);
 
   // O marca-texto cai na palavra escolhida da frase (`marcada`); sem ela, na ultima.
+  // A pontuacao fica FORA da marca: em "Chegue na hora." o ponto nao entra na caixa.
+  const semCauda = (p: string) => p.replace(/[.,!?;:…]+$/u, "");
+  const cauda = (p: string) => p.slice(semCauda(p).length);
   const palavras = dica?.titulo.split(" ") ?? [];
-  const achada = dica?.marcada ? palavras.indexOf(dica.marcada) : -1;
+  const achada = dica?.marcada ? palavras.findIndex((p) => semCauda(p) === dica.marcada) : -1;
   const indiceMarcada = achada >= 0 ? achada : palavras.length - 1;
 
   const tamanhoDoNome = larga ? LAYOUT_DA_ABERTURA.tamanhoDoNomeLargo : LAYOUT_DA_ABERTURA.tamanhoDoNome;
@@ -484,8 +487,9 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
                           width: marca.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
                         }}
                       />
-                      <Text style={[textoDaDica, { color: cores.onGreen }]}>{palavra}</Text>
+                      <Text style={[textoDaDica, { color: cores.onGreen }]}>{semCauda(palavra)}</Text>
                     </View>
+                    {cauda(palavra) ? <Text style={[textoDaDica, { color: cores.textPrimary }]}>{cauda(palavra)}</Text> : null}
                     {/* O espaco depois da palavra marcada, fora do marca-texto (a frase segue). */}
                     {i < palavras.length - 1 ? <Text style={[textoDaDica, { color: cores.textPrimary }]}> </Text> : null}
                   </Fragment>

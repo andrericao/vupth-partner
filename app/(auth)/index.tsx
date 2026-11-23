@@ -25,7 +25,7 @@ const PAPEIS: Papel[] = [
     role: "owner",
     icone: Store,
     titulo: "Sou dono de loja",
-    descricao: "Gerencie sua loja, profissionais e filas",
+    descricao: "Gerencie sua loja, profissionais e agenda",
     destaque: true,
   },
   {
