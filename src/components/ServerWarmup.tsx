@@ -54,6 +54,12 @@ export const FADE_IN_MS = 450;
  * aparecer e dura `duracaoMs` (ease-out), uma vez por dica. Reduced-motion: ja inteiro.
  */
 export const MARCA_TEXTO = { duracaoMs: 600, atrasoMs: 300 };
+/**
+ * A CHEGADA do V (motion da abertura): ele entra da esquerda deixando um rastro de
+ * 2 fantasmas, assenta e o rastro dissolve. O nome entra logo depois. E a propria
+ * rapidez do nome virando movimento — o V nao "aparece", ele chega.
+ */
+export const CHEGADA = { distancia: 170, duracaoMs: 560, rastro: 3, espacoDoRastro: 26, nomeAtrasoMs: 340, nomeDuracaoMs: 380 };
 
 /**
  * O LAYOUT da abertura, em um lugar so. O desenho e o mesmo nos dois apps (DEC-68,
@@ -111,7 +117,8 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   // (forest no claro), porque o V do arquivo do icone e um verde apagado que nao e
   // token da marca. Sem tint, o V saia #2E4C2F.
   const [respiro] = useState(() => new Animated.Value(0));
-  const [entradaMarca] = useState(() => new Animated.Value(0));
+  const [chegada] = useState(() => new Animated.Value(0));
+  const [entradaNome] = useState(() => new Animated.Value(0));
   const [entradaDica] = useState(() => new Animated.Value(0));
   const [marca] = useState(() => new Animated.Value(0));
   const [saida] = useState(() => new Animated.Value(0));
@@ -126,22 +133,31 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
     aoSair.current = onSaiu;
   }, [onSaiu]);
 
-  // O bloco da marca entra junto (V e nome sobem e aparecem), uma vez por abertura.
+  // O V CHEGA da esquerda com rastro e assenta; o nome entra logo depois. Uma vez por
+  // abertura. Com movimento reduzido, tudo parado no lugar final.
   useEffect(() => {
     if (failed) return;
     movimentoReduzido().then((reduzido) => {
       if (reduzido) {
-        entradaMarca.setValue(1);
+        chegada.setValue(1);
+        entradaNome.setValue(1);
         return;
       }
-      Animated.timing(entradaMarca, {
+      Animated.timing(chegada, {
         toValue: 1,
-        duration: 520,
+        duration: CHEGADA.duracaoMs,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+      Animated.timing(entradaNome, {
+        toValue: 1,
+        duration: CHEGADA.nomeDuracaoMs,
+        delay: CHEGADA.nomeAtrasoMs,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     });
-  }, [failed, entradaMarca]);
+  }, [failed, chegada, entradaNome]);
 
   // Uma dica por abertura: chega quando o armazenamento responder e nunca atrasa a saida.
   useEffect(() => {
@@ -178,10 +194,12 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
         marca.setValue(1);
         return;
       }
-      Animated.timing(entradaDica, { toValue: 1, duration: FADE_IN_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
+      // A frase so entra depois que o V assentou e o nome apareceu: a abertura conta uma
+      // historia (chegada -> marca -> frase), em vez de tudo aparecer junto.
+      Animated.timing(entradaDica, { toValue: 1, duration: FADE_IN_MS, delay: CHEGADA.nomeAtrasoMs + CHEGADA.nomeDuracaoMs, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
       // O marca-texto se desenha uma vez por dica, depois do atraso; a largura nao roda no driver nativo.
       marca.setValue(0);
-      Animated.timing(marca, { toValue: 1, duration: MARCA_TEXTO.duracaoMs, delay: MARCA_TEXTO.atrasoMs, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+      Animated.timing(marca, { toValue: 1, duration: MARCA_TEXTO.duracaoMs, delay: CHEGADA.nomeAtrasoMs + CHEGADA.nomeDuracaoMs + MARCA_TEXTO.atrasoMs, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
       const meia = { duration: RESPIRACAO.cicloMs / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
       laco = Animated.loop(
         Animated.sequence([Animated.timing(respiro, { ...meia, toValue: 1 }), Animated.timing(respiro, { ...meia, toValue: 0 })])
@@ -224,6 +242,41 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   };
   const tamanhoDaFonte = larga ? LAYOUT_DA_ABERTURA.tamanhoDoTituloLargo : LAYOUT_DA_ABERTURA.tamanhoDoTitulo;
   const alturaDaLinha = larga ? LAYOUT_DA_ABERTURA.alturaDaLinhaDoTituloLargo : LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo;
+  // O V em movimento: entra da esquerda e o rastro (fantasmas atras dele) dissolve.
+  const chegadaDoV = {
+    tintColor: cores.textPrimary,
+    opacity: chegada.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }),
+    transform: [{ translateX: chegada.interpolate({ inputRange: [0, 1], outputRange: [-CHEGADA.distancia, 0] }) }],
+  };
+  const rastroDoV = (tamanho: { width: number; height: number }) =>
+    Array.from({ length: CHEGADA.rastro }, (_, idx) => {
+      const i = idx + 1;
+      return (
+        <Animated.Image
+          key={`rastro-${i}`}
+          accessible={false}
+          source={LOGO_V}
+          resizeMode="contain"
+          style={[
+            tamanho,
+            {
+              position: "absolute",
+              tintColor: cores.textPrimary,
+              opacity: chegada.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 0.16 / i, 0] }),
+              transform: [
+                {
+                  translateX: chegada.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-(CHEGADA.distancia + CHEGADA.espacoDoRastro * i), -CHEGADA.espacoDoRastro * i],
+                  }),
+                },
+              ],
+            },
+          ]}
+        />
+      );
+    });
+
   const textoDaDica = {
     fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo,
     fontSize: tamanhoDaFonte,
@@ -277,27 +330,32 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
           paddingHorizontal: LAYOUT_DA_ABERTURA.margemLateral,
         }}
       >
-        {/* Bloco de marca: o V do icone e o nome, centrados. Ele entra inteiro. */}
-        <Animated.View
-          style={{
-            alignItems: "center",
-            opacity: entradaMarca,
-            transform: [{ translateY: entradaMarca.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
-          }}
-        >
+        {/* Bloco de marca: o V do icone e o nome, centrados. */}
+        <View style={{ alignItems: "center" }}>
           {larga ? (
             // LOCKUP HORIZONTAL: o V entra como a letra da palavra, na mesma linha do
             // "upth". Em tela larga o bloco deitado ocupa menos altura e le como marca.
             <View testID="abertura-lockup-horizontal" style={{ flexDirection: "row", alignItems: "flex-end" }}>
-              <Animated.Image
-                testID="abertura-v-pulsando"
-                accessible
-                accessibilityLabel="Vupth, abrindo"
-                source={LOGO_V}
-                resizeMode="contain"
-                style={[vNoLockup, { tintColor: cores.textPrimary, marginBottom: Math.round(tamanhoDoNome * LAYOUT_DA_ABERTURA.descidaDoNome) }]}
-              />
-              <View style={{ transform: [{ skewX: LAYOUT_DA_ABERTURA.inclinacaoDoNome }] }}>
+              <View
+                style={{
+                  position: "relative",
+                  width: vNoLockup.width,
+                  height: vNoLockup.height,
+                  marginBottom: Math.round(tamanhoDoNome * LAYOUT_DA_ABERTURA.descidaDoNome),
+                }}
+              >
+                {rastroDoV(vNoLockup)}
+                <Animated.Image
+                  testID="abertura-v-pulsando"
+                  accessible
+                  accessibilityLabel="Vupth, abrindo"
+                  source={LOGO_V}
+                  resizeMode="contain"
+                  style={[vNoLockup, chegadaDoV]}
+                />
+              </View>
+              <Animated.View style={{ opacity: entradaNome, transform: [{ translateY: entradaNome.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+                <View style={{ transform: [{ skewX: LAYOUT_DA_ABERTURA.inclinacaoDoNome }] }}>
                 <Text
                   testID="abertura-nome"
                   accessible={false}
@@ -311,22 +369,33 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
                 >
                   upth
                 </Text>
-              </View>
+                </View>
+              </Animated.View>
             </View>
           ) : (
             // LOCKUP VERTICAL: V em cima, "vupth" embaixo.
             <>
-              <Animated.Image
-                testID="abertura-v-pulsando"
-                accessible
-                accessibilityLabel="Vupth, abrindo"
-                source={LOGO_V}
-                resizeMode="contain"
-                style={[v, { tintColor: cores.textPrimary }]}
-              />
-              <View
+              <View style={{ position: "relative", width: v.width, height: v.height }}>
+                {rastroDoV(v)}
+                <Animated.Image
+                  testID="abertura-v-pulsando"
+                  accessible
+                  accessibilityLabel="Vupth, abrindo"
+                  source={LOGO_V}
+                  resizeMode="contain"
+                  style={[v, chegadaDoV]}
+                />
+              </View>
+              <Animated.View
                 testID="abertura-nome-inclinado"
-                style={{ marginTop: LAYOUT_DA_ABERTURA.espacoEntreVupth, transform: [{ skewX: LAYOUT_DA_ABERTURA.inclinacaoDoNome }] }}
+                style={{
+                  marginTop: LAYOUT_DA_ABERTURA.espacoEntreVupth,
+                  opacity: entradaNome,
+                  transform: [
+                    { translateY: entradaNome.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) },
+                    { skewX: LAYOUT_DA_ABERTURA.inclinacaoDoNome },
+                  ],
+                }}
               >
                 <Text
                   testID="abertura-nome"
@@ -343,10 +412,10 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
                 >
                   vupth
                 </Text>
-              </View>
+              </Animated.View>
             </>
           )}
-        </Animated.View>
+        </View>
 
         {dica ? (
           <Animated.View

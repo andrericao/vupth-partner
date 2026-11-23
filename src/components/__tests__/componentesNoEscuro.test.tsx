@@ -6,7 +6,7 @@ import { AvisoLojaSemPonto } from "../AvisoLojaSemPonto";
 import { ExpedienteCard } from "../ExpedienteCard";
 import { LinhaComInterruptor } from "../LinhaComInterruptor";
 import { ReadinessFaixa } from "../ReadinessFaixa";
-import { ServerWarmup } from "../ServerWarmup";
+import { CHEGADA, ServerWarmup } from "../ServerWarmup";
 import { StatCard } from "../brand/StatCard";
 import { TabBarIcon, divisorDaBarraDeAbas } from "../TabBarIcon";
 import { ownerCompletion } from "@lib/completion";
@@ -209,7 +209,8 @@ describe.each(TEMAS)("componentes no tema %s", (tema) => {
       const raiz = toJSON() as { props: { style: unknown } };
       expect(StyleSheet.flatten(raiz.props.style as object)).toMatchObject({ backgroundColor: cores.background });
       const imagens = UNSAFE_getAllByType(Animated.Image);
-      expect(imagens).toHaveLength(1);
+      // O V e mais o rastro da chegada (fantasmas atras dele).
+      expect(imagens).toHaveLength(1 + CHEGADA.rastro);
       // O PNG do V e #2E4C2F (verde apagado, nao e token): a tinta leva a marca
       // para o textPrimary, forest no claro e quase branco no escuro.
       expect(tinta(imagens[0])).toBe(cores.textPrimary);

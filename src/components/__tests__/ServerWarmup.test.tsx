@@ -3,7 +3,7 @@ import { act, fireEvent, render as renderPuro } from "@testing-library/react-nat
 import { renderWithProvider as render } from "../../test-utils/renderWithProvider";
 import { coresDoTema } from "@theme/tema";
 import { dicaDestaAbertura } from "@lib/dicasDaAbertura";
-import { FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
+import { CHEGADA, FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
 
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -79,13 +79,28 @@ describe("ServerWarmup", () => {
       const nome = StyleSheet.flatten(getByTestId("abertura-nome").props.style);
       expect(nome).toMatchObject({ fontFamily: LAYOUT_DA_ABERTURA.fonteDoNome, color: cores.textPrimary });
       // O italico e uma inclinacao de verdade (skewX), que funciona nos dois temas e no nativo.
-      const inclinado = StyleSheet.flatten(getByTestId("abertura-nome-inclinado").props.style) as { transform: { skewX: string }[] };
-      expect(inclinado.transform[0].skewX).toBe("-10deg");
+      const inclinado = StyleSheet.flatten(getByTestId("abertura-nome-inclinado").props.style) as { transform: { skewX?: string }[] };
+      expect(inclinado.transform.some((t) => t.skewX === "-10deg")).toBe(true);
       expect(getByTestId("abertura-nome")).toHaveTextContent("vupth");
       const dica = StyleSheet.flatten((await findByTestId("abertura-dica")).props.style);
       expect(dica).toMatchObject({ marginTop: LAYOUT_DA_ABERTURA.espacoAposOMarca });
       // A coluna da tela centra o conteudo (justifyContent center no eixo vertical).
       expect(StyleSheet.flatten(getByTestId("abertura").props.style).justifyContent).toBe("center");
+    });
+
+    it("a chegada: o V entra da esquerda deixando rastro, e o nome entra depois", () => {
+      expect(CHEGADA).toEqual({ distancia: 170, duracaoMs: 560, rastro: 3, espacoDoRastro: 26, nomeAtrasoMs: 340, nomeDuracaoMs: 380 });
+    });
+
+    it("com movimento reduzido o V nao desliza: ja esta no lugar final", async () => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+      const { getByTestId } = renderPuro(<ServerWarmup />);
+      await esvaziar();
+      await esvaziar();
+      const estilo = StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style) as { transform: { translateX: number }[] };
+      expect(estilo.transform[0].translateX).toBe(0);
+      expect(StyleSheet.flatten(getByTestId("abertura-nome-inclinado").props.style).opacity).toBe(1);
     });
 
     it("a frase quebra CENTRADA por linha (o defeito era o texto alinhado a esquerda)", async () => {
@@ -241,7 +256,11 @@ describe("ServerWarmup", () => {
       const { timing } = await aposAbrir(false);
       const desenho = timing.mock.calls.filter(([, c]) => (c as { duration: number }).duration === MARCA_TEXTO.duracaoMs);
       expect(desenho).toHaveLength(1);
-      expect(desenho[0][1]).toMatchObject({ toValue: 1, delay: MARCA_TEXTO.atrasoMs, useNativeDriver: false });
+      expect(desenho[0][1]).toMatchObject({
+        toValue: 1,
+        delay: CHEGADA.nomeAtrasoMs + CHEGADA.nomeDuracaoMs + MARCA_TEXTO.atrasoMs,
+        useNativeDriver: false,
+      });
     });
 
     it("marca-texto: o fundo cresce de 0 a 100% da largura (comeca vazio, a palavra fica legivel)", async () => {
