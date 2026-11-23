@@ -200,17 +200,18 @@ describe.each(TEMAS)("componentes no tema %s", (tema) => {
     });
   });
 
-  describe("ServerWarmup (a abertura segue o tema)", () => {
+  // DEC-236: a abertura segue o icone (fundo branco, V do icone) e o tema, como o resto do app.
+  describe("ServerWarmup (abertura nas cores do icone, segue o tema)", () => {
     const tinta = (no: { props: { style?: unknown } }) => StyleSheet.flatten(no.props.style as ImageStyle)?.tintColor;
 
     it("o fundo e o background do tema e o V so e repintado no escuro (green, 3:1 ou mais)", () => {
       const { UNSAFE_getAllByType, toJSON } = render(<ServerWarmup />);
-      const raiz = toJSON() as { props: { className: string } };
-      expect(tokenDaClasse(raiz, "bg")).toBe("background");
+      const raiz = toJSON() as { props: { style: unknown } };
+      expect(StyleSheet.flatten(raiz.props.style as object)).toMatchObject({ backgroundColor: cores.background });
       const imagens = UNSAFE_getAllByType(Animated.Image);
       expect(imagens).toHaveLength(1);
       if (tema === "claro") {
-        // o claro e o PNG como esta: sem tinta
+        // o claro e o PNG do icone, sem tinta
         expect(tinta(imagens[0])).toBeUndefined();
       } else {
         expect(tinta(imagens[0])).toBe(cores.green);
@@ -250,9 +251,9 @@ describe("no claro as cores sao as de antes da conversao", () => {
     expect(screen.UNSAFE_getByType(X).props.color).toBe("#163300");
   });
 
-  it("a abertura e branca e o V nao tem tinta", () => {
+  it("a abertura e branca (background #FFFFFF, igual ao splash nativo) e o V nao tem tinta (DEC-236)", () => {
     const { toJSON } = render(<ServerWarmup />);
-    expect(tokenDaClasse(toJSON() as never, "bg")).toBe("background");
+    expect(StyleSheet.flatten((toJSON() as { props: { style: unknown } }).props.style as object)).toMatchObject({ backgroundColor: "#FFFFFF" });
     expect(coresDoTema("claro").background).toBe("#FFFFFF");
   });
 });

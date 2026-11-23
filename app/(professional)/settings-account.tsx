@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, ScrollView, Alert, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, ScrollView, Pressable, Alert, KeyboardAvoidingView, Platform } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { NwButton } from "@components/nw/Button";
@@ -554,33 +554,32 @@ export default function SettingsAccountScreen() {
             </FieldCard>
           </View>
 
-          {/* Menu Conta (Andre, 08/10: "deve haver um menu em ambos os fronts
-              para excluir e desativar conta"): Desativar e Excluir lado a lado,
-              no fim — caminho que a loja de apps exige, nao acao do dia a dia. */}
-          <View className="mt-10 gap-2" testID="menu-conta">
-            <Text className="font-heading text-sm text-vupth-textPrimary">Conta</Text>
-            <View className="flex-row gap-2">
-              <NwButton
-                title="Desativar"
-                variant="secondary"
-                className="flex-1 mt-0"
-                onPress={() => {
-                  setErroDesativacao(null);
-                  setDesativarAberto(true);
-                }}
-                testID="deactivate-account"
-              />
-              <NwButton
-                title="Excluir"
-                variant="outlineDanger"
-                className="flex-1 mt-0"
-                onPress={() => {
-                  setErroExclusao(null);
-                  setExcluirAberto(true);
-                }}
-                testID="delete-account"
-              />
-            </View>
+          {/* Menu Conta (Andre, 08/10; 19/11, DEC-68: igual ao Client): Desativar conta e
+              Excluir conta no rodape, no padrao do "Sair da conta" do Perfil (texto
+              vermelho, centralizado). Os testIDs seguem os mesmos para o Maestro. */}
+          <View className="mt-10 gap-1" testID="menu-conta">
+            <Pressable
+              onPress={() => {
+                setErroDesativacao(null);
+                setDesativarAberto(true);
+              }}
+              accessibilityRole="button"
+              className="py-2 self-center active:opacity-70"
+              testID="deactivate-account"
+            >
+              <Text className="font-body text-sm font-semibold text-vupth-danger text-center">Desativar conta</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setErroExclusao(null);
+                setExcluirAberto(true);
+              }}
+              accessibilityRole="button"
+              className="py-2 self-center active:opacity-70"
+              testID="delete-account"
+            >
+              <Text className="font-body text-sm font-semibold text-vupth-danger text-center">Excluir conta</Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>

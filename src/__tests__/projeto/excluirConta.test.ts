@@ -36,6 +36,19 @@ describe("menu Conta: desativar ao lado do excluir", () => {
     expect(tela).toContain("mensagemDaDesativacao(");
   });
 
+  // acoes-da-conta-no-rodape-padrao (DEC-68, 19/11): no padrao do "Sair da conta" —
+  // texto vermelho, centralizado, sem botao —, com os testIDs do Maestro mantidos.
+  it("Desativar conta e Excluir conta ficam no rodape, em texto vermelho centralizado", () => {
+    const tela = ler("app/(professional)/settings-account.tsx");
+    const menu = tela.slice(tela.indexOf('testID="menu-conta"'));
+    expect(menu).toContain('testID="deactivate-account"');
+    expect(menu).toContain('testID="delete-account"');
+    expect(menu).toContain(">Desativar conta</Text>");
+    expect(menu).toContain(">Excluir conta</Text>");
+    expect(menu.split("text-vupth-danger text-center").length - 1).toBeGreaterThanOrEqual(2);
+    expect(menu.slice(0, menu.indexOf("<DesativarContaModal"))).not.toContain("<NwButton");
+  });
+
   it("o Reativar mora na raiz do app", () => {
     expect(ler("app/_layout.tsx")).toContain("<ReativarContaDoApp />");
   });

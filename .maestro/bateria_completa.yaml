@@ -55,19 +55,18 @@ env:
     env:
       INSTALADO: ${maestro.copiedText}
     label: "00.12 · confere a versão: o commit instalado é o esperado?"
-# abertura-v-pulsando (PAR-2, Andre 15/10): o V pulsa, sem spinner. Com o
-# staging acordado a abertura e rapida — por isso a espera e opcional; o
-# desenho do pulso fica no jest e no olho do Andre.
+# abertura-dicas (DEC-232): a abertura dura no minimo 4 s, com o V no alto e a
+# dica no meio (respiracao B); sem spinner. O desenho da respiracao fica no jest
+# e no olho do Andre.
 - stopApp:
     label: "00.12a · abertura-v-pulsando · fecha o app"
 - launchApp:
     label: "00.12b · abertura-v-pulsando · reabre"
 - extendedWaitUntil:
     visible:
-      id: "abertura-v-pulsando"
-    timeout: 4000
-    optional: true
-    label: "00.12c · abertura-v-pulsando · o V pulsando (se a abertura durar)"
+      id: "abertura-dica"
+    timeout: 10000
+    label: "00.12c · abertura-dicas · a dica aparece no meio (a abertura dura no minimo 4 s)"
 - assertNotVisible:
     id: "abertura-carregando"
     label: "00.12d · abertura-v-pulsando · sem spinner"

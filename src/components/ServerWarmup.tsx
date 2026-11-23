@@ -1,217 +1,284 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, View, Text, useWindowDimensions } from "react-native";
+import { Animated, Easing, StyleSheet, View, Text, useWindowDimensions } from "react-native";
 import { NwButton } from "@components/nw/Button";
 import { CommitDoCodigo } from "@components/CommitDoCodigo";
 import { EASE, MS, movimentoReduzido } from "@lib/motion";
 import { useTema } from "@hooks/useTema";
-import { fraseDestaAbertura } from "@lib/frasesDaAbertura";
+import { dicaDestaAbertura, type DicaDaAbertura } from "@lib/dicasDaAbertura";
 
 // Tela do portao de readiness (ver src/lib/readiness.ts): o app espera a API
-// responder antes de liberar login e cadastro.
+// responder antes de liberar login e cadastro. Sem citar servidor, API ou demora
+// (abertura-profissional, PAR-10, DEC-40).
 //
-// abertura-profissional (PAR-10, DEC-40, Andre 15/10): "nao existe PREPARANDO
-// SERVIDOR na producao [...] temos que ser profissional, nao passar a imagem de
-// amador". A tela e a da marca: o V e um indicador discreto, sem citar
-// servidor, API ou tempo de espera. O portao continua por baixo (no staging o
-// cold start do Render segue existindo).
+// Abertura IGUAL a do Client (DEC-238, Andre 21/11), so com as cores do ICONE do
+// Partner (DEC-236): fundo `background` (#FFFFFF, o do splash nativo), V do icone
+// (o PNG, sem tinta no claro; no escuro, oculto por ora, green), titulo
+// `textPrimary`, corpo `textSecondary` e marca-texto `green` + `onGreen`. O layout
+// e o do Client, copiado: V grande, parado, com o centro a 22% da altura; a dica a
+// 50% da altura, margens de 28, Archivo 800 de 25 (linha de 38) e corpo de 14.
+// Sem barra de carregamento (DEC-237).
 //
-// abertura-v-pulsando (PAR-2, Andre 15/10): sem spinner — o V sem fundo
-// pulsa de leve e devagar, so para dar a sensacao de carregando. O Client
-// copia esta abertura (DEC-68).
-//
-// abertura-sem-piscar (18/10): o pulso escurecia o V ate 55% de opacidade a cada
-// ciclo, e na tela de saida o V sumia de uma vez. Agora o V ENTRA por varredura
-// (o splash do Partner nao tem V, entao ele nunca aparece pela metade de outro
-// jeito), pulsa so de 1 a 0,92 e SAI inteiro para a esquerda quando o portao
-// abre. Nao ha mais minimo de splash: o unico tempo fixo e a varredura.
-//
-// Tema (DEC-75): a abertura SEGUE o tema. O fundo e o `background` e, no escuro,
-// o V passa a green (design.html#tokens-escuros: "o V e o icone em verde, so no
-// escuro", 12,25:1 sobre o background). O layout raiz so mostra esta tela depois
-// de ler o tema do aparelho, entao quem escolheu o escuro nao ve um clarao
-// branco. No claro nada muda: o V segue o PNG como esta.
+// MINIMO DE 4 s (DEC-232): mesmo com o portao aberto antes, a tela so comeca a sair
+// passados 4 s. A dica RESPIRA em laco (escala e opacidade, ease in-out); com
+// "reduzir movimento" ligado, nada anima e a saida e imediata (apos os 4 s).
+// Uma dica por abertura, sorteada pela rotacao guardada no aparelho; so as do
+// mockup aprovado, sem dica de multa ou punicao (DEC-235).
 
 const LOGO_V = require("../../assets/logo-v.png");
-const V = { width: 96, height: 80 };
-const VARREDURA_MS = 600;
+const PROPORCAO_DO_LOGO = 256 / 306;
+// O splash nativo e um PNG de 1284x2778 com `contain`, e o V nele mede 460 px de
+// largura: a escala do `contain` e a menor das duas razoes (a da largura, em pe).
+const SPLASH = { largura: 1284, altura: 2778, larguraDoV: 460 };
+
+export function tamanhoDoV(larguraDaTela: number, alturaDaTela: number) {
+  const escala = Math.min(larguraDaTela / SPLASH.largura, alturaDaTela / SPLASH.altura);
+  const width = Math.round(SPLASH.larguraDoV * escala);
+  return { width, height: Math.round(width * PROPORCAO_DO_LOGO) };
+}
+
+/** Tempo minimo da abertura (DEC-232): vale mesmo com o servidor quente. */
+export const MINIMO_MS = 4000;
+/**
+ * A respiracao, com os MESMOS numeros e nomes do Client (DEC-238): ciclo de 3,6 s,
+ * escala ate 1,04 e opacidade ate 80%. (A B de 1,025 e 90% nao aparecia no celular.)
+ */
+export const RESPIRACAO = { cicloMs: 3600, escalaMaxima: 1.04, opacidadeMinima: 0.8 };
+/** O fade-in da dica (o MS.entrada do Client). */
+export const FADE_IN_MS = 450;
+/**
+ * Marca-texto animado (DEC-239): o fundo se desenha da esquerda para a direita, de 0 a
+ * 100% da largura da palavra, como uma caneta; comeca `atrasoMs` depois de a dica
+ * aparecer e dura `duracaoMs` (ease-out), uma vez por dica. Reduced-motion: ja inteiro.
+ */
+export const MARCA_TEXTO = { duracaoMs: 600, atrasoMs: 300 };
+
+/** O LAYOUT da abertura, os mesmos numeros do Client (DEC-238): so as cores mudam. */
+export const LAYOUT_DA_ABERTURA = {
+  /** Centro do V, como fracao da altura da tela (o V tem o tamanho do V do splash). */
+  centroDoV: 0.22,
+  /** Topo do bloco da dica, como fracao da altura da tela. */
+  topoDaDica: 0.5,
+  /** Margem lateral do bloco da dica. */
+  margemLateral: 28,
+  fonteDoTitulo: "Archivo_800ExtraBold",
+  tamanhoDoTitulo: 25,
+  alturaDaLinhaDoTitulo: 38,
+  tamanhoDoCorpo: 14,
+  espacoTituloCorpo: 10,
+};
 
 type Props = {
   failed?: boolean;
   onRetry?: () => void;
-  /** Portao aberto: o V sai e `onSaiu` avisa quando a tela ja pode ser trocada. */
+  /** Portao aberto: passados os 4 s a tela sai e `onSaiu` avisa que ja pode ser trocada. */
   pronto?: boolean;
   onSaiu?: () => void;
 };
 
 export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { escuro, cores } = useTema();
-  // O PNG do V e uma forma so, com transparencia: `tintColor` o repinta inteiro.
-  // Forest sobre o fundo escuro seria 1:1, entao la o V e green.
+  const v = tamanhoDoV(width, height);
+  // O PNG do V e uma forma so, com transparencia: no claro fica como o icone; no
+  // escuro (oculto por ora) o V vira green, senao seria forest sobre forest.
   const tinta = escuro ? { tintColor: cores.green } : null;
-  const [varredura] = useState(() => new Animated.Value(0));
-  const [deslize] = useState(() => new Animated.Value(0));
-  const [pulso] = useState(() => new Animated.Value(0));
+  const [respiro] = useState(() => new Animated.Value(0));
+  const [entradaDica] = useState(() => new Animated.Value(0));
+  const [marca] = useState(() => new Animated.Value(0));
   const [saida] = useState(() => new Animated.Value(0));
-  const [entrou, setEntrou] = useState(false);
-  const laco = useRef<Animated.CompositeAnimation | null>(null);
+  const [saindo, setSaindo] = useState(false);
+  const [minimo, setMinimo] = useState(false);
+  const [dica, setDica] = useState<DicaDaAbertura | null>(null);
   const vivo = useRef(true);
   const aoSair = useRef(onSaiu);
-  // frases-na-abertura (PAR-7, DEC-167): uma frase por abertura, sob o V.
-  const [frase, setFrase] = useState<string | null>(null);
-  useEffect(() => {
-    let vivoFrase = true;
-    fraseDestaAbertura().then((f) => {
-      if (vivoFrase) setFrase(f);
-    });
-    return () => {
-      vivoFrase = false;
-    };
-  }, []);
 
   // O callback e lido na hora de sair, nao na de montar.
   useEffect(() => {
     aoSair.current = onSaiu;
   }, [onSaiu]);
 
-  // Entrada por varredura, e depois o pulso. Falhou: o V fica parado e inteiro.
+  // Uma dica por abertura: chega quando o armazenamento responder e nunca atrasa a saida.
+  useEffect(() => {
+    let ativa = true;
+    dicaDestaAbertura().then((d) => {
+      if (ativa) setDica(d);
+    });
+    return () => {
+      ativa = false;
+    };
+  }, []);
+
+  // Os 4 s minimos contam da montagem da tela (nao da falha).
+  useEffect(() => {
+    if (failed) return;
+    const t = setTimeout(() => setMinimo(true), MINIMO_MS);
+    return () => {
+      clearTimeout(t);
+      setMinimo(false);
+    };
+  }, [failed]);
+
+  // A dica entra (fade) e respira em laco, a partir da montagem do laco: so depois de
+  // saber se a pessoa pediu para reduzir o movimento. Reduzido: dica parada e inteira.
   useEffect(() => {
     vivo.current = true;
-    if (failed) return;
-    varredura.setValue(0);
-    deslize.setValue(0);
-    let entrada: Animated.CompositeAnimation | null = null;
+    if (failed || !dica) return;
+    let laco: Animated.CompositeAnimation | null = null;
     movimentoReduzido().then((reduzido) => {
       if (!vivo.current) return;
       if (reduzido) {
-        varredura.setValue(1);
-        deslize.setValue(1);
-        setEntrou(true);
+        entradaDica.setValue(1);
+        marca.setValue(1);
         return;
       }
-      entrada = Animated.parallel([
-        // A largura nao roda no driver nativo; e so uma View de 96 px.
-        Animated.timing(varredura, { toValue: 1, duration: VARREDURA_MS, easing: EASE.varredura, useNativeDriver: false }),
-        Animated.timing(deslize, { toValue: 1, duration: VARREDURA_MS, easing: EASE.varredura, useNativeDriver: true }),
-      ]);
-      entrada.start(({ finished }) => {
-        if (!finished || !vivo.current) return;
-        setEntrou(true);
-        const meia = { duration: MS.pulso, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
-        laco.current = Animated.loop(
-          Animated.sequence([
-            Animated.timing(pulso, { ...meia, toValue: 1 }),
-            Animated.timing(pulso, { ...meia, toValue: 0 }),
-          ])
-        );
-        laco.current.start();
-      });
+      Animated.timing(entradaDica, { toValue: 1, duration: FADE_IN_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
+      // O marca-texto se desenha uma vez por dica, depois do atraso; a largura nao roda no driver nativo.
+      marca.setValue(0);
+      Animated.timing(marca, { toValue: 1, duration: MARCA_TEXTO.duracaoMs, delay: MARCA_TEXTO.atrasoMs, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+      const meia = { duration: RESPIRACAO.cicloMs / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
+      laco = Animated.loop(
+        Animated.sequence([Animated.timing(respiro, { ...meia, toValue: 1 }), Animated.timing(respiro, { ...meia, toValue: 0 })])
+      );
+      laco.start();
     });
     return () => {
       vivo.current = false;
-      entrada?.stop();
-      laco.current?.stop();
-      // Falhou e tentou de novo: o V entra outra vez, e a saida precisa esperar
-      // esta nova varredura, nao a da tentativa anterior.
-      setEntrou(false);
+      laco?.stop();
     };
-  }, [failed, varredura, deslize, pulso]);
+  }, [failed, dica, respiro, entradaDica, marca]);
 
-  // O portao pode abrir antes de a varredura acabar (staging quente): a saida
-  // espera o V estar inteiro, senao ele sairia cortado pela metade.
+  // Saida: passados os 4 s e com o portao aberto. A tela some por fade.
+  const podeSair = pronto && minimo && !failed;
   useEffect(() => {
-    if (!pronto || !entrou || failed) return;
-    laco.current?.stop();
+    if (!podeSair) return;
     movimentoReduzido().then((reduzido) => {
       if (!vivo.current) return;
       if (reduzido) {
         aoSair.current?.();
         return;
       }
-      Animated.timing(saida, { toValue: 1, duration: MS.saida, easing: EASE.saida, useNativeDriver: true }).start(
-        ({ finished }) => {
-          if (finished && vivo.current) aoSair.current?.();
-        }
-      );
+      setSaindo(true);
+      Animated.timing(saida, { toValue: 1, duration: MS.saida, easing: EASE.saida, useNativeDriver: true }).start(({ finished }) => {
+        if (finished && vivo.current) aoSair.current?.();
+      });
     });
-  }, [pronto, entrou, failed, saida]);
+  }, [podeSair, saida]);
 
-  return (
-    <View className="flex-1 items-center justify-center bg-vupth-background px-6">
-      <View className="items-center gap-6 w-full">
-        {failed ? (
+  // O marca-texto cai na ultima palavra do titulo.
+  const palavras = dica?.titulo.split(" ") ?? [];
+  const titulo = { resto: palavras.slice(0, -1), marcada: palavras.slice(-1)[0] ?? "" };
+
+  if (failed) {
+    return (
+      <View className="flex-1 items-center justify-center bg-vupth-background px-6">
+        <View className="items-center gap-6 w-full">
           <Animated.Image
             source={LOGO_V}
             resizeMode="contain"
             accessibilityLabel="Vupth"
             testID="abertura-v"
-            style={[V, tinta]}
+            style={[v, tinta]}
           />
-        ) : (
-          <Animated.View
-            style={{
-              transform: [{ translateX: saida.interpolate({ inputRange: [0, 1], outputRange: [0, -(width / 2 + V.width)] }) }],
-              opacity: saida.interpolate({ inputRange: [0, 0.8], outputRange: [1, 0], extrapolate: "clamp" }),
-            }}
+          <View className="items-center gap-2">
+            <Text className="font-heading text-lg text-vupth-textPrimary text-center">Não foi possível abrir o app</Text>
+            <Text className="font-body text-sm text-vupth-textSecondary text-center">Confira a sua internet e tente de novo.</Text>
+          </View>
+          {onRetry && <NwButton title="Tentar de novo" onPress={onRetry} className="self-stretch mt-2" />}
+          {/* O commit ja na abertura: e a primeira tela que o Andre ve sem login (commit-visivel, 03/10). */}
+          <CommitDoCodigo />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <Animated.View
+      testID="abertura"
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          backgroundColor: cores.background,
+          alignItems: "center",
+          // Enquanto sai, o toque atravessa: a tela seguinte ja esta montada embaixo.
+          pointerEvents: saindo ? "none" : "auto",
+          opacity: saida.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+        },
+      ]}
+    >
+      {/* O V, parado, grande, na metade de cima (centro a 22% da altura): o do Client. */}
+      <Animated.Image
+        testID="abertura-v-pulsando"
+        accessible
+        accessibilityLabel="Vupth, abrindo"
+        source={LOGO_V}
+        resizeMode="contain"
+        style={[v, tinta, { position: "absolute", top: Math.round(height * LAYOUT_DA_ABERTURA.centroDoV - v.height / 2) }]}
+      />
+      {dica ? (
+        <Animated.View
+          testID="abertura-dica"
+          style={{
+            position: "absolute",
+            left: LAYOUT_DA_ABERTURA.margemLateral,
+            right: LAYOUT_DA_ABERTURA.margemLateral,
+            top: Math.round(height * LAYOUT_DA_ABERTURA.topoDaDica),
+            opacity: Animated.multiply(
+              entradaDica,
+              respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.opacidadeMinima] }),
+            ),
+            transform: [{ scale: respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.escalaMaxima] }) }],
+          }}
+        >
+          {/* Palavra a palavra, em linha que quebra: o marca-texto e um View (fundo green, folga
+              vertical, sem overflow), nao um Text aninhado — a palavra sozinha na 2a linha, com
+              acento, nao e cortada em cima. */}
+          <View
+            testID="abertura-dica-titulo"
+            accessible
+            accessibilityLabel={dica.titulo}
+            style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}
           >
-            <Animated.View
-              accessible
-              accessibilityLabel="Vupth, abrindo"
-              testID="abertura-v-pulsando"
-              style={[
-                V,
-                {
-                  opacity: pulso.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }),
-                  transform: [{ scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] }) }],
-                },
-              ]}
+            {titulo.resto.map((palavra, i) => (
+              <Text
+                key={`${palavra}-${i}`}
+                className="text-vupth-textPrimary"
+                style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo }}
+              >
+                {palavra}
+                {" "}
+              </Text>
+            ))}
+            <View
+              testID="abertura-dica-marca"
+              style={{ borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}
             >
+              {/* A "caneta": o fundo green cresce de 0 a 100% da largura atras da palavra, que fica
+                  legivel o tempo todo (onGreen sobre o fundo branco da abertura e sobre o green). */}
               <Animated.View
+                testID="abertura-dica-marca-fundo"
                 style={{
                   position: "absolute",
                   left: 0,
                   top: 0,
-                  height: V.height,
-                  overflow: "hidden",
-                  width: varredura.interpolate({ inputRange: [0, 1], outputRange: [0, V.width] }),
+                  bottom: 0,
+                  backgroundColor: cores.green,
+                  borderRadius: 4,
+                  width: marca.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
                 }}
-              >
-                <Animated.Image
-                  source={LOGO_V}
-                  resizeMode="contain"
-                  style={[V, tinta, { transform: [{ translateX: deslize.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }] }]}
-                />
-              </Animated.View>
-            </Animated.View>
-          </Animated.View>
-        )}
-        {!failed && frase && (
-          <Text
-            testID="abertura-frase"
-            className="font-body text-sm text-vupth-textSecondary text-center"
-          >
-            {frase}
-          </Text>
-        )}
-        {failed && (
-          <>
-            <View className="items-center gap-2">
-              <Text className="font-heading text-lg text-vupth-textPrimary text-center">
-                Não foi possível abrir o app
-              </Text>
-              <Text className="font-body text-sm text-vupth-textSecondary text-center">
-                Confira a sua internet e tente de novo.
+              />
+              <Text style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo, color: cores.onGreen }}>
+                {titulo.marcada}
               </Text>
             </View>
-            {onRetry && (
-              <NwButton title="Tentar de novo" onPress={onRetry} className="self-stretch mt-2" />
-            )}
-          </>
-        )}
-        {/* O commit ja na abertura: e a primeira tela que o Andre ve sem login
-            (commit-visivel, 03/10). */}
+          </View>
+          <Text testID="abertura-dica-detalhe" className="text-vupth-textSecondary" style={{ fontSize: LAYOUT_DA_ABERTURA.tamanhoDoCorpo, marginTop: LAYOUT_DA_ABERTURA.espacoTituloCorpo }}>
+            {dica.detalhe}
+          </Text>
+        </Animated.View>
+      ) : null}
+      <View style={{ position: "absolute", bottom: 24, left: 24, right: 24 }}>
         <CommitDoCodigo />
       </View>
-    </View>
+    </Animated.View>
   );
 }
