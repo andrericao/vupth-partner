@@ -24,15 +24,19 @@ import { dicaDestaAbertura, type DicaDaAbertura } from "@lib/dicasDaAbertura";
 // mockup aprovado, sem dica de multa ou punicao (DEC-235).
 
 const LOGO_V = require("../../assets/logo-v.png");
-const PROPORCAO_DO_LOGO = 256 / 306;
+// O PNG do V e espelhado (as linhas de velocidade apontam para a esquerda, entao
+// o V "anda" para a direita) e inclinado 10 graus, o mesmo italico do wordmark.
+// A inclinacao alarga o arquivo: o glifo ocupa 306 dos 352 px de largura.
+const ARQUIVO_DO_V = { largura: 352, altura: 256, larguraDoGlifo: 306 };
 // O splash nativo e um PNG de 1284x2778 com `contain`, e o V nele mede 460 px de
 // largura: a escala do `contain` e a menor das duas razoes (a da largura, em pe).
 const SPLASH = { largura: 1284, altura: 2778, larguraDoV: 460 };
 
 export function tamanhoDoV(larguraDaTela: number, alturaDaTela: number) {
   const escala = Math.min(larguraDaTela / SPLASH.largura, alturaDaTela / SPLASH.altura);
-  const width = Math.round(SPLASH.larguraDoV * escala);
-  return { width, height: Math.round(width * PROPORCAO_DO_LOGO) };
+  const glifo = SPLASH.larguraDoV * escala;
+  const width = Math.round(glifo * (ARQUIVO_DO_V.largura / ARQUIVO_DO_V.larguraDoGlifo));
+  return { width, height: Math.round(width * (ARQUIVO_DO_V.altura / ARQUIVO_DO_V.largura)) };
 }
 
 /** Tempo minimo da abertura (DEC-232): vale mesmo com o servidor quente. */
@@ -64,10 +68,20 @@ export const LAYOUT_DA_ABERTURA = {
   espacoAposOMarca: 52,
   /** Distancia entre o V e o nome VUPTH. */
   espacoEntreVupth: 14,
-  /** O nome da marca: Archivo 800, caixa alta, espacado como no logo. */
+  /** O wordmark "vupth": Archivo 800, minusculo e apertado, como no arquivo de design. */
   fonteDoNome: "Archivo_800ExtraBold",
-  tamanhoDoNome: 20,
-  espacoDaLetraDoNome: 7,
+  tamanhoDoNome: 30,
+  espacoDaLetraDoNome: -1.5,
+  /** O italico da marca: o V do PNG ja vem inclinado; o wordmark inclina aqui. */
+  inclinacaoDoNome: "-10deg",
+  /** Lockup HORIZONTAL (tela larga): o V entra como a letra da palavra — "Vupth". */
+  tamanhoDoNomeLargo: 36,
+  /** Altura do V no lockup horizontal, em relacao ao tamanho da palavra (altura de maiuscula). */
+  alturaDoVNoLockup: 0.95,
+  /** O V desce ate a linha de base: o Text tem descendente abaixo dela. */
+  descidaDoNome: 0.22,
+  /** Respiro entre o V e o "upth" no lockup horizontal. */
+  espacoNoLockupLargo: 1,
   /** A dica: Archivo 800, os mesmos numeros do Client (DEC-238). */
   fonteDoTitulo: "Archivo_800ExtraBold",
   tamanhoDoTitulo: 25,
@@ -202,6 +216,12 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   const achada = dica?.marcada ? palavras.indexOf(dica.marcada) : -1;
   const indiceMarcada = achada >= 0 ? achada : palavras.length - 1;
 
+  const tamanhoDoNome = larga ? LAYOUT_DA_ABERTURA.tamanhoDoNomeLargo : LAYOUT_DA_ABERTURA.tamanhoDoNome;
+  // No lockup horizontal o V acompanha a altura de maiuscula da palavra.
+  const vNoLockup = {
+    width: Math.round(tamanhoDoNome * LAYOUT_DA_ABERTURA.alturaDoVNoLockup * (352 / 256)),
+    height: Math.round(tamanhoDoNome * LAYOUT_DA_ABERTURA.alturaDoVNoLockup),
+  };
   const tamanhoDaFonte = larga ? LAYOUT_DA_ABERTURA.tamanhoDoTituloLargo : LAYOUT_DA_ABERTURA.tamanhoDoTitulo;
   const alturaDaLinha = larga ? LAYOUT_DA_ABERTURA.alturaDaLinhaDoTituloLargo : LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo;
   const textoDaDica = {
@@ -265,30 +285,67 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
             transform: [{ translateY: entradaMarca.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
           }}
         >
-          <Animated.Image
-            testID="abertura-v-pulsando"
-            accessible
-            accessibilityLabel="Vupth, abrindo"
-            source={LOGO_V}
-            resizeMode="contain"
-            style={[v, { tintColor: cores.textPrimary }]}
-          />
-          <Text
-            testID="abertura-nome"
-            accessible={false}
-            style={{
-              marginTop: LAYOUT_DA_ABERTURA.espacoEntreVupth,
-              fontFamily: LAYOUT_DA_ABERTURA.fonteDoNome,
-              fontSize: LAYOUT_DA_ABERTURA.tamanhoDoNome,
-              letterSpacing: LAYOUT_DA_ABERTURA.espacoDaLetraDoNome,
-              color: cores.textPrimary,
-              // O espaco a direita da ultima letra vem do letterSpacing: sem a
-              // correcao o nome parece descentrado para a esquerda.
-              paddingLeft: LAYOUT_DA_ABERTURA.espacoDaLetraDoNome,
-            }}
-          >
-            VUPTH
-          </Text>
+          {larga ? (
+            // LOCKUP HORIZONTAL: o V entra como a letra da palavra, na mesma linha do
+            // "upth". Em tela larga o bloco deitado ocupa menos altura e le como marca.
+            <View testID="abertura-lockup-horizontal" style={{ flexDirection: "row", alignItems: "flex-end" }}>
+              <Animated.Image
+                testID="abertura-v-pulsando"
+                accessible
+                accessibilityLabel="Vupth, abrindo"
+                source={LOGO_V}
+                resizeMode="contain"
+                style={[vNoLockup, { tintColor: cores.textPrimary, marginBottom: Math.round(tamanhoDoNome * LAYOUT_DA_ABERTURA.descidaDoNome) }]}
+              />
+              <View style={{ transform: [{ skewX: LAYOUT_DA_ABERTURA.inclinacaoDoNome }] }}>
+                <Text
+                  testID="abertura-nome"
+                  accessible={false}
+                  style={{
+                    marginLeft: LAYOUT_DA_ABERTURA.espacoNoLockupLargo,
+                    fontFamily: LAYOUT_DA_ABERTURA.fonteDoNome,
+                    fontSize: tamanhoDoNome,
+                    letterSpacing: LAYOUT_DA_ABERTURA.espacoDaLetraDoNome,
+                    color: cores.textPrimary,
+                  }}
+                >
+                  upth
+                </Text>
+              </View>
+            </View>
+          ) : (
+            // LOCKUP VERTICAL: V em cima, "vupth" embaixo.
+            <>
+              <Animated.Image
+                testID="abertura-v-pulsando"
+                accessible
+                accessibilityLabel="Vupth, abrindo"
+                source={LOGO_V}
+                resizeMode="contain"
+                style={[v, { tintColor: cores.textPrimary }]}
+              />
+              <View
+                testID="abertura-nome-inclinado"
+                style={{ marginTop: LAYOUT_DA_ABERTURA.espacoEntreVupth, transform: [{ skewX: LAYOUT_DA_ABERTURA.inclinacaoDoNome }] }}
+              >
+                <Text
+                  testID="abertura-nome"
+                  accessible={false}
+                  style={{
+                    fontFamily: LAYOUT_DA_ABERTURA.fonteDoNome,
+                    fontSize: tamanhoDoNome,
+                    letterSpacing: LAYOUT_DA_ABERTURA.espacoDaLetraDoNome,
+                    color: cores.textPrimary,
+                    // O vao a direita da ultima letra vem do letterSpacing negativo: sem
+                    // a correcao o nome parece descentrado para a esquerda.
+                    paddingLeft: LAYOUT_DA_ABERTURA.espacoDaLetraDoNome,
+                  }}
+                >
+                  vupth
+                </Text>
+              </View>
+            </>
+          )}
         </Animated.View>
 
         {dica ? (

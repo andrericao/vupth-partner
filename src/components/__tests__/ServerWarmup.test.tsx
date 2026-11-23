@@ -61,11 +61,13 @@ describe("ServerWarmup", () => {
   // o V ficava absoluto a 22% e a dica a 50%, e a frase quebrava alinhada a
   // esquerda — no celular o texto ficava com um vao embaixo e linhas desiguais.
   describe("bloco de marca centrado (DEC-236)", () => {
-    it("o V e grande (a largura do V do splash)", () => {
-      // O mesmo calculo do Client: 460 de 1284 px de largura do splash.
-      expect(tamanhoDoV(1284, 2778)).toEqual({ width: 460, height: Math.round(460 * (256 / 306)) });
+    it("o V e grande (a largura do V do splash), ja espelhado e inclinado", () => {
+      // O glifo do splash mede 460 de 1284 px; o arquivo espelhado+italico tem
+      // 352 de largura para os mesmos 306 do glifo.
+      const glifo = 460 * (352 / 306);
+      expect(tamanhoDoV(1284, 2778)).toEqual({ width: Math.round(glifo), height: Math.round(glifo * (256 / 352)) });
       const v = tamanhoDoV(412, 915);
-      expect(v.width).toBe(Math.round(460 * (412 / 1284)));
+      expect(v.width).toBe(Math.round(460 * (412 / 1284) * (352 / 306)));
       expect(v.width / 412).toBeGreaterThan(0.3);
     });
 
@@ -76,7 +78,10 @@ describe("ServerWarmup", () => {
       expect(v.width).toBeGreaterThan(100);
       const nome = StyleSheet.flatten(getByTestId("abertura-nome").props.style);
       expect(nome).toMatchObject({ fontFamily: LAYOUT_DA_ABERTURA.fonteDoNome, color: cores.textPrimary });
-      expect(getByTestId("abertura-nome")).toHaveTextContent("VUPTH");
+      // O italico e uma inclinacao de verdade (skewX), que funciona nos dois temas e no nativo.
+      const inclinado = StyleSheet.flatten(getByTestId("abertura-nome-inclinado").props.style) as { transform: { skewX: string }[] };
+      expect(inclinado.transform[0].skewX).toBe("-10deg");
+      expect(getByTestId("abertura-nome")).toHaveTextContent("vupth");
       const dica = StyleSheet.flatten((await findByTestId("abertura-dica")).props.style);
       expect(dica).toMatchObject({ marginTop: LAYOUT_DA_ABERTURA.espacoAposOMarca });
       // A coluna da tela centra o conteudo (justifyContent center no eixo vertical).
@@ -205,8 +210,13 @@ describe("ServerWarmup", () => {
         espacoAposOMarca: 52,
         espacoEntreVupth: 14,
         fonteDoNome: "Archivo_800ExtraBold",
-        tamanhoDoNome: 20,
-        espacoDaLetraDoNome: 7,
+        tamanhoDoNome: 30,
+        espacoDaLetraDoNome: -1.5,
+        inclinacaoDoNome: "-10deg",
+        tamanhoDoNomeLargo: 36,
+        alturaDoVNoLockup: 0.95,
+        descidaDoNome: 0.22,
+        espacoNoLockupLargo: 1,
         fonteDoTitulo: "Archivo_800ExtraBold",
         tamanhoDoTitulo: 25,
         alturaDaLinhaDoTitulo: 38,
