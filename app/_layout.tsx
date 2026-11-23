@@ -25,6 +25,7 @@ import { pedirParaNaoTraduzir } from "@lib/naoTraduzir";
 import { instalarDialogoNativo } from "@lib/alertNativo";
 import { DialogoVupth } from "@components/DialogoVupth";
 import { ReativarContaDoApp } from "@components/ReativarContaDoApp";
+import { CortinaDeMarca } from "@components/CortinaDeMarca";
 import { useFonteStore } from "@store/fonte.store";
 import { useTemaStore } from "@store/tema.store";
 import { useTema } from "@hooks/useTema";
@@ -209,6 +210,9 @@ export default function RootLayout() {
             {/* desativar-conta (c0f5b17): "Reativar / So consultar" no login de
                 conta desativada e no 403 ACCOUNT_DEACTIVATED de qualquer tela. */}
             <ReativarContaDoApp />
+            {/* A cortina da abertura: ACIMA de tudo e fora do Slot, para sobreviver
+                a troca de rota enquanto cobre a tela (ver CortinaDeMarca.tsx). */}
+            <CortinaDeMarca />
           </View>
         </ThemeProvider>
       </QueryClientProvider>

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View, Text, useWindowDimensions } from "react-native";
 import { NwButton } from "@components/nw/Button";
 import { CommitDoCodigo } from "@components/CommitDoCodigo";
-import { EASE, MS, movimentoReduzido } from "@lib/motion";
+import { movimentoReduzido } from "@lib/motion";
 import { useTema } from "@hooks/useTema";
 import { dicaDestaAbertura, type DicaDaAbertura } from "@lib/dicasDaAbertura";
 
@@ -105,7 +105,8 @@ type Props = {
   onRetry?: () => void;
   /** Portao aberto: passados os 4 s a tela sai e `onSaiu` avisa que ja pode ser trocada. */
   pronto?: boolean;
-  onSaiu?: () => void;
+  /** Avisa que a abertura terminou e entrega o centro do V: e ali que a cortina nasce. */
+  onSaiu?: (centro: { x: number; y: number }) => void;
 };
 
 export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props) {
@@ -121,8 +122,8 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   const [entradaNome] = useState(() => new Animated.Value(0));
   const [entradaDica] = useState(() => new Animated.Value(0));
   const [marca] = useState(() => new Animated.Value(0));
-  const [saida] = useState(() => new Animated.Value(0));
   const [saindo, setSaindo] = useState(false);
+  const vRef = useRef<View>(null);
   const [minimo, setMinimo] = useState(false);
   const [dica, setDica] = useState<DicaDaAbertura | null>(null);
   const vivo = useRef(true);
@@ -212,22 +213,39 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
     };
   }, [failed, dica, respiro, entradaDica, marca]);
 
-  // Saida: passados os 4 s e com o portao aberto. A tela some por fade.
+  // Saida: passados os 4 s e com o portao aberto, entrega o centro do V para a cortina
+  // nascer ali (ver src/components/CortinaDeMarca.tsx). A abertura nao faz mais fade: a
+  // cortina cobre a tela e a navegacao acontece por baixo dela.
   const podeSair = pronto && minimo && !failed;
   useEffect(() => {
     if (!podeSair) return;
+    // Se a medida nao responder (teste, view ainda nao montada), o centro cai no meio
+    // da area da marca — o circulo nasce perto do V em vez de sumir.
+    const semMedida = { x: width / 2, y: height * 0.4 };
+    let entregue = false;
+    const entregar = (centro: { x: number; y: number }) => {
+      if (entregue) return;
+      entregue = true;
+      aoSair.current?.(centro);
+    };
     movimentoReduzido().then((reduzido) => {
       if (!vivo.current) return;
+      setSaindo(true);
       if (reduzido) {
-        aoSair.current?.();
+        entregar(semMedida);
         return;
       }
-      setSaindo(true);
-      Animated.timing(saida, { toValue: 1, duration: MS.saida, easing: EASE.saida, useNativeDriver: true }).start(({ finished }) => {
-        if (finished && vivo.current) aoSair.current?.();
-      });
+      const no = vRef.current as unknown as {
+        measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void;
+      } | null;
+      if (!no?.measureInWindow) {
+        entregar(semMedida);
+        return;
+      }
+      no.measureInWindow((x, y, w, h) => entregar({ x: x + w / 2, y: y + h / 2 }));
+      setTimeout(() => entregar(semMedida), 60);
     });
-  }, [podeSair, saida]);
+  }, [podeSair, width, height]);
 
   // O marca-texto cai na palavra escolhida da frase (`marcada`); sem ela, na ultima.
   const palavras = dica?.titulo.split(" ") ?? [];
@@ -318,7 +336,6 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
           justifyContent: "center",
           // Enquanto sai, o toque atravessa: a tela seguinte ja esta montada embaixo.
           pointerEvents: saindo ? "none" : "auto",
-          opacity: saida.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
         },
       ]}
     >
@@ -337,6 +354,8 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
             // "upth". Em tela larga o bloco deitado ocupa menos altura e le como marca.
             <View testID="abertura-lockup-horizontal" style={{ flexDirection: "row", alignItems: "flex-end" }}>
               <View
+                ref={vRef}
+                collapsable={false}
                 style={{
                   position: "relative",
                   width: vNoLockup.width,
@@ -375,7 +394,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
           ) : (
             // LOCKUP VERTICAL: V em cima, "vupth" embaixo.
             <>
-              <View style={{ position: "relative", width: v.width, height: v.height }}>
+              <View ref={vRef} collapsable={false} style={{ position: "relative", width: v.width, height: v.height }}>
                 {rastroDoV(v)}
                 <Animated.Image
                   testID="abertura-v-pulsando"
