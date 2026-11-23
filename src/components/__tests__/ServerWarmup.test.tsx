@@ -57,8 +57,11 @@ describe("ServerWarmup", () => {
     expect(queryByTestId("abertura-dica")).toBeTruthy();
   });
 
-  describe("layout igual ao do Client (DEC-238)", () => {
-    it("o V e grande (a largura do V do splash) e fica a 22% da altura", () => {
+  // O bloco de marca (V + nome VUPTH) e a dica compoem uma coluna CENTRADA. Antes
+  // o V ficava absoluto a 22% e a dica a 50%, e a frase quebrava alinhada a
+  // esquerda — no celular o texto ficava com um vao embaixo e linhas desiguais.
+  describe("bloco de marca centrado (DEC-236)", () => {
+    it("o V e grande (a largura do V do splash)", () => {
       // O mesmo calculo do Client: 460 de 1284 px de largura do splash.
       expect(tamanhoDoV(1284, 2778)).toEqual({ width: 460, height: Math.round(460 * (256 / 306)) });
       const v = tamanhoDoV(412, 915);
@@ -66,13 +69,24 @@ describe("ServerWarmup", () => {
       expect(v.width / 412).toBeGreaterThan(0.3);
     });
 
-    it("o V esta em posicao absoluta, centrado a 22% da altura, e a dica a 50% com margens de 28", async () => {
+    it("o V e o nome VUPTH formam o bloco de marca, e a dica vem depois dele", async () => {
       const { getByTestId, findByTestId } = renderPuro(<ServerWarmup />);
       const v = StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style);
-      expect(v.position).toBe("absolute");
+      expect(v.position).toBeUndefined();
       expect(v.width).toBeGreaterThan(100);
+      const nome = StyleSheet.flatten(getByTestId("abertura-nome").props.style);
+      expect(nome).toMatchObject({ fontFamily: LAYOUT_DA_ABERTURA.fonteDoNome, color: cores.textPrimary });
+      expect(getByTestId("abertura-nome")).toHaveTextContent("VUPTH");
       const dica = StyleSheet.flatten((await findByTestId("abertura-dica")).props.style);
-      expect(dica).toMatchObject({ position: "absolute", left: 28, right: 28 });
+      expect(dica).toMatchObject({ marginTop: LAYOUT_DA_ABERTURA.espacoAposOMarca });
+      // A coluna da tela centra o conteudo (justifyContent center no eixo vertical).
+      expect(StyleSheet.flatten(getByTestId("abertura").props.style).justifyContent).toBe("center");
+    });
+
+    it("a frase quebra CENTRADA por linha (o defeito era o texto alinhado a esquerda)", async () => {
+      const { findByTestId } = renderPuro(<ServerWarmup />);
+      const titulo = StyleSheet.flatten((await findByTestId("abertura-dica-titulo")).props.style);
+      expect(titulo).toMatchObject({ flexDirection: "row", flexWrap: "wrap", justifyContent: "center" });
     });
 
     it("o titulo e Archivo 800 de 25 com linha de 38; o corpo tem 14 com 10 de espaco", async () => {
@@ -87,11 +101,13 @@ describe("ServerWarmup", () => {
 
   // abertura-cores-do-icone (DEC-236): fundo branco, V do icone, marca-texto green + onGreen.
   describe("abertura nas cores do icone (DEC-236)", () => {
-    it("o fundo e o background (#FFFFFF, igual ao splash nativo) e o V fica sem tinta no claro", () => {
+    it("o fundo e o background (#FFFFFF, igual ao splash nativo) e o V usa textPrimary (forest)", () => {
       expect(cores.background).toBe("#FFFFFF");
+      expect(cores.textPrimary).toBe("#163300");
       const { getByTestId } = renderPuro(<ServerWarmup />);
       expect(StyleSheet.flatten(getByTestId("abertura").props.style).backgroundColor).toBe(cores.background);
-      expect(StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style).tintColor).toBeUndefined();
+      // O PNG do V e #2E4C2F; a tinta leva o V para o forest da marca.
+      expect(StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style).tintColor).toBe(cores.textPrimary);
     });
 
     it("titulo, corpo e marca-texto usam tokens e passam em 4,5:1", () => {
@@ -109,10 +125,11 @@ describe("ServerWarmup", () => {
       expect(palavra.props.children).toBe("teste");
     });
 
-    it("titulo e corpo pelas classes do tema (textPrimary e textSecondary)", async () => {
-      const { findByTestId } = renderPuro(<ServerWarmup />);
+    it("titulo, nome e corpo saem dos tokens do tema (textPrimary e textSecondary)", async () => {
+      const { findByTestId, getByTestId } = renderPuro(<ServerWarmup />);
       const titulo = await findByTestId("abertura-dica-titulo");
-      expect(titulo.props.children[0].props.className).toContain("text-vupth-textPrimary");
+      expect(StyleSheet.flatten(titulo.props.children[0].props.style).color).toBe(cores.textPrimary);
+      expect(StyleSheet.flatten(getByTestId("abertura-nome").props.style).color).toBe(cores.textPrimary);
       expect((await findByTestId("abertura-dica-detalhe")).props.className).toContain("text-vupth-textSecondary");
     });
 
@@ -183,12 +200,18 @@ describe("ServerWarmup", () => {
       expect(FADE_IN_MS).toBe(450);
       expect(MINIMO_MS).toBe(4000);
       expect(LAYOUT_DA_ABERTURA).toEqual({
-        centroDoV: 0.22,
-        topoDaDica: 0.5,
         margemLateral: 28,
+        larguraMaximaDoTexto: 560,
+        espacoAposOMarca: 52,
+        espacoEntreVupth: 14,
+        fonteDoNome: "Archivo_800ExtraBold",
+        tamanhoDoNome: 20,
+        espacoDaLetraDoNome: 7,
         fonteDoTitulo: "Archivo_800ExtraBold",
         tamanhoDoTitulo: 25,
         alturaDaLinhaDoTitulo: 38,
+        tamanhoDoTituloLargo: 30,
+        alturaDaLinhaDoTituloLargo: 44,
         tamanhoDoCorpo: 14,
         espacoTituloCorpo: 10,
       });

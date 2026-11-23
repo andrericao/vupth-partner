@@ -10,17 +10,16 @@ import { dicaDestaAbertura, type DicaDaAbertura } from "@lib/dicasDaAbertura";
 // responder antes de liberar login e cadastro. Sem citar servidor, API ou demora
 // (abertura-profissional, PAR-10, DEC-40).
 //
-// Abertura IGUAL a do Client (DEC-238, Andre 21/11), so com as cores do ICONE do
-// Partner (DEC-236): fundo `background` (#FFFFFF, o do splash nativo), V do icone
-// (o PNG, sem tinta no claro; no escuro, oculto por ora, green), titulo
-// `textPrimary`, corpo `textSecondary` e marca-texto `green` + `onGreen`. O layout
-// e o do Client, copiado: V grande, parado, com o centro a 22% da altura; a dica a
-// 50% da altura, margens de 28, Archivo 800 de 25 (linha de 38) e corpo de 14.
-// Sem barra de carregamento (DEC-237).
+// Abertura do Partner (DEC-236): fundo `background` (#FFFFFF, o do splash nativo)
+// e o V do icone. A composicao e CENTRADA, como bloco de marca: o V, o nome
+// VUPTH embaixo dele e a dica por ultimo. O desenho pequeno que ficava com o V
+// colado no topo e a frase a 50% da altura deixava um vazio grande embaixo e a
+// frase quebrava alinhada a esquerda — o texto agora e centralizado por linha.
 //
 // MINIMO DE 4 s (DEC-232): mesmo com o portao aberto antes, a tela so comeca a sair
-// passados 4 s. A dica RESPIRA em laco (escala e opacidade, ease in-out); com
-// "reduzir movimento" ligado, nada anima e a saida e imediata (apos os 4 s).
+// passados 4 s. A dica RESPIRA em laco (escala e opacidade, ease in-out, os MESMOS
+// numeros do Client — DEC-238); com "reduzir movimento" ligado, nada anima e a
+// saida e imediata (apos os 4 s).
 // Uma dica por abertura, sorteada pela rotacao guardada no aparelho; so as do
 // mockup aprovado, sem dica de multa ou punicao (DEC-235).
 
@@ -52,17 +51,31 @@ export const FADE_IN_MS = 450;
  */
 export const MARCA_TEXTO = { duracaoMs: 600, atrasoMs: 300 };
 
-/** O LAYOUT da abertura, os mesmos numeros do Client (DEC-238): so as cores mudam. */
+/**
+ * O LAYOUT da abertura, em um lugar so. O desenho e o mesmo nos dois apps (DEC-68,
+ * referencia do Partner): bloco de marca centrado — V, nome VUPTH e a dica.
+ */
 export const LAYOUT_DA_ABERTURA = {
-  /** Centro do V, como fracao da altura da tela (o V tem o tamanho do V do splash). */
-  centroDoV: 0.22,
-  /** Topo do bloco da dica, como fracao da altura da tela. */
-  topoDaDica: 0.5,
-  /** Margem lateral do bloco da dica. */
+  /** Respiro lateral do bloco (a dica nao encosta na borda). */
   margemLateral: 28,
+  /** Largura maxima do texto: em tela larga a frase nao vira uma linha so. */
+  larguraMaximaDoTexto: 560,
+  /** Distancia entre o bloco da marca (V + nome) e a dica. */
+  espacoAposOMarca: 52,
+  /** Distancia entre o V e o nome VUPTH. */
+  espacoEntreVupth: 14,
+  /** O nome da marca: Archivo 800, caixa alta, espacado como no logo. */
+  fonteDoNome: "Archivo_800ExtraBold",
+  tamanhoDoNome: 20,
+  espacoDaLetraDoNome: 7,
+  /** A dica: Archivo 800, os mesmos numeros do Client (DEC-238). */
   fonteDoTitulo: "Archivo_800ExtraBold",
   tamanhoDoTitulo: 25,
   alturaDaLinhaDoTitulo: 38,
+  /** Em tela larga (web) a mesma frase cabe maior, sem mudar a proporcao. */
+  tamanhoDoTituloLargo: 30,
+  alturaDaLinhaDoTituloLargo: 44,
+  /** A linha menor abaixo da dica, quando a dica tem `detalhe`. */
   tamanhoDoCorpo: 14,
   espacoTituloCorpo: 10,
 };
@@ -77,12 +90,14 @@ type Props = {
 
 export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props) {
   const { width, height } = useWindowDimensions();
-  const { escuro, cores } = useTema();
+  const { cores } = useTema();
   const v = tamanhoDoV(width, height);
-  // O PNG do V e uma forma so, com transparencia: no claro fica como o icone; no
-  // escuro (oculto por ora) o V vira green, senao seria forest sobre forest.
-  const tinta = escuro ? { tintColor: cores.green } : null;
+  const larga = width >= 768;
+  // O PNG do V e uma forma so, com transparencia: aqui ele recebe a tinta do texto
+  // (forest no claro), porque o V do arquivo do icone e um verde apagado que nao e
+  // token da marca. Sem tint, o V saia #2E4C2F.
   const [respiro] = useState(() => new Animated.Value(0));
+  const [entradaMarca] = useState(() => new Animated.Value(0));
   const [entradaDica] = useState(() => new Animated.Value(0));
   const [marca] = useState(() => new Animated.Value(0));
   const [saida] = useState(() => new Animated.Value(0));
@@ -96,6 +111,23 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   useEffect(() => {
     aoSair.current = onSaiu;
   }, [onSaiu]);
+
+  // O bloco da marca entra junto (V e nome sobem e aparecem), uma vez por abertura.
+  useEffect(() => {
+    if (failed) return;
+    movimentoReduzido().then((reduzido) => {
+      if (reduzido) {
+        entradaMarca.setValue(1);
+        return;
+      }
+      Animated.timing(entradaMarca, {
+        toValue: 1,
+        duration: 520,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    });
+  }, [failed, entradaMarca]);
 
   // Uma dica por abertura: chega quando o armazenamento responder e nunca atrasa a saida.
   useEffect(() => {
@@ -118,8 +150,9 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
     };
   }, [failed]);
 
-  // A dica entra (fade) e respira em laco, a partir da montagem do laco: so depois de
-  // saber se a pessoa pediu para reduzir o movimento. Reduzido: dica parada e inteira.
+  // A dica entra (fade + sobe) e respira em laco, a partir da montagem do laco: so
+  // depois de saber se a pessoa pediu para reduzir o movimento. Reduzido: dica
+  // parada e inteira.
   useEffect(() => {
     vivo.current = true;
     if (failed || !dica) return;
@@ -169,6 +202,15 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   const achada = dica?.marcada ? palavras.indexOf(dica.marcada) : -1;
   const indiceMarcada = achada >= 0 ? achada : palavras.length - 1;
 
+  const tamanhoDaFonte = larga ? LAYOUT_DA_ABERTURA.tamanhoDoTituloLargo : LAYOUT_DA_ABERTURA.tamanhoDoTitulo;
+  const alturaDaLinha = larga ? LAYOUT_DA_ABERTURA.alturaDaLinhaDoTituloLargo : LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo;
+  const textoDaDica = {
+    fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo,
+    fontSize: tamanhoDaFonte,
+    lineHeight: alturaDaLinha,
+    letterSpacing: -0.2,
+  } as const;
+
   if (failed) {
     return (
       <View className="flex-1 items-center justify-center bg-vupth-background px-6">
@@ -178,7 +220,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
             resizeMode="contain"
             accessibilityLabel="Vupth"
             testID="abertura-v"
-            style={[v, tinta]}
+            style={[v, { tintColor: cores.textPrimary }]}
           />
           <View className="items-center gap-2">
             <Text className="font-heading text-lg text-vupth-textPrimary text-center">Não foi possível abrir o app</Text>
@@ -200,100 +242,129 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
         {
           backgroundColor: cores.background,
           alignItems: "center",
+          justifyContent: "center",
           // Enquanto sai, o toque atravessa: a tela seguinte ja esta montada embaixo.
           pointerEvents: saindo ? "none" : "auto",
           opacity: saida.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
         },
       ]}
     >
-      {/* O V, parado, grande, na metade de cima (centro a 22% da altura): o do Client. */}
-      <Animated.Image
-        testID="abertura-v-pulsando"
-        accessible
-        accessibilityLabel="Vupth, abrindo"
-        source={LOGO_V}
-        resizeMode="contain"
-        style={[v, tinta, { position: "absolute", top: Math.round(height * LAYOUT_DA_ABERTURA.centroDoV - v.height / 2) }]}
-      />
-      {dica ? (
+      <View
+        style={{
+          width: "100%",
+          maxWidth: 720,
+          alignItems: "center",
+          paddingHorizontal: LAYOUT_DA_ABERTURA.margemLateral,
+        }}
+      >
+        {/* Bloco de marca: o V do icone e o nome, centrados. Ele entra inteiro. */}
         <Animated.View
-          testID="abertura-dica"
           style={{
-            position: "absolute",
-            left: LAYOUT_DA_ABERTURA.margemLateral,
-            right: LAYOUT_DA_ABERTURA.margemLateral,
-            top: Math.round(height * LAYOUT_DA_ABERTURA.topoDaDica),
-            opacity: Animated.multiply(
-              entradaDica,
-              respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.opacidadeMinima] }),
-            ),
-            transform: [{ scale: respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.escalaMaxima] }) }],
+            alignItems: "center",
+            opacity: entradaMarca,
+            transform: [{ translateY: entradaMarca.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
           }}
         >
-          {/* Palavra a palavra, em linha que quebra: o marca-texto e um View (fundo green, folga
-              vertical, sem overflow), nao um Text aninhado — a palavra sozinha na 2a linha, com
-              acento, nao e cortada em cima. */}
-          <View
-            testID="abertura-dica-titulo"
+          <Animated.Image
+            testID="abertura-v-pulsando"
             accessible
-            accessibilityLabel={dica.titulo}
-            style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}
+            accessibilityLabel="Vupth, abrindo"
+            source={LOGO_V}
+            resizeMode="contain"
+            style={[v, { tintColor: cores.textPrimary }]}
+          />
+          <Text
+            testID="abertura-nome"
+            accessible={false}
+            style={{
+              marginTop: LAYOUT_DA_ABERTURA.espacoEntreVupth,
+              fontFamily: LAYOUT_DA_ABERTURA.fonteDoNome,
+              fontSize: LAYOUT_DA_ABERTURA.tamanhoDoNome,
+              letterSpacing: LAYOUT_DA_ABERTURA.espacoDaLetraDoNome,
+              color: cores.textPrimary,
+              // O espaco a direita da ultima letra vem do letterSpacing: sem a
+              // correcao o nome parece descentrado para a esquerda.
+              paddingLeft: LAYOUT_DA_ABERTURA.espacoDaLetraDoNome,
+            }}
           >
-            {palavras.map((palavra, i) =>
-              i === indiceMarcada ? (
-                <Fragment key={`${palavra}-${i}`}>
-                <View
-                  testID="abertura-dica-marca"
-                  style={{ borderRadius: 4, paddingHorizontal: 4, paddingVertical: 3 }}
-                >
-                  {/* A "caneta": o fundo green cresce de 0 a 100% da largura atras da palavra, que fica
-                      legivel o tempo todo (onGreen sobre o fundo branco da abertura e sobre o green). */}
-                  <Animated.View
-                    testID="abertura-dica-marca-fundo"
-                    style={{
-                      position: "absolute",
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      backgroundColor: cores.green,
-                      borderRadius: 4,
-                      width: marca.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
-                    }}
-                  />
-                  <Text style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo, color: cores.onGreen }}>
-                    {palavra}
-                  </Text>
-                </View>
-                {/* O espaco depois da palavra marcada, fora do marca-texto (a frase segue). */}
-                {i < palavras.length - 1 ? (
-                  <Text
-                    className="text-vupth-textPrimary"
-                    style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo }}
-                  >
-                    {" "}
-                  </Text>
-                ) : null}
-                </Fragment>
-              ) : (
-                <Text
-                  key={`${palavra}-${i}`}
-                  className="text-vupth-textPrimary"
-                  style={{ fontFamily: LAYOUT_DA_ABERTURA.fonteDoTitulo, fontSize: LAYOUT_DA_ABERTURA.tamanhoDoTitulo, lineHeight: LAYOUT_DA_ABERTURA.alturaDaLinhaDoTitulo }}
-                >
-                  {palavra}
-                  {" "}
-                </Text>
-              ),
-            )}
-          </View>
-          {dica.detalhe ? (
-            <Text testID="abertura-dica-detalhe" className="text-vupth-textSecondary" style={{ fontSize: LAYOUT_DA_ABERTURA.tamanhoDoCorpo, marginTop: LAYOUT_DA_ABERTURA.espacoTituloCorpo }}>
-              {dica.detalhe}
-            </Text>
-          ) : null}
+            VUPTH
+          </Text>
         </Animated.View>
-      ) : null}
-      <View style={{ position: "absolute", bottom: 24, left: 24, right: 24 }}>
+
+        {dica ? (
+          <Animated.View
+            testID="abertura-dica"
+            style={{
+              alignItems: "center",
+              marginTop: LAYOUT_DA_ABERTURA.espacoAposOMarca,
+              width: "100%",
+              opacity: Animated.multiply(
+                entradaDica,
+                respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.opacidadeMinima] }),
+              ),
+              transform: [{ scale: respiro.interpolate({ inputRange: [0, 1], outputRange: [1, RESPIRACAO.escalaMaxima] }) }],
+            }}
+          >
+            {/* Palavra a palavra, em linha que quebra e e CENTRADA por linha: o marca-texto
+                e um View (fundo green, folga vertical, sem overflow), nao um Text aninhado —
+                a palavra sozinha na 2a linha, com acento, nao e cortada em cima. */}
+            <View
+              testID="abertura-dica-titulo"
+              accessible
+              accessibilityLabel={dica.titulo}
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "center",
+                alignItems: "center",
+                width: "100%",
+                maxWidth: LAYOUT_DA_ABERTURA.larguraMaximaDoTexto,
+              }}
+            >
+              {palavras.map((palavra, i) =>
+                i === indiceMarcada ? (
+                  <Fragment key={`${palavra}-${i}`}>
+                    <View testID="abertura-dica-marca" style={{ borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 }}>
+                      {/* A "caneta": o fundo green cresce de 0 a 100% da largura atras da palavra,
+                          que fica legivel o tempo todo (onGreen sobre o branco e sobre o green). */}
+                      <Animated.View
+                        testID="abertura-dica-marca-fundo"
+                        style={{
+                          position: "absolute",
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          backgroundColor: cores.green,
+                          borderRadius: 6,
+                          width: marca.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
+                        }}
+                      />
+                      <Text style={[textoDaDica, { color: cores.onGreen }]}>{palavra}</Text>
+                    </View>
+                    {/* O espaco depois da palavra marcada, fora do marca-texto (a frase segue). */}
+                    {i < palavras.length - 1 ? <Text style={[textoDaDica, { color: cores.textPrimary }]}> </Text> : null}
+                  </Fragment>
+                ) : (
+                  <Text key={`${palavra}-${i}`} style={[textoDaDica, { color: cores.textPrimary }]}>
+                    {palavra}
+                    {i < palavras.length - 1 ? " " : ""}
+                  </Text>
+                ),
+              )}
+            </View>
+            {dica.detalhe ? (
+              <Text
+                testID="abertura-dica-detalhe"
+                className="text-vupth-textSecondary"
+                style={{ fontSize: LAYOUT_DA_ABERTURA.tamanhoDoCorpo, marginTop: LAYOUT_DA_ABERTURA.espacoTituloCorpo, textAlign: "center" }}
+              >
+                {dica.detalhe}
+              </Text>
+            ) : null}
+          </Animated.View>
+        ) : null}
+      </View>
+      <View style={{ position: "absolute", bottom: 24, left: 24, right: 24, opacity: 0.35 }}>
         <CommitDoCodigo />
       </View>
     </Animated.View>
