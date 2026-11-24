@@ -14,7 +14,13 @@ import { gravarItem, lerItem } from "@lib/armazenamentoOpcional";
 export type DicaDaAbertura = { titulo: string; marcada?: string; detalhe?: string };
 
 export const DICAS_DA_ABERTURA: readonly DicaDaAbertura[] = [
-  { titulo: "Organize a fila. Chegue na hora.", marcada: "fila" },
+  {
+    titulo: "Organize a fila. Chegue na hora.",
+    marcada: "fila",
+    // A linha de apoio explica a mesmo frase para os dois lados da fila: quem atende
+    // ganha organizacao, quem espera ganha tempo. O titulo sozinho ficaria so na acao.
+    detalhe: "Organização para quem atende. Tempo para quem espera.",
+  },
 ];
 
 const CHAVE = "abertura.frase.indice";
