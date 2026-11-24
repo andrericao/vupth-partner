@@ -6,20 +6,20 @@ import { useTema } from "@hooks/useTema";
 import { useCortinaStore } from "@store/cortina.store";
 
 // A CORTINA DA MARCA (ver src/store/cortina.store.ts): um circulo da cor da marca nasce
-// no meio da abertura (perto do V), cobre a tela, a navegacao acontece por baixo e ele
-// ENCOLHE PARA O CANTO SUPERIOR DIREITO, revelando o app na diagonal — como na referencia
-// do Laboratorio Estudio Mangue, em que o circulo morre no canto do botao que foi tocado.
+// no CANTO SUPERIOR DIREITO, cresce varrendo a tela na diagonal ate cobrir, a navegacao
+// acontece por baixo e ele fecha de volta no mesmo canto, revelando o app.
+//
+// E o gesto da referencia do Laboratorio Estudio Mangue: o circulo nasce e morre no canto
+// do botao que foi tocado (la, o "Entrar" no alto a direita). A ancora ser a mesma nos dois
+// sentidos e o que amarra a abertura a tela seguinte.
 //
 // A cortina mora no layout raiz, ACIMA do Slot, para sobreviver a troca de rota enquanto
-// cobre. Quem pede para cobrir e a abertura, que entrega a rota.
-//
-// Sem `clip-path`: o circulo e um View redondo grande o bastante para cobrir a tela a
-// partir de qualquer ponto, escalado de 0 a 1. Ao cobrir, a posicao troca para o canto
-// (invisivel, a tela ja esta coberta) e a escala volta a 0 dali.
+// cobre. Sem `clip-path`: o circulo e um View redondo com raio = diagonal (cobre a tela a
+// partir do canto), escalado de 0 a 1.
 //
 // Com "reduzir movimento" ligado, a troca e seca: navega e some, sem animacao.
-const COBRIR = { duracaoMs: 360, atrasoMs: 40 };
-const REVELAR = { duracaoMs: 420 };
+const COBRIR = { duracaoMs: 400, atrasoMs: 30 };
+const REVELAR = { duracaoMs: 440 };
 
 export function CortinaDeMarca() {
   const { width, height } = useWindowDimensions();
@@ -27,11 +27,9 @@ export function CortinaDeMarca() {
   const alvo = useCortinaStore((s) => s.alvo);
   const encerrar = useCortinaStore((s) => s.encerrar);
   const [escala] = useState(() => new Animated.Value(0));
-  // De onde o circulo encolhe: o meio da abertura ao cobrir, o canto ao revelar.
-  const [ancora, setAncora] = useState({ x: width / 2, y: height * 0.4 });
   const vivo = useRef(true);
 
-  // Raio para cobrir a tela a partir de qualquer ancora: a diagonal.
+  // Raio para cobrir a tela a partir do canto: a diagonal.
   const raio = Math.hypot(width, height);
 
   useEffect(() => {
@@ -47,13 +45,12 @@ export function CortinaDeMarca() {
     escala.setValue(0);
     movimentoReduzido().then((reduzido) => {
       if (cancelado || !vivo.current) return;
-      // O circulo nasce no meio da abertura (perto do V) e so encolhe para o canto ao revelar.
-      setAncora({ x: width / 2, y: height * 0.4 });
       if (reduzido) {
         router.replace(alvo.rota as never);
         encerrar();
         return;
       }
+      // Cresce do canto superior direito, varrendo a tela para o inferior esquerdo.
       Animated.timing(escala, {
         toValue: 1,
         duration: COBRIR.duracaoMs,
@@ -64,10 +61,9 @@ export function CortinaDeMarca() {
         if (!finished || cancelado || !vivo.current) return;
         // A tela de destino entra com a tela coberta: o corte fica escondido.
         router.replace(alvo.rota as never);
-        // Troca a ancora para o canto com a tela coberta: o circulo passa a encolher dali.
-        setAncora({ x: width, y: 0 });
         requestAnimationFrame(() => {
           if (cancelado || !vivo.current) return;
+          // Fecha de volta no mesmo canto, revelando o app na diagonal.
           Animated.timing(escala, {
             toValue: 0,
             duration: REVELAR.duracaoMs,
@@ -82,7 +78,7 @@ export function CortinaDeMarca() {
     return () => {
       cancelado = true;
     };
-  }, [alvo, encerrar, escala, width, height]);
+  }, [alvo, encerrar, escala]);
 
   if (!alvo) return null;
 
@@ -95,8 +91,9 @@ export function CortinaDeMarca() {
           width: raio * 2,
           height: raio * 2,
           borderRadius: raio,
-          left: ancora.x - raio,
-          top: ancora.y - raio,
+          // Centro no canto superior direito: left = width - raio, top = -raio.
+          left: width - raio,
+          top: -raio,
           backgroundColor: cores.green,
           transform: [{ scale: escala }],
         }}
