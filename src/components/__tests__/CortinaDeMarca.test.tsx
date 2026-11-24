@@ -7,9 +7,9 @@ import { CortinaDeMarca } from "../CortinaDeMarca";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 
-// A cortina (motion da abertura): uma folha da cor da marca sobe, cobre a abertura e
-// continua subindo ate sair, revelando o app de baixo para cima. O que da para provar
-// aqui e a ORDEM (navega com a tela coberta e so entao revela) e o reduzir-movimento.
+// A cortina (motion da abertura): um circulo da cor da marca nasce perto do V, cobre a
+// abertura e encolhe para o canto superior direito, revelando o app na diagonal. O que da
+// para provar aqui e a ORDEM (navega com a tela coberta e so entao revela) e o reduzir-movimento.
 describe("CortinaDeMarca", () => {
   const cores = coresDoTema("claro");
 
@@ -30,16 +30,17 @@ describe("CortinaDeMarca", () => {
     expect(queryByTestId("cortina")).toBeNull();
   });
 
-  it("com alvo desenha a folha da marca da largura da tela, sem navegar ainda", async () => {
+  it("com alvo desenha o circulo da marca, grande o bastante para cobrir, sem navegar ainda", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
     const { getByTestId } = render(<CortinaDeMarca />);
     await act(async () => {
       useCortinaStore.getState().cobrir({ rota: "/login" });
     });
     expect(getByTestId("cortina")).toBeTruthy();
-    const folha = StyleSheet.flatten(getByTestId("cortina-folha").props.style);
-    expect(folha).toMatchObject({ backgroundColor: cores.green, left: 0, right: 0 });
-    expect(folha.height).toBeGreaterThan(600);
+    const circulo = StyleSheet.flatten(getByTestId("cortina-circulo").props.style);
+    expect(circulo).toMatchObject({ backgroundColor: cores.green, borderRadius: circulo.width / 2 });
+    // O diametro e o dobro da diagonal: cobre a tela a partir de qualquer ancora.
+    expect(circulo.width).toBeGreaterThan(1200);
     // A navegacao so acontece DEPOIS de cobrir: o corte fica escondido.
     expect(router.replace).not.toHaveBeenCalled();
   });
