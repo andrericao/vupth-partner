@@ -1,4 +1,4 @@
-# Chega na escolha de papel ("Como você vai usar o Vupth?"), passando pela
+# Chega na escolha de papel (o titulo da entrada), passando pela
 # apresentação de primeira abertura se ela vier.
 #
 # apresentacao-parceiro (24/11): num app limpo (clearState) o app abre a
@@ -12,7 +12,8 @@ appId: ${APP_ID}
 - repeat:
     times: 60
     while:
-      notVisible: "Como você vai usar o Vupth?"
+      notVisible:
+        id: "entrada-titulo"
     commands:
       - runFlow:
           when:

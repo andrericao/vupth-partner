@@ -1,7 +1,6 @@
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinksLegais } from "@components/LinksLegais";
-import { NwButton } from "@components/nw/Button";
 import { router } from "expo-router";
 import { Store, User, ChevronRight } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
@@ -25,14 +24,16 @@ const PAPEIS: Papel[] = [
     role: "owner",
     icone: Store,
     titulo: "Sou dono de loja",
-    descricao: "Gerencie sua loja, profissionais e agenda",
+    // A descricao diz o que MUDA no dia, nao o que o app tem (lista de recurso
+    // nao ajuda a escolher: as duas servem para os dois papeis).
+    descricao: "A loja, a equipe e a agenda no mesmo lugar",
     destaque: true,
   },
   {
     role: "professional",
     icone: User,
     titulo: "Sou profissional",
-    descricao: "Atenda clientes e organize sua fila",
+    descricao: "Sua fila do dia, na ordem que você quiser",
   },
 ];
 
@@ -73,17 +74,23 @@ export default function RoleChoiceScreen() {
         contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingVertical: 48 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="px-4 gap-3 mb-12">
-          <Text className="font-display text-f15 tracking-[2px] text-vupth-textPrimary">
-            VUPTH
-          </Text>
-          <Text className="font-display text-f30 leading-[32px] text-vupth-textPrimary">
-            {isAuthenticated ? "O que você quer criar?" : "Como você vai usar o Vupth?"}
+        {/* Sem a marca solta em cima: a pessoa viu o V na abertura, e aqui ele so
+            empurrava a pergunta para baixo. A pergunta e sobre ELA, nao sobre o
+            app ("como voce vai usar" pede que ela imagine o futuro com um app
+            que acabou de conhecer). */}
+        <View className="px-4 gap-3 mb-10">
+          <Text
+            testID="entrada-titulo"
+            className="font-display text-f30 leading-[32px] text-vupth-textPrimary"
+          >
+            {isAuthenticated ? "O que você quer criar?" : "O que você faz hoje?"}
           </Text>
           <Text className="font-body text-f15 text-vupth-textSecondary">
             {isAuthenticated
               ? "É a mesma conta que você já usa — não precisa criar outra."
-              : "Organização para quem atende. Tempo para quem espera."}
+              : // A duvida numero um aqui e "e se eu escolher errado?" — e o app
+                // aceita os dois papeis. Dizer isso derruba o custo da escolha.
+                "A conta é a mesma. Dá pra ser os dois a qualquer momento."}
           </Text>
         </View>
 
@@ -128,20 +135,26 @@ export default function RoleChoiceScreen() {
             );
           })}
         </View>
+
+        {/* Quem ja tem conta e o caso menos comum: vira texto, logo abaixo dos
+            cartoes em vez de pilula no rodape. Assim a tela tem DUAS acoes (os
+            dois cartoes) e uma saida discreta, e nao tres botoes do mesmo peso.
+            Os 44 de area de toque continuam (Fitts). */}
+        {!isAuthenticated && (
+          <Pressable
+            onPress={() => router.push("/(auth)/login" as any)}
+            testID="go-login"
+            accessibilityRole="button"
+            className="self-center mt-4 py-3 px-4 active:opacity-60"
+          >
+            <Text className="font-heading text-f14 text-vupth-textPrimary underline">
+              Já tenho conta
+            </Text>
+          </Pressable>
+        )}
       </ScrollView>
 
       <View testID="entrada-rodape" className="px-4 pt-3 gap-4" style={{ paddingBottom: insets.bottom + 16 }}>
-        {/* Some pra quem ja esta logado: oferecer "entrar" a quem ja entrou era
-            o que fechava o ciclo. A pilula e a secundaria do par — a primaria
-            da tela e o cartao de papel (design-entrada, 17/10). */}
-        {!isAuthenticated && (
-          <NwButton
-            title="Entrar"
-            variant="secondary"
-            onPress={() => router.push("/(auth)/login" as any)}
-            testID="go-login"
-          />
-        )}
         {/* termos-sempre-no-rodape (PAR-13, Andre 14/11): os termos sao o ultimo elemento da tela. */}
         <CommitDoCodigo />
         <LinksLegais />

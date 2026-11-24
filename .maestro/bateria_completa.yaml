@@ -71,7 +71,8 @@ env:
     id: "abertura-carregando"
     label: "00.12d · abertura-v-pulsando · sem spinner"
 - extendedWaitUntil:
-    visible: "Como você vai usar o Vupth?"
+    visible:
+      id: "entrada-titulo"
     timeout: 120000
     label: "00.12e · abertura-v-pulsando · chega na entrada"
 # termos-no-rodape (PAR-4, Andre 15/10): Termos e Privacidade no rodape da

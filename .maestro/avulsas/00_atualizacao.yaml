@@ -40,7 +40,8 @@ env:
 - repeat:
     times: 6
     while:
-      notVisible: "Como você vai usar o Vupth?"
+      notVisible:
+        id: "entrada-titulo"
     commands:
       - runFlow:
           file: ../apoio/fechar_anr.yaml
@@ -54,12 +55,14 @@ env:
             - tapOn:
                 id: "apresentacao-pular"
       - extendedWaitUntil:
-          visible: "Como você vai usar o Vupth?"
+          visible:
+            id: "entrada-titulo"
           timeout: 20000
           optional: true
     label: "00.04a · espera a entrada (tocando em Wait no aviso do Android)"
 - extendedWaitUntil:
-    visible: "Como você vai usar o Vupth?"
+    visible:
+      id: "entrada-titulo"
     timeout: 10000
     label: "00.04 · espera a entrada"
 # maestro-atualizacao-por-commit (Andre, 28/10): o setup.sh guarda o commit ja

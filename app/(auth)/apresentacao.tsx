@@ -22,8 +22,9 @@ import { useEntrada } from "@lib/motion";
  * Apresentacao de primeira abertura do parceiro: tres passos, uma ideia por
  * tela, antes da escolha de papel.
  *
- * Por que existe: o app abria direto em "Como você vai usar o Vupth?", uma
- * pergunta que so faz sentido depois que a pessoa entendeu o que o app faz.
+ * Por que existe: o app abria direto na escolha de papel ("O que você faz
+ * hoje?"), uma pergunta que so faz sentido depois que a pessoa entendeu o que
+ * o app faz.
  * A apresentacao e essa introducao — curta, com o produto desenhado, e com
  * saida a vista.
  *
