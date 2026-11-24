@@ -1,0 +1,25 @@
+# Chega na escolha de papel ("Como você vai usar o Vupth?"), passando pela
+# apresentação de primeira abertura se ela vier.
+#
+# apresentacao-parceiro (24/11): num app limpo (clearState) o app abre a
+# apresentação ANTES da escolha de papel — três passos com progresso e "Pular".
+# "Pular" sai em UM toque; nas aberturas seguintes ela não aparece. Por isso o
+# laço: enquanto a entrada não chega, se a apresentação estiver na tela, pula.
+#
+# Rodar DEPOIS do launchApp (com ou sem clearState) e ANTES de esperar a entrada.
+appId: ${APP_ID}
+---
+- repeat:
+    times: 60
+    while:
+      notVisible: "Como você vai usar o Vupth?"
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "apresentacao-pular"
+          commands:
+            - tapOn:
+                id: "apresentacao-pular"
+      - waitForAnimationToEnd:
+          timeout: 2000

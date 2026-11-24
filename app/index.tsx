@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { ServerWarmup } from "@components/ServerWarmup";
 import { useAuthStore } from "@store/auth.store";
-import { getPostLoginRoute } from "@lib/routing";
+import { getEntryRoute } from "@lib/routing";
+import { useApresentacaoStore } from "@store/apresentacao.store";
 import { waitForBackend } from "@lib/readiness";
 import { ambienteDaApiConfere } from "@lib/ambienteDaApi";
 import { useCortinaStore } from "@store/cortina.store";
@@ -39,6 +40,12 @@ export default function RootIndex() {
     useAuthStore.getState().loadStoredTokens();
   }, []);
 
+  // O "ja viu a apresentacao" tambem: quem chega pela primeira vez ve a
+  // introducao antes da escolha de papel (ver getEntryRoute).
+  useEffect(() => {
+    void useApresentacaoStore.getState().restaurar();
+  }, []);
+
   const cobrir = useCortinaStore((s) => s.cobrir);
   // "Pronto" espera tambem o token local (SecureStore): sem isso a abertura sairia e
   // sobraria um <Loading /> por cima da Home.
@@ -48,8 +55,13 @@ export default function RootIndex() {
   // Ver src/components/CortinaDeMarca.tsx.
   const aoSair = useCallback(() => {
     const roles = user?.roles ?? [];
-    const rota = isAuthenticated && roles.length > 0 ? getPostLoginRoute(roles) : "/(auth)";
-    cobrir({ rota });
+    cobrir({
+      rota: getEntryRoute({
+        isAuthenticated,
+        roles,
+        apresentacaoVista: useApresentacaoStore.getState().vista,
+      }),
+    });
   }, [cobrir, isAuthenticated, user]);
 
   if (phase === "failed") return <ServerWarmup failed onRetry={warmUp} />;
