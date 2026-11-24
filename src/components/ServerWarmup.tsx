@@ -114,8 +114,8 @@ type Props = {
   onRetry?: () => void;
   /** Portao aberto: passados os 4 s a tela sai e `onSaiu` avisa que ja pode ser trocada. */
   pronto?: boolean;
-  /** Avisa que a abertura terminou e entrega o centro do V: e ali que a cortina nasce. */
-  onSaiu?: (centro: { x: number; y: number }) => void;
+  /** Avisa que a abertura terminou: a cortina (no layout raiz) cobre e revela o app. */
+  onSaiu?: () => void;
 };
 
 export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props) {
@@ -132,7 +132,6 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
   const [entradaDica] = useState(() => new Animated.Value(0));
   const [marca] = useState(() => new Animated.Value(0));
   const [saindo, setSaindo] = useState(false);
-  const vRef = useRef<View>(null);
   const [minimo, setMinimo] = useState(false);
   const [dica, setDica] = useState<DicaDaAbertura | null>(null);
   const vivo = useRef(true);
@@ -222,39 +221,18 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
     };
   }, [failed, dica, respiro, entradaDica, marca]);
 
-  // Saida: passados os 4 s e com o portao aberto, entrega o centro do V para a cortina
-  // nascer ali (ver src/components/CortinaDeMarca.tsx). A abertura nao faz mais fade: a
-  // cortina cobre a tela e a navegacao acontece por baixo dela.
+  // Saida: passado o minimo e com o portao aberto, avisa quem monta a cortina
+  // (src/components/CortinaDeMarca.tsx). A abertura nao faz fade: a folha sobe, cobre a
+  // tela e a navegacao acontece por baixo dela.
   const podeSair = pronto && minimo && !failed;
   useEffect(() => {
     if (!podeSair) return;
-    // Se a medida nao responder (teste, view ainda nao montada), o centro cai no meio
-    // da area da marca — o circulo nasce perto do V em vez de sumir.
-    const semMedida = { x: width / 2, y: height * 0.4 };
-    let entregue = false;
-    const entregar = (centro: { x: number; y: number }) => {
-      if (entregue) return;
-      entregue = true;
-      aoSair.current?.(centro);
-    };
-    movimentoReduzido().then((reduzido) => {
+    movimentoReduzido().then(() => {
       if (!vivo.current) return;
       setSaindo(true);
-      if (reduzido) {
-        entregar(semMedida);
-        return;
-      }
-      const no = vRef.current as unknown as {
-        measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void;
-      } | null;
-      if (!no?.measureInWindow) {
-        entregar(semMedida);
-        return;
-      }
-      no.measureInWindow((x, y, w, h) => entregar({ x: x + w / 2, y: y + h / 2 }));
-      setTimeout(() => entregar(semMedida), 60);
+      aoSair.current?.();
     });
-  }, [podeSair, width, height]);
+  }, [podeSair]);
 
   // O marca-texto cai na palavra escolhida da frase (`marcada`); sem ela, na ultima.
   // A pontuacao fica FORA da marca: em "Chegue na hora." o ponto nao entra na caixa.
@@ -366,8 +344,6 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
             // "upth". Em tela larga o bloco deitado ocupa menos altura e le como marca.
             <View testID="abertura-lockup-horizontal" style={{ flexDirection: "row", alignItems: "flex-end" }}>
               <View
-                ref={vRef}
-                collapsable={false}
                 style={{
                   position: "relative",
                   width: vNoLockup.width,
@@ -406,7 +382,7 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
           ) : (
             // LOCKUP VERTICAL: V em cima, "vupth" embaixo.
             <>
-              <View ref={vRef} collapsable={false} style={{ position: "relative", width: v.width, height: v.height }}>
+              <View style={{ position: "relative", width: v.width, height: v.height }}>
                 {rastroDoV(v)}
                 <Animated.Image
                   testID="abertura-v-pulsando"

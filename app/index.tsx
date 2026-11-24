@@ -44,16 +44,13 @@ export default function RootIndex() {
   // sobraria um <Loading /> por cima da Home.
   const pronto = phase === "ready" && !isLoading;
 
-  // A abertura entrega o centro do V e a rota; a cortina (no layout raiz) cobre a tela,
-  // navega por baixo e volta revelando o app. Ver src/components/CortinaDeMarca.tsx.
-  const aoSair = useCallback(
-    (centro: { x: number; y: number }) => {
-      const roles = user?.roles ?? [];
-      const rota = isAuthenticated && roles.length > 0 ? getPostLoginRoute(roles) : "/(auth)";
-      cobrir({ ...centro, rota });
-    },
-    [cobrir, isAuthenticated, user],
-  );
+  // A cortina (no layout raiz) cobre a tela, navega por baixo e sobe revelando o app.
+  // Ver src/components/CortinaDeMarca.tsx.
+  const aoSair = useCallback(() => {
+    const roles = user?.roles ?? [];
+    const rota = isAuthenticated && roles.length > 0 ? getPostLoginRoute(roles) : "/(auth)";
+    cobrir({ rota });
+  }, [cobrir, isAuthenticated, user]);
 
   if (phase === "failed") return <ServerWarmup failed onRetry={warmUp} />;
   return <ServerWarmup pronto={pronto} onSaiu={aoSair} />;
