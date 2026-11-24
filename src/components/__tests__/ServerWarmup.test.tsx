@@ -3,7 +3,7 @@ import { act, fireEvent, render as renderPuro } from "@testing-library/react-nat
 import { renderWithProvider as render } from "../../test-utils/renderWithProvider";
 import { coresDoTema } from "@theme/tema";
 import { dicaDestaAbertura } from "@lib/dicasDaAbertura";
-import { CHEGADA, FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
+import { CHEGADA, ESPERA_DA_DICA_MS, FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
 
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -218,7 +218,8 @@ describe("ServerWarmup", () => {
     it("os MESMOS numeros do Client: ciclo 3,6 s, escala ate 1,04, opacidade ate 80%, fade-in de 450 ms", () => {
       expect(RESPIRACAO).toEqual({ cicloMs: 3600, escalaMaxima: 1.04, opacidadeMinima: 0.8 });
       expect(FADE_IN_MS).toBe(450);
-      expect(MINIMO_MS).toBe(4000);
+      expect(MINIMO_MS).toBe(1300);
+      expect(ESPERA_DA_DICA_MS).toBe(1500);
       expect(LAYOUT_DA_ABERTURA).toEqual({
         margemLateral: 28,
         larguraMaximaDoTexto: 560,
@@ -258,7 +259,7 @@ describe("ServerWarmup", () => {
       expect(desenho).toHaveLength(1);
       expect(desenho[0][1]).toMatchObject({
         toValue: 1,
-        delay: CHEGADA.nomeAtrasoMs + CHEGADA.nomeDuracaoMs + MARCA_TEXTO.atrasoMs,
+        delay: ESPERA_DA_DICA_MS + MARCA_TEXTO.atrasoMs,
         useNativeDriver: false,
       });
     });

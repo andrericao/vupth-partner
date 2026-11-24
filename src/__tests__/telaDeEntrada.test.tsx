@@ -123,7 +123,7 @@ describe.each(TEMAS)("tela de entrada no tema %s", (tema) => {
   it("o fundo e o background do tema e os titulos passam em 4,5:1 sobre ele", () => {
     abrir();
     const tela = fundo();
-    for (const texto of ["VUPTH", "Como você vai usar o Vupth?", "Escolha seu papel para começar."]) {
+    for (const texto of ["VUPTH", "Como você vai usar o Vupth?", "Organização para quem atende. Tempo para quem espera."]) {
       expect(contrasteDasClasses(screen.getByText(texto), tela, tema)).toBeGreaterThanOrEqual(4.5);
     }
     expect(tokenDaClasse(screen.getByText("VUPTH"), "text")).toBe("textPrimary");

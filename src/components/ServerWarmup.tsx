@@ -39,8 +39,17 @@ export function tamanhoDoV(larguraDaTela: number, alturaDaTela: number) {
   return { width, height: Math.round(width * (ARQUIVO_DO_V.altura / ARQUIVO_DO_V.largura)) };
 }
 
-/** Tempo minimo da abertura (DEC-232): vale mesmo com o servidor quente. */
-export const MINIMO_MS = 4000;
+/**
+ * Tempo minimo da abertura: so o necessario para a chegada do V e o nome entrarem. Eram
+ * 4 s fixos (DEC-232), que seguravam todo mundo — inclusive com o servidor quente — para
+ * a frase ser lida. A frase deixou de ser o ponto da abertura; a cortina e.
+ */
+export const MINIMO_MS = 1300;
+/**
+ * A frase so entra se a espera passar disto. Em abertura rapida ela nem aparece: a pessoa
+ * ve a marca e ja esta no app. Em cold start (Render hibernando), ela cobre a espera real.
+ */
+export const ESPERA_DA_DICA_MS = 1500;
 /**
  * A respiracao, com os MESMOS numeros e nomes do Client (DEC-238): ciclo de 3,6 s,
  * escala ate 1,04 e opacidade ate 80%. (A B de 1,025 e 90% nao aparecia no celular.)
@@ -195,12 +204,12 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
         marca.setValue(1);
         return;
       }
-      // A frase so entra depois que o V assentou e o nome apareceu: a abertura conta uma
-      // historia (chegada -> marca -> frase), em vez de tudo aparecer junto.
-      Animated.timing(entradaDica, { toValue: 1, duration: FADE_IN_MS, delay: CHEGADA.nomeAtrasoMs + CHEGADA.nomeDuracaoMs, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
+      // A frase so entra se a espera passar de ESPERA_DA_DICA_MS: abertura rapida termina
+      // antes disso e a pessoa nunca a ve. Com espera real, ela cobre o tempo.
+      Animated.timing(entradaDica, { toValue: 1, duration: FADE_IN_MS, delay: ESPERA_DA_DICA_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
       // O marca-texto se desenha uma vez por dica, depois do atraso; a largura nao roda no driver nativo.
       marca.setValue(0);
-      Animated.timing(marca, { toValue: 1, duration: MARCA_TEXTO.duracaoMs, delay: CHEGADA.nomeAtrasoMs + CHEGADA.nomeDuracaoMs + MARCA_TEXTO.atrasoMs, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+      Animated.timing(marca, { toValue: 1, duration: MARCA_TEXTO.duracaoMs, delay: ESPERA_DA_DICA_MS + MARCA_TEXTO.atrasoMs, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
       const meia = { duration: RESPIRACAO.cicloMs / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
       laco = Animated.loop(
         Animated.sequence([Animated.timing(respiro, { ...meia, toValue: 1 }), Animated.timing(respiro, { ...meia, toValue: 0 })])

@@ -83,7 +83,7 @@ export default function RoleChoiceScreen() {
           <Text className="font-body text-f15 text-vupth-textSecondary">
             {isAuthenticated
               ? "É a mesma conta que você já usa — não precisa criar outra."
-              : "Escolha seu papel para começar."}
+              : "Organização para quem atende. Tempo para quem espera."}
           </Text>
         </View>
 
