@@ -119,19 +119,8 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           MSG: ${{ github.event.head_commit.message }}
-        # ota-gradual (DEC-174): a producao recebe 10% dos usuarios primeiro. Olhar o Sentry e o painel
-        # do Expo; depois promover (eas update:edit <GRUPO> --rollout-percentage 100) ou voltar atras
-        # (eas update:revert-update-rollout). A guarda de compatibilidade (DEC-152) segue valendo.
-        # Sem --force de proposito: um rollout em andamento barra o proximo publish ate ser decidido.
-        # ci-ota-rollout-em-andamento: esse barramento nao deixa o CI vermelho. O EAS recusa sem
-        # publicar nada; o passo vira aviso amarelo (OTA pulado) e o codigo vai no proximo OTA,
-        # depois que o Andre promover ou reverter. Qualquer outra falha do EAS continua reprovando.
-        run: |
-          set +e
-          eas update --branch production --environment production --rollout-percentage 10 --message "$MSG" --non-interactive 2>&1 | tee ota.log
-          rc=${PIPESTATUS[0]}
-          if [ "$rc" -ne 0 ] && grep -q "Cannot start a rollout while another rollout is in progress" ota.log; then
-            echo "::warning title=OTA de producao pulado::ja ha um rollout em andamento (DEC-174). Promover: eas update:edit <GRUPO> --rollout-percentage 100 --branch production. Reverter: eas update:revert-update-rollout --branch production. Depois, novo push na main publica este codigo."
-            exit 0
-          fi
-          exit "$rc"
+        # ota-producao-direto-100 (DEC-243, 25/11; revoga a escadinha da DEC-174): a producao
+        # recebe o OTA a 100% de uma vez. A guarda de compatibilidade (DEC-152) segue: so casa com
+        # build do mesmo runtime. OTA ruim volta com o workflow "Voltar o OTA de producao"
+        # (auto-rollback.yml: eas update:republish do ultimo grupo bom).
+        run: eas update --branch production --environment production --message "$MSG" --non-interactive
