@@ -1,4 +1,6 @@
+import { StyleSheet } from "react-native";
 import { render, fireEvent, screen } from "@testing-library/react-native";
+import { varsDoTema } from "@theme/tema";
 import {
   ModalDosTermos,
   PRIVACIDADE,
@@ -7,6 +9,9 @@ import {
   VERSAO_DO_TEXTO,
 } from "../TermosEPrivacidade";
 
+// No jest o `vars()` do NativeWind devolve vazio (o runtime nao esta montado);
+// aqui ele vira identidade para o teste poder ler as variaveis no style.
+jest.mock("nativewind", () => ({ vars: (v: object) => v }));
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 // termos-telas-no-app (PAR-2, DEC-207): a tela própria do Partner, com as abas, e o texto da parte
@@ -49,5 +54,15 @@ describe("TermosEPrivacidade", () => {
   it("o modal fica fechado sem aba", () => {
     render(<ModalDosTermos aba={null} onFechar={jest.fn()} />);
     expect(screen.queryByTestId("termos-no-app")).toBeNull();
+  });
+
+  // termos-no-escuro (25/11): o Modal vive fora da arvore da tela (outra janela no
+  // aparelho, portal no <body> na web). Sem as variaveis do tema aqui dentro, as
+  // classes `bg-vupth-*` caem no padrao CLARO e a tela fica branca no escuro.
+  it("o fundo do modal leva as variaveis do tema", () => {
+    render(<ModalDosTermos aba="uso" onFechar={jest.fn()} />);
+    const estilo = StyleSheet.flatten(screen.getByTestId("termos-no-app").props.style) as Record<string, string>;
+    expect(estilo["--vupth-background"]).toBe(varsDoTema("claro")["--vupth-background"]);
+    expect(estilo["--vupth-text-primary"]).toBe(varsDoTema("claro")["--vupth-text-primary"]);
   });
 });

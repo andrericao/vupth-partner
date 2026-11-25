@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { vars } from "nativewind";
 
 import { useTema } from "@hooks/useTema";
 
@@ -23,14 +24,20 @@ type Props = {
 export const ALTURA_MAXIMA_DO_MODAL = 0.85;
 
 export function ModalBase({ visible, aoFechar, titulo, tituloTestID, testID, rodape, children }: Props) {
-  const { veu } = useTema();
+  const { veu, vars: varsDoTemaAtual } = useTema();
   const { height } = useWindowDimensions();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={aoFechar}>
       <KeyboardAvoidingView
+        testID="modal-fundo"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1 justify-center px-6"
-        style={{ backgroundColor: veu }}
+        // O Modal vive FORA da arvore da tela: no aparelho e outra janela e, na
+        // web, um portal no <body> — as variaveis do tema ficam no <div> do app,
+        // entao elas nao chegam aqui e as classes caem no padrao CLARO. Aplicar
+        // as variaveis no proprio modal resolve nos dois (termos-e-privacidade-
+        // no-escuro, 25/11).
+        style={[vars(varsDoTemaAtual), { backgroundColor: veu }]}
       >
         <View
           testID={testID}
