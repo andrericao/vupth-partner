@@ -111,11 +111,12 @@ export function VinhetaDaFila() {
         </View>
       ))}
 
-      {/* A pilula do "Chamar" e a ancora escura, nao a verde: a unica acao
-          primaria da tela e o "Continuar" do rodape, e duas pilulas verdes
-          fariam a ilustracao parecer clicavel. */}
-      <View className="bg-vupth-forest rounded-full py-2.5 items-center">
-        <Text className="font-heading text-f13 text-vupth-green">Chamar próximo</Text>
+      {/* A pilula do "Chamar" e neutra, nao verde: a unica acao primaria da
+          tela e o "Continuar" do rodape, e duas pilulas verdes fariam a
+          ilustracao parecer clicavel. `surfaceAlt` e nao `forest`: no escuro o
+          forest E a surface, e a pilula sumia dentro do cartao. */}
+      <View className="bg-vupth-surfaceAlt rounded-full py-2.5 items-center">
+        <Text className="font-heading text-f13 text-vupth-textPrimary">Chamar próximo</Text>
       </View>
     </Cartao>
   );
