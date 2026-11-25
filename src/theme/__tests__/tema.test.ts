@@ -85,8 +85,12 @@ describe("contraste — reaplica os pares de `verificacao` do tokens.json", () =
 describe("as tres regras do escuro (design.html#tokens-escuros)", () => {
   const c = tokens.cor;
 
-  it("1. forest vira a surface", () => {
-    expect(c.surface.escuro).toBe(c.forest.claro);
+  // Ate 24/11: "forest vira a surface" — o cartao do escuro era o forest, e por
+  // isso a base do tema inteira saia verde. Decisao de 25/11: o escuro tem base
+  // propria (grafite), e o forest fica como cor de estrutura do CLARO.
+  it("1. a surface do escuro e o grafite do desenho, nao o forest", () => {
+    expect(c.surface.escuro).toBe("#171912");
+    expect(c.surface.escuro).not.toBe(c.forest.claro);
   });
 
   it("2. cada acento troca de papel: o hex claro passa a ser o TEXTO", () => {
@@ -104,8 +108,10 @@ describe("as tres regras do escuro (design.html#tokens-escuros)", () => {
     expect(c.onGreen.escuro).toBe(c.onGreen.claro);
   });
 
-  it("texto nunca e forest: no escuro forest sobre surface daria 1:1", () => {
-    expect(razao(c.forest.escuro, c.surface.escuro)).toBeCloseTo(1, 5);
+  it("texto nunca e forest: no escuro forest sobre a surface fica ilegivel", () => {
+    // Com a base neutra a razao saiu de 1:1 para ~1,27:1 — segue muito abaixo
+    // do minimo de leitura, entao a regra "texto usa textPrimary" nao mudou.
+    expect(razao(c.forest.escuro, c.surface.escuro)).toBeLessThan(1.5);
     expect(razao(c.textPrimary.escuro, c.surface.escuro)).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -136,8 +142,8 @@ describe("papeis — onde o desenho troca de token entre os temas", () => {
   });
 
   it("o painel do modal e o #163300 do desenho no escuro (design-modais.html)", () => {
-    expect(coresDoTema("escuro").painel).toBe("#163300");
-    expect(coresDoTema("escuro").sobrePainel).toBe("#1F3F0B");
+    expect(coresDoTema("escuro").painel).toBe("#171912");
+    expect(coresDoTema("escuro").sobrePainel).toBe("#20231B");
   });
 
   it.each(
@@ -198,7 +204,7 @@ describe("tema.ts", () => {
     expect(Object.keys(claro)).toHaveLength(NOMES_DE_COR.length);
     expect(Object.keys(escuro)).toEqual(Object.keys(claro));
     expect(claro["--vupth-surface"]).toBe("243 245 241");
-    expect(escuro["--vupth-surface"]).toBe("22 51 0");
+    expect(escuro["--vupth-surface"]).toBe("23 25 18");
     expect(escuro["--vupth-text-primary"]).toBe("243 245 241");
   });
 

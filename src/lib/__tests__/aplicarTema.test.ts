@@ -50,10 +50,10 @@ describe("espelharNaWeb", () => {
   it("poe as variaveis do tema, o color-scheme e o fundo no <html> (o portal do Modal herda)", () => {
     const { valores, raiz } = raizFalsa();
     espelharNaWeb("escuro", coresDoTema("escuro"), varsDoTema("escuro"), raiz);
-    expect(valores["--vupth-surface"]).toBe("22 51 0");
-    expect(valores["--vupth-painel"]).toBe("22 51 0");
+    expect(valores["--vupth-surface"]).toBe("23 25 18");
+    expect(valores["--vupth-painel"]).toBe("23 25 18");
     expect(valores["color-scheme"]).toBe("dark");
-    expect(valores["background-color"]).toBe("#0B1A04");
+    expect(valores["background-color"]).toBe("#0E0F0C");
   });
 
   it("no claro, color-scheme light e fundo branco", () => {

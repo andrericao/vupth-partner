@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { vars } from "nativewind";
+import { useTema } from "@hooks/useTema";
 import { ScreenHeader } from "@components/ScreenHeader";
 
 // termos-telas-no-app (PAR-2, DEC-207, André 14/11): o Partner tem a tela propria de Termos e
@@ -211,10 +213,17 @@ export function TermosEPrivacidade({ abaInicial = "uso", onBack }: { abaInicial?
 
 /** A tela por cima da tela atual (fora das rotas: vale tambem na entrada, antes do login). */
 export function ModalDosTermos({ aba, onFechar }: { aba: Aba | null; onFechar: () => void }) {
+  // O Modal fica fora da arvore da tela (outra janela no aparelho, portal no
+  // <body> na web): sem as variaveis do tema aqui, as classes caem no claro.
+  const { vars: varsDoTemaAtual } = useTema();
   return (
     <Modal visible={aba !== null} animationType="slide" onRequestClose={onFechar}>
       {aba && (
-        <View className="flex-1 bg-vupth-background" testID="termos-no-app">
+        <View
+          className="flex-1 bg-vupth-background"
+          style={vars(varsDoTemaAtual)}
+          testID="termos-no-app"
+        >
           <TermosEPrivacidade abaInicial={aba} onBack={onFechar} />
         </View>
       )}
