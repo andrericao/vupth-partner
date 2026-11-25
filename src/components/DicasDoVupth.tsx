@@ -1,4 +1,5 @@
 import { Modal, ScrollView, Text, View } from "react-native";
+import { vars } from "nativewind";
 import { Clock, Store, Users } from "lucide-react-native";
 import type { ComponentType } from "react";
 import { ScreenHeader } from "@components/ScreenHeader";
@@ -32,11 +33,18 @@ export const DICAS_DO_VUPTH: readonly Dica[] = [
 ];
 
 export function DicasDoVupth({ visivel, onFechar }: { visivel: boolean; onFechar: () => void }) {
-  const { cores } = useTema();
+  const { cores, vars: varsDoTemaAtual } = useTema();
 
   return (
     <Modal visible={visivel} animationType="slide" onRequestClose={onFechar}>
-      <View testID="dicas-do-vupth" className="flex-1 bg-vupth-background">
+      <View
+        testID="dicas-do-vupth"
+        className="flex-1 bg-vupth-background"
+        // O Modal fica fora da árvore da tela (outra janela no aparelho, portal
+        // no <body> na web): sem as variáveis do tema aqui, as classes caem no
+        // claro. Mesmo tratamento do ModalBase.
+        style={vars(varsDoTemaAtual)}
+      >
         <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40 }}>
           <View className="px-4">
             <ScreenHeader title="Dicas do Vupth" subtitle="O que o app faz por você." onBack={onFechar} />
