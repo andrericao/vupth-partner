@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { LinksLegais } from "@components/LinksLegais";
 import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
+import { DicasDoVupth } from "@components/DicasDoVupth";
 import { CHAVE_DO_ENCAIXE, useRecurso } from "@lib/recursos";
 import { BarraDeStatusClara } from "@components/BarraDeStatus";
 import { SkeletonTexto } from "@components/Skeleton";
@@ -17,6 +18,7 @@ import { View, Text, ScrollView, Pressable } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  Lightbulb,
   Scissors,
   Utensils,
   User,
@@ -116,6 +118,7 @@ export default function ProfessionalSettingsScreen() {
   const pilula = usePilulaTopo(rolagemRef);
   const [reportando, setReportando] = useState(false);
   const [termos, setTermos] = useState<Aba | null>(null);
+  const [dicas, setDicas] = useState(false);
   const encaixeLigado = useRecurso(CHAVE_DO_ENCAIXE);
   const [enviandoFeedback, setEnviandoFeedback] = useState(false);
 
@@ -378,6 +381,14 @@ export default function ProfessionalSettingsScreen() {
               hint="dúvidas e passo a passo do app"
               onPress={() => abrirSuporte("profissional")}
             />
+            {/* As promessas do parceiro: sairam da abertura (que agora e generica) e
+                viraram destino, para consultar quando quiser. */}
+            <MenuCard
+              icon={Lightbulb}
+              title="Dicas do Vupth"
+              hint="o que o app faz por você"
+              onPress={() => setDicas(true)}
+            />
             {/* encaixe-tela-do-profissional (PAR-8, mockup tela 4): Perfil → Encaixes, so com a chave. */}
             {encaixeLigado && (
               <MenuCard
@@ -425,6 +436,7 @@ export default function ProfessionalSettingsScreen() {
       </ScrollView>
       <PilulaVoltarAoTopo visivel={pilula.visivel} onPress={pilula.subir} />
       <ModalDosTermos aba={termos} onFechar={() => setTermos(null)} />
+      <DicasDoVupth visivel={dicas} onFechar={() => setDicas(false)} />
       <ReportarProblema visivel={reportando} onFechar={() => setReportando(false)} />
       <EnviarFeedback visivel={enviandoFeedback} onFechar={() => setEnviandoFeedback(false)} />
     </View>

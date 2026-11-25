@@ -45,7 +45,7 @@ describe("tela de entrada do Partner", () => {
 
   it("os cartoes de papel ficam, e o dono e 'Sou dono de loja'", () => {
     abrir();
-    expect(screen.getByText("Como você vai usar o Vupth?")).toBeTruthy();
+    expect(screen.getByText("O que você faz hoje?")).toBeTruthy();
     expect(screen.getByText("Sou dono de loja")).toBeTruthy();
     expect(screen.queryByText(/estabelecimento/i)).toBeNull();
     expect(screen.getByText("Sou profissional")).toBeTruthy();
@@ -53,28 +53,27 @@ describe("tela de entrada do Partner", () => {
     expect(router.push).toHaveBeenCalledWith("/(auth)/register?role=owner");
   });
 
-  it("Entrar e uma pilula secundaria da mesma altura do botao pilula, e leva ao login", () => {
+  it("'Ja tenho conta' e texto logo abaixo dos cartoes, com area de toque, e leva ao login", () => {
     abrir();
     const botao = screen.getByTestId("go-login");
-    expect(within(botao).getByText("Entrar")).toBeTruthy();
+    expect(within(botao).getByText("Já tenho conta")).toBeTruthy();
+    // A saida de quem ja tem conta e discreta (texto), nao uma terceira pilula
+    // do mesmo peso dos cartoes — mas o alvo de toque continua de 44.
     const classes: string = botao.props.className;
-    expect(classes).toContain("min-h-[54px]");
-    expect(classes).toContain("rounded-full");
-    expect(classes).toContain("bg-vupth-surface");
+    expect(classes).toContain("py-3");
     fireEvent.press(botao);
     expect(router.push).toHaveBeenCalledWith("/(auth)/login");
   });
 
-  it("o rodape (Entrar e os links legais) fica FORA da rolagem", () => {
+  it("os cartoes e o 'Ja tenho conta' rolam; os links legais ficam no rodape fixo", () => {
     abrir();
     const rolagem = within(screen.UNSAFE_getByType(ScrollView));
-    expect(rolagem.queryByTestId("go-login")).toBeNull();
-    expect(rolagem.queryByTestId("links-legais")).toBeNull();
-    const rodape = within(screen.getByTestId("entrada-rodape"));
-    expect(rodape.getByTestId("go-login")).toBeTruthy();
-    expect(rodape.getByTestId("links-legais")).toBeTruthy();
-    // os cartoes, sim, rolam
     expect(rolagem.getByTestId("role-owner")).toBeTruthy();
+    // O "Ja tenho conta" acompanha os cartoes (entrada-um-caminho, 24/11): ele
+    // nao e acao principal, nao precisa ficar preso no rodape.
+    expect(rolagem.getByTestId("go-login")).toBeTruthy();
+    expect(rolagem.queryByTestId("links-legais")).toBeNull();
+    expect(within(screen.getByTestId("entrada-rodape")).getByTestId("links-legais")).toBeTruthy();
   });
 
   it("o espaco de baixo vem do inset real do aparelho, nao de um valor fixo", () => {
@@ -90,7 +89,7 @@ describe("tela de entrada do Partner", () => {
     abrir();
     expect(screen.getByText("O que você quer criar?")).toBeTruthy();
     expect(screen.queryByTestId("go-login")).toBeNull();
-    expect(screen.queryByText("Entrar")).toBeNull();
+    expect(screen.queryByText("Já tenho conta")).toBeNull();
     // os termos ficam para todos
     expect(within(screen.getByTestId("entrada-rodape")).getByTestId("links-legais")).toBeTruthy();
     fireEvent.press(screen.getByTestId("role-owner"));
@@ -123,10 +122,10 @@ describe.each(TEMAS)("tela de entrada no tema %s", (tema) => {
   it("o fundo e o background do tema e os titulos passam em 4,5:1 sobre ele", () => {
     abrir();
     const tela = fundo();
-    for (const texto of ["VUPTH", "Como você vai usar o Vupth?", "Escolha seu papel para começar."]) {
+    for (const texto of ["O que você faz hoje?", "A conta é a mesma. Dá pra ser os dois a qualquer momento."]) {
       expect(contrasteDasClasses(screen.getByText(texto), tela, tema)).toBeGreaterThanOrEqual(4.5);
     }
-    expect(tokenDaClasse(screen.getByText("VUPTH"), "text")).toBe("textPrimary");
+    expect(tokenDaClasse(screen.getByText("O que você faz hoje?"), "text")).toBe("textPrimary");
   });
 
   it("o cartao de destaque e green: titulo, descricao e icones sao o par dele (onGreen)", () => {
@@ -134,7 +133,7 @@ describe.each(TEMAS)("tela de entrada no tema %s", (tema) => {
     const cartao = screen.getByTestId("role-owner");
     expect(tokenDaClasse(cartao, "bg")).toBe("green");
     const titulo = within(cartao).getByText("Sou dono de loja");
-    const descricao = within(cartao).getByText("Gerencie sua loja, profissionais e filas");
+    const descricao = within(cartao).getByText("A loja, a equipe e a agenda no mesmo lugar");
     expect(tokenDaClasse(titulo, "text")).toBe("onGreen");
     expect(tokenDaClasse(descricao, "text")).toBe("onGreen");
     expect(contrasteDasClasses(titulo, cartao, tema)).toBeGreaterThanOrEqual(4.5);
@@ -157,7 +156,7 @@ describe.each(TEMAS)("tela de entrada no tema %s", (tema) => {
     const cartao = screen.getByTestId("role-professional");
     expect(tokenDaClasse(cartao, "bg")).toBe("surface");
     const titulo = within(cartao).getByText("Sou profissional");
-    const descricao = within(cartao).getByText("Atenda clientes e organize sua fila");
+    const descricao = within(cartao).getByText("Sua fila do dia, na ordem que você quiser");
     expect(tokenDaClasse(titulo, "text")).toBe("textPrimary");
     expect(contrasteDasClasses(titulo, cartao, tema)).toBeGreaterThanOrEqual(4.5);
     expect(contrasteDasClasses(descricao, cartao, tema)).toBeGreaterThanOrEqual(4.5);

@@ -38,9 +38,11 @@ appId: ${APP_ID}
     script: "${output.COMMIT_ESPERADO = (typeof COMMIT !== 'undefined' && COMMIT) ? '.*(' + String(COMMIT).split(',').map(function (c) { return c.trim(); }).filter(function (c) { return c; }).join('|') + ').*' : '.+'}"
 - launchApp:
     clearState: true
-- extendedWaitUntil:
-    visible: "Como você vai usar o Vupth?"
-    timeout: 120000
+# apresentacao-parceiro (24/11): com o estado limpo, a apresentação vem antes da
+# escolha de papel; "Pular" sai em um toque e a entrada aparece.
+- runFlow:
+    file: chegar_na_entrada.yaml
+    label: "chega na entrada, passando pela apresentação se ela vier"
 - repeat:
     times: 4
     while:
@@ -56,9 +58,8 @@ appId: ${APP_ID}
           optional: true
       - stopApp
       - launchApp
-      - extendedWaitUntil:
-          visible: "Como você vai usar o Vupth?"
-          timeout: 120000
+      - runFlow:
+          file: chegar_na_entrada.yaml
 # maestro-trava-na-atualizacao: o repeat acima acaba sem erro mesmo sem o commit na
 # tela (OTA que nao chegou). Aqui reprova, com o nome do problema.
 - extendedWaitUntil:

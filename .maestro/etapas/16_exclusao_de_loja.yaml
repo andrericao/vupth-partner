@@ -89,7 +89,8 @@ appId: ${APP_ID}
     id: "delete-account-error"
     label: "16.46 · sem erro"
 - extendedWaitUntil:
-    visible: "Como você vai usar o Vupth?"
+    visible:
+      id: "entrada-titulo"
     timeout: 30000
     label: "16.47 · voltou para a entrada"
 - assertVisible:
