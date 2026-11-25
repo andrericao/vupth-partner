@@ -27,11 +27,12 @@ describe("Aparencia", () => {
     useTemaStore.setState({ preferencia: "claro", restaurado: true });
   });
 
-  it("com o escuro oculto (DEC-229): nao ha linha de Tema, so o tamanho da fonte", () => {
+  it("com o escuro ainda nao liberado: tema claro e o aviso de que chega em breve", () => {
     render(<Aparencia />);
-    expect(screen.queryByTestId("aparencia-tema")).toBeNull();
-    expect(screen.queryByLabelText("Tema: Claro")).toBeNull();
-    expect(screen.getByTestId("aparencia-fonte")).toBeTruthy();
+    expect(screen.getByLabelText("Tema: Claro")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("aparencia-tema"));
+    expect(mockAvisar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Tema escuro" }));
+    expect(screen.queryByTestId("janela-do-tema")).toBeNull();
   });
 
   it("a janela mostra a demonstracao no tamanho escolhido, e so salva no Salvar", () => {

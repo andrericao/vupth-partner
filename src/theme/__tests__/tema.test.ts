@@ -159,11 +159,12 @@ describe("papeis — onde o desenho troca de token entre os temas", () => {
 });
 
 describe("tema.ts", () => {
-  it("o padrao e CLARO e valor estranho nunca liga o escuro", () => {
-    expect(preferenciaValida(undefined)).toBe("claro");
-    expect(preferenciaValida(null)).toBe("claro");
-    expect(preferenciaValida("")).toBe("claro");
-    expect(preferenciaValida("dark")).toBe("claro");
+  it("o padrao e AUTOMATICO (DEC-241): sem escolha ou valor estranho, segue o aparelho", () => {
+    expect(preferenciaValida(undefined)).toBe("automatico");
+    expect(preferenciaValida(null)).toBe("automatico");
+    expect(preferenciaValida("")).toBe("automatico");
+    expect(preferenciaValida("dark")).toBe("automatico");
+    expect(preferenciaValida("claro")).toBe("claro");
     expect(preferenciaValida("escuro")).toBe("escuro");
     expect(preferenciaValida("automatico")).toBe("automatico");
   });

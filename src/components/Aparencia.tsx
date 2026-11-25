@@ -8,6 +8,7 @@ import { useTemaStore } from "@store/tema.store";
 import { useTema } from "@hooks/useTema";
 import { PREFERENCIAS, ROTULO_DA_PREFERENCIA, type Preferencia } from "@theme/tema";
 import { ESCURO_LIBERADO } from "@theme/liberacao";
+import { avisar } from "@lib/confirmar";
 
 // "Aparencia" (Andre, 26/09) — o mesmo submenu do Client (4cb0c205): Tema
 // (claro, escuro, automatico) e Tamanho da fonte, cada um numa janela que so
@@ -130,6 +131,10 @@ export function Aparencia() {
     setJanela("fonte");
   };
   const abrirTema = () => {
+    if (!ESCURO_LIBERADO) {
+      avisar({ titulo: "Tema escuro", mensagem: "O tema escuro chega em breve. Por enquanto o app usa o tema claro." });
+      return;
+    }
     setRascunhoDoTema(preferencia);
     setJanela("tema");
   };
@@ -146,15 +151,13 @@ export function Aparencia() {
   return (
     <View>
       <View className="bg-vupth-surface rounded-card overflow-hidden">
-        {ESCURO_LIBERADO && (
-          <Linha
-            icone={Moon}
-            rotulo="Tema"
-            valor={ROTULO_DA_PREFERENCIA[preferencia]}
-            testID="aparencia-tema"
-            onPress={abrirTema}
-          />
-        )}
+        <Linha
+          icone={Moon}
+          rotulo="Tema"
+          valor={ROTULO_DA_PREFERENCIA[preferencia]}
+          testID="aparencia-tema"
+          onPress={abrirTema}
+        />
         <Linha
           icone={Type}
           rotulo="Tamanho da fonte"

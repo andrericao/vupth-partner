@@ -47,6 +47,41 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.43 · aparencia · confere Normal"
 
+# tema-escuro-liberado (DEC-241): a linha Tema voltou. Escolhe Escuro, salva e confere;
+# volta para Automático (o padrao: segue o aparelho), para a rodada nao deixar sujeira.
+- tapOn:
+    id: "aparencia-tema"
+    label: "07.43.1 · tema · toca em Tema"
+- tapOn:
+    id: "tema-escuro"
+    label: "07.43.2 · tema · escolhe Escuro"
+- tapOn:
+    id: "salvar-tema"
+    label: "07.43.3 · tema · toca em Salvar"
+- extendedWaitUntil:
+    visible: "Escuro"
+    timeout: 20000
+    label: "07.43.4 · tema · confere Escuro"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "07-aparencia-no-escuro"
+      O_QUE: "a tela Aparencia no escuro grafite: fundo, cartoes e textos legiveis, sem verde de fundo"
+    label: "07.43.5 · tema · print da Aparência no escuro"
+- tapOn:
+    id: "aparencia-tema"
+    label: "07.43.6 · tema · toca em Tema"
+- tapOn:
+    id: "tema-automatico"
+    label: "07.43.7 · tema · escolhe Automático"
+- tapOn:
+    id: "salvar-tema"
+    label: "07.43.8 · tema · toca em Salvar"
+- extendedWaitUntil:
+    visible: "Automático"
+    timeout: 20000
+    label: "07.43.9 · tema · confere Automático"
+
 # botao-suporte (PAR-7): o Perfil tem o Suporte, no grupo Sistema. O toque abre
 # o navegador (fora do app), entao a bateria so confere o botao.
 - back:

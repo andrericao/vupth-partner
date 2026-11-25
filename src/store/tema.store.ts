@@ -34,7 +34,7 @@ type TemaState = {
 };
 
 export const useTemaStore = create<TemaState>((set) => ({
-  preferencia: "claro",
+  preferencia: "automatico",
   restaurado: false,
   escolher: async (preferencia) => {
     const p = preferenciaValida(preferencia);
@@ -48,7 +48,7 @@ export const useTemaStore = create<TemaState>((set) => ({
       const guardado = await comLimite(SecureStore.getItemAsync(CHAVE), LIMITE_DA_LEITURA_MS);
       set({ preferencia: preferenciaValida(guardado) });
     } catch {
-      // Sem acesso ao cofre do aparelho o app abre no padrao (claro).
+      // Sem acesso ao cofre do aparelho o app abre no padrao (automatico: segue o aparelho).
     } finally {
       set({ restaurado: true });
     }

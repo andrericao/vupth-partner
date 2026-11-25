@@ -48,12 +48,11 @@ describe("useAplicarTema", () => {
     );
   });
 
-  it("sem a liberacao do escuro (DEC-229) fixa o claro no sistema e nao espelha na web", () => {
+  it("sem a liberacao do escuro nao toca no sistema nem na web: o app fica como era", () => {
     mockLiberado = false;
     Platform.OS = "web";
     renderHook(() => useAplicarTema());
-    expect(mockPedir).toHaveBeenCalledWith("claro");
-    expect(mockPedir).not.toHaveBeenCalledWith("escuro");
+    expect(mockPedir).not.toHaveBeenCalled();
     expect(mockEspelhar).not.toHaveBeenCalled();
   });
 });
