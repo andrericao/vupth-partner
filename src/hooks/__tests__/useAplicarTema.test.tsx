@@ -43,8 +43,8 @@ describe("useAplicarTema", () => {
     renderHook(() => useAplicarTema());
     expect(mockEspelhar).toHaveBeenCalledWith(
       "escuro",
-      expect.objectContaining({ background: "#0B1A04" }),
-      expect.objectContaining({ "--vupth-surface": "22 51 0" }),
+      expect.objectContaining({ background: "#0E0F0C" }),
+      expect.objectContaining({ "--vupth-surface": "23 25 18" }),
     );
   });
 
