@@ -203,9 +203,9 @@ describe("o dialogo nos dois temas", () => {
   it("o botao primario e o mesmo nos dois temas; o secundario e o bloco DENTRO do painel", () => {
     expect(aparenciaDoBotao("primario", "escuro")).toEqual(aparenciaDoBotao("primario", "claro"));
     expect(aparenciaDoBotao("secundario", "escuro").fundo).toBe(coresDoTema("escuro").sobrePainel);
-    // o .btn.sec do desenho: #F3F5F1 no claro, #20231B no escuro; nunca a cor do proprio painel
+    // o .btn.sec do desenho: #F3F5F1 no claro, #202020 no escuro; nunca a cor do proprio painel
     expect(aparenciaDoBotao("secundario", "claro").fundo).toBe("#F3F5F1");
-    expect(aparenciaDoBotao("secundario", "escuro").fundo).toBe("#20231B");
+    expect(aparenciaDoBotao("secundario", "escuro").fundo).toBe("#202020");
     expect(aparenciaDoBotao("secundario", "escuro").fundo).not.toBe(coresDoTema("escuro").painel);
     // o .btn.perigo: #FFB4AB com #4A1A16 no escuro
     expect(aparenciaDoBotao("perigo", "escuro")).toEqual({ fundo: "#FFB4AB", texto: "#4A1A16" });

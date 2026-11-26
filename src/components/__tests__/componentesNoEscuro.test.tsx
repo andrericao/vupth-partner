@@ -266,7 +266,7 @@ describe("divisor da barra de abas", () => {
   it("no escuro e uma linha de 1px em surfaceAlt, discreta mas presente", () => {
     const c = coresDoTema("escuro");
     const linha = divisorDaBarraDeAbas(true, c);
-    expect(linha).toEqual({ borderTopWidth: 1, borderTopColor: "#20231B" });
+    expect(linha).toEqual({ borderTopWidth: 1, borderTopColor: "#202020" });
     // A base neutra aproximou a linha do fundo (1,21:1): ela continua visível,
     // mas o piso de 1,3 do desenho anterior não vale mais.
     expect(razao(linha.borderTopColor, c.background)).toBeGreaterThan(1.15);
