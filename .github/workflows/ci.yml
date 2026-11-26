@@ -106,6 +106,18 @@ jobs:
       # --environment: o OTA le as variaveis do ambiente do EAS (preview na dev,
       # production na main), como o build — e assim que o EXPO_PUBLIC_SENTRY_DSN
       # entra no bundle sem ir ao repositorio (sentry-no-ota).
+      # guarda-nao-avisou-preview (25/11): ha build instalavel com o runtime deste OTA?
+      # Sem nenhum, avisa "falta build novo" (amarelo, no resumo do job) e publica mesmo assim.
+      - name: Guarda do OTA (dev -> preview)
+        if: github.ref == 'refs/heads/dev'
+        env:
+          APP_VARIANT: preview
+        run: bash tools/guarda-ota.sh preview
+
+      - name: Guarda do OTA (main -> production)
+        if: github.ref == 'refs/heads/main'
+        run: bash tools/guarda-ota.sh production
+
       - name: Publish OTA (dev -> preview)
         if: github.ref == 'refs/heads/dev'
         env:
