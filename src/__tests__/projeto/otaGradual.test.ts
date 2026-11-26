@@ -40,6 +40,19 @@ describe("OTA da producao direto a 100%", () => {
   });
 });
 
+describe("os workflows sao YAML valido", () => {
+  // 25/11: um "): " solto numa linha `run:` invalidou o auto-rollback.yml, que passou a
+  // falhar a cada push ("workflow file issue"). Todo arquivo de .github/workflows tem de ler.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const YAML = require("js-yaml") as { load: (s: string) => unknown };
+  const pasta = path.join(raiz, ".github/workflows");
+  it.each(fs.readdirSync(pasta).filter((f) => /\.ya?ml$/.test(f)))("%s le como YAML, com on e jobs", (arq) => {
+    const doc = YAML.load(fs.readFileSync(path.join(pasta, arq), "utf8")) as Record<string, unknown>;
+    expect(doc.on ?? doc[true as unknown as string]).toBeDefined();
+    expect(doc.jobs).toBeDefined();
+  });
+});
+
 describe("voltar o OTA ruim (auto-rollback.yml)", () => {
   it("so roda a mao, com o grupo bom obrigatorio", () => {
     expect(voltar).toMatch(/on:\s*\n\s*workflow_dispatch:/);

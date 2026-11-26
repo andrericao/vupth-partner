@@ -46,4 +46,7 @@ jobs:
         env:
           GRUPO: ${{ inputs.grupo }}
           MOTIVO: ${{ inputs.motivo }}
-        run: eas update:republish --group "$GRUPO" --branch production --platform android --message "Volta ao OTA bom ($GRUPO): $MOTIVO" --non-interactive
+        # Bloco `|`: com a linha solta, o "): " da mensagem virava chave de YAML e o arquivo
+        # inteiro deixava de valer (falhava a cada push, 25/11).
+        run: |
+          eas update:republish --group "$GRUPO" --branch production --platform android --message "Volta ao OTA bom ($GRUPO): $MOTIVO" --non-interactive
