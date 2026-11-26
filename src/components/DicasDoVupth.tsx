@@ -7,8 +7,8 @@ import { useTema } from "@hooks/useTema";
 
 // DICAS DO VUPTH (23/11): as promessas do parceiro num lugar so, sem poluir o dia a dia.
 // Ate aqui elas ficavam girando na abertura — junto com as do cliente, que tem outro app.
-// A abertura passou a ser uma frase generica (ver src/lib/dicasDaAbertura.ts) e cada
-// promessa foi para o momento em que ela ajuda: a escolha de papel e esta tela.
+// A abertura passou a ser so a marca; cada promessa foi para o momento em que
+// ela ajuda: a escolha de papel e esta tela.
 //
 // A primeira frase ("Seu cliente ve quanto tempo falta...") e a que explica o diferencial
 // do produto para o profissional: a fila nao e um numero escondido, o cliente ve a espera.
