@@ -46,4 +46,4 @@ jobs:
         env:
           GRUPO: ${{ inputs.grupo }}
           MOTIVO: ${{ inputs.motivo }}
-        run: eas update:republish --group "$GRUPO" --branch production --message "Volta ao OTA bom ($GRUPO): $MOTIVO" --non-interactive
+        run: eas update:republish --group "$GRUPO" --branch production --platform android --message "Volta ao OTA bom ($GRUPO): $MOTIVO" --non-interactive

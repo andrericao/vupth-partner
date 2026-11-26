@@ -25,6 +25,16 @@ describe("OTA da producao direto a 100%", () => {
     expect(ci).not.toContain("revert-update-rollout");
   });
 
+  it("todo OTA sai so para Android (DEC-244): sem o runtime do iOS, que nenhum aparelho usa", () => {
+    const linhas = ci.split("\n").filter((l) => /eas update --branch/.test(l));
+    expect(linhas).toHaveLength(2);
+    for (const l of linhas) expect(l).toContain("--platform android");
+    const bateria = fs.readFileSync(path.join(raiz, ".maestro/publicar-ota.sh"), "utf8");
+    const chamadas = bateria.split("\n").filter((l) => /update --branch/.test(l));
+    expect(chamadas.length).toBeGreaterThan(0);
+    for (const l of chamadas) expect(l).toContain("--platform android");
+  });
+
   it("nao usa --force", () => {
     expect(ci).not.toMatch(/eas update[^\n]*--force/);
   });
