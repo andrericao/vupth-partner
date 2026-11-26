@@ -93,4 +93,17 @@ describe("eas.json e CI: a variante vem do env", () => {
     // o app.config.js e quem grava o commit em extra: o motivo de ele ter de sair do hash
     expect(fs.readFileSync(path.join(raiz, "app.config.js"), "utf8")).toMatch(/extra:\s*\{[^}]*commit/);
   });
+
+  it("versionCode e version ficam fora do fingerprint: prod-apk e production do mesmo nativo casam com o mesmo OTA (DEC-242)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { SourceSkips } = require("@expo/fingerprint");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const cfg = require(path.join(raiz, "fingerprint.config.js"));
+    expect(cfg.sourceSkips & SourceSkips.ExpoConfigVersions).toBeTruthy();
+    // o production sobe o versionCode sozinho e o prod-apk nao: o motivo de ele ter de sair do hash
+    const eas = JSON.parse(fs.readFileSync(path.join(raiz, "eas.json"), "utf8"));
+    expect(eas.build.production.autoIncrement).toBe(true);
+    expect(eas.build["prod-apk"].autoIncrement).toBe(false);
+    expect(eas.build["prod-apk"].channel).toBe(eas.build.production.channel);
+  });
 });

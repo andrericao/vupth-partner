@@ -205,8 +205,8 @@ export function marcarOta(sdk: Sentry | null = sdkLigado, dados: () => DadosDoOt
     sdk.setTag("ota", d.updateId ?? "embutido");
     sdk.setTag("runtime", d.runtimeVersion ?? "desconhecido");
     if (d.embutido != null) sdk.setTag("bundle_embutido", String(d.embutido));
-    // sentry-tag-do-update (Andre, 05/11): saber se o OTA passou nos 10% do rollout. Nomes
-    // padrao do Expo, para buscar no Sentry (has:expo-update-id) e separar por update e canal.
+    // sentry-tag-do-update (Andre, 05/11): saber qual OTA cada erro carrega (e qual voltar, DEC-243).
+    // Nomes padrao do Expo, para buscar no Sentry (has:expo-update-id) e separar por update e canal.
     sdk.setTag("expo-update-id", d.updateId ?? "embedded");
     sdk.setTag("expo-channel", d.canal ?? "desconhecido");
     sdk.setTag("expo-runtime-version", d.runtimeVersion ?? "desconhecido");

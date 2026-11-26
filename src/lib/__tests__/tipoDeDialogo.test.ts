@@ -173,7 +173,7 @@ describe("o dialogo nos dois temas", () => {
   );
 
   it("no escuro o selo inverte (fundo escuro, texto na cor) e a faixa fica, como no desenho", () => {
-    expect(aparenciaDoTipo("informacao", undefined, "escuro")).toEqual({ faixa: true, corDaFaixa: "#9FE870", fundo: "#223D0D", texto: "#9FE870", selo: "Aviso" });
+    expect(aparenciaDoTipo("informacao", undefined, "escuro")).toEqual({ faixa: true, corDaFaixa: "#9FE870", fundo: "#23261F", texto: "#9FE870", selo: "Aviso" });
     // "no escuro, onAccentPeach, o mesmo pessego": a faixa continua #FFC091
     expect(aparenciaDoTipo("atencao", undefined, "escuro")).toEqual({ faixa: true, corDaFaixa: "#FFC091", fundo: "#4A2A10", texto: "#FFC091", selo: "Atenção" });
     expect(aparenciaDoTipo("dinheiro", undefined, "escuro")).toEqual({ faixa: true, corDaFaixa: "#FFB4AB", fundo: "#4A1A16", texto: "#FFB4AB", selo: "Pagamento" });
@@ -203,9 +203,9 @@ describe("o dialogo nos dois temas", () => {
   it("o botao primario e o mesmo nos dois temas; o secundario e o bloco DENTRO do painel", () => {
     expect(aparenciaDoBotao("primario", "escuro")).toEqual(aparenciaDoBotao("primario", "claro"));
     expect(aparenciaDoBotao("secundario", "escuro").fundo).toBe(coresDoTema("escuro").sobrePainel);
-    // o .btn.sec do desenho: #F3F5F1 no claro, #1F3F0B no escuro; nunca a cor do proprio painel
+    // o .btn.sec do desenho: #F3F5F1 no claro, #20231B no escuro; nunca a cor do proprio painel
     expect(aparenciaDoBotao("secundario", "claro").fundo).toBe("#F3F5F1");
-    expect(aparenciaDoBotao("secundario", "escuro").fundo).toBe("#1F3F0B");
+    expect(aparenciaDoBotao("secundario", "escuro").fundo).toBe("#20231B");
     expect(aparenciaDoBotao("secundario", "escuro").fundo).not.toBe(coresDoTema("escuro").painel);
     // o .btn.perigo: #FFB4AB com #4A1A16 no escuro
     expect(aparenciaDoBotao("perigo", "escuro")).toEqual({ fundo: "#FFB4AB", texto: "#4A1A16" });

@@ -3,7 +3,7 @@ import { act, fireEvent, render as renderPuro } from "@testing-library/react-nat
 import { renderWithProvider as render } from "../../test-utils/renderWithProvider";
 import { coresDoTema } from "@theme/tema";
 import { dicaDestaAbertura } from "@lib/dicasDaAbertura";
-import { FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
+import { CHEGADA, ESPERA_DA_DICA_MS, FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
 
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -57,22 +57,56 @@ describe("ServerWarmup", () => {
     expect(queryByTestId("abertura-dica")).toBeTruthy();
   });
 
-  describe("layout igual ao do Client (DEC-238)", () => {
-    it("o V e grande (a largura do V do splash) e fica a 22% da altura", () => {
-      // O mesmo calculo do Client: 460 de 1284 px de largura do splash.
-      expect(tamanhoDoV(1284, 2778)).toEqual({ width: 460, height: Math.round(460 * (256 / 306)) });
+  // O bloco de marca (V + nome VUPTH) e a dica compoem uma coluna CENTRADA. Antes
+  // o V ficava absoluto a 22% e a dica a 50%, e a frase quebrava alinhada a
+  // esquerda — no celular o texto ficava com um vao embaixo e linhas desiguais.
+  describe("bloco de marca centrado (DEC-236)", () => {
+    it("o V e grande (a largura do V do splash), ja espelhado e inclinado", () => {
+      // O glifo do splash mede 460 de 1284 px; o arquivo espelhado+italico tem
+      // 352 de largura para os mesmos 306 do glifo.
+      const glifo = 460 * (352 / 306);
+      expect(tamanhoDoV(1284, 2778)).toEqual({ width: Math.round(glifo), height: Math.round(glifo * (256 / 352)) });
       const v = tamanhoDoV(412, 915);
-      expect(v.width).toBe(Math.round(460 * (412 / 1284)));
+      expect(v.width).toBe(Math.round(460 * (412 / 1284) * (352 / 306)));
       expect(v.width / 412).toBeGreaterThan(0.3);
     });
 
-    it("o V esta em posicao absoluta, centrado a 22% da altura, e a dica a 50% com margens de 28", async () => {
+    it("o V e o nome VUPTH formam o bloco de marca, e a dica vem depois dele", async () => {
       const { getByTestId, findByTestId } = renderPuro(<ServerWarmup />);
       const v = StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style);
-      expect(v.position).toBe("absolute");
+      expect(v.position).toBeUndefined();
       expect(v.width).toBeGreaterThan(100);
+      const nome = StyleSheet.flatten(getByTestId("abertura-nome").props.style);
+      expect(nome).toMatchObject({ fontFamily: LAYOUT_DA_ABERTURA.fonteDoNome, color: cores.textPrimary });
+      // O italico e uma inclinacao de verdade (skewX), que funciona nos dois temas e no nativo.
+      const inclinado = StyleSheet.flatten(getByTestId("abertura-nome-inclinado").props.style) as { transform: { skewX?: string }[] };
+      expect(inclinado.transform.some((t) => t.skewX === "-10deg")).toBe(true);
+      expect(getByTestId("abertura-nome")).toHaveTextContent("vupth");
       const dica = StyleSheet.flatten((await findByTestId("abertura-dica")).props.style);
-      expect(dica).toMatchObject({ position: "absolute", left: 28, right: 28 });
+      expect(dica).toMatchObject({ marginTop: LAYOUT_DA_ABERTURA.espacoAposOMarca });
+      // A coluna da tela centra o conteudo (justifyContent center no eixo vertical).
+      expect(StyleSheet.flatten(getByTestId("abertura").props.style).justifyContent).toBe("center");
+    });
+
+    it("a chegada: o V entra da esquerda deixando rastro, e o nome entra depois", () => {
+      expect(CHEGADA).toEqual({ distancia: 170, duracaoMs: 560, rastro: 3, espacoDoRastro: 26, nomeAtrasoMs: 340, nomeDuracaoMs: 380 });
+    });
+
+    it("com movimento reduzido o V nao desliza: ja esta no lugar final", async () => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+      const { getByTestId } = renderPuro(<ServerWarmup />);
+      await esvaziar();
+      await esvaziar();
+      const estilo = StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style) as { transform: { translateX: number }[] };
+      expect(estilo.transform[0].translateX).toBe(0);
+      expect(StyleSheet.flatten(getByTestId("abertura-nome-inclinado").props.style).opacity).toBe(1);
+    });
+
+    it("a frase quebra CENTRADA por linha (o defeito era o texto alinhado a esquerda)", async () => {
+      const { findByTestId } = renderPuro(<ServerWarmup />);
+      const titulo = StyleSheet.flatten((await findByTestId("abertura-dica-titulo")).props.style);
+      expect(titulo).toMatchObject({ flexDirection: "row", flexWrap: "wrap", justifyContent: "center" });
     });
 
     it("o titulo e Archivo 800 de 25 com linha de 38; o corpo tem 14 com 10 de espaco", async () => {
@@ -87,11 +121,13 @@ describe("ServerWarmup", () => {
 
   // abertura-cores-do-icone (DEC-236): fundo branco, V do icone, marca-texto green + onGreen.
   describe("abertura nas cores do icone (DEC-236)", () => {
-    it("o fundo e o background (#FFFFFF, igual ao splash nativo) e o V fica sem tinta no claro", () => {
+    it("o fundo e o background (#FFFFFF, igual ao splash nativo) e o V usa textPrimary (forest)", () => {
       expect(cores.background).toBe("#FFFFFF");
+      expect(cores.textPrimary).toBe("#163300");
       const { getByTestId } = renderPuro(<ServerWarmup />);
       expect(StyleSheet.flatten(getByTestId("abertura").props.style).backgroundColor).toBe(cores.background);
-      expect(StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style).tintColor).toBeUndefined();
+      // O PNG do V e #2E4C2F; a tinta leva o V para o forest da marca.
+      expect(StyleSheet.flatten(getByTestId("abertura-v-pulsando").props.style).tintColor).toBe(cores.textPrimary);
     });
 
     it("titulo, corpo e marca-texto usam tokens e passam em 4,5:1", () => {
@@ -109,10 +145,11 @@ describe("ServerWarmup", () => {
       expect(palavra.props.children).toBe("teste");
     });
 
-    it("titulo e corpo pelas classes do tema (textPrimary e textSecondary)", async () => {
-      const { findByTestId } = renderPuro(<ServerWarmup />);
+    it("titulo, nome e corpo saem dos tokens do tema (textPrimary e textSecondary)", async () => {
+      const { findByTestId, getByTestId } = renderPuro(<ServerWarmup />);
       const titulo = await findByTestId("abertura-dica-titulo");
-      expect(titulo.props.children[0].props.className).toContain("text-vupth-textPrimary");
+      expect(StyleSheet.flatten(titulo.props.children[0].props.style).color).toBe(cores.textPrimary);
+      expect(StyleSheet.flatten(getByTestId("abertura-nome").props.style).color).toBe(cores.textPrimary);
       expect((await findByTestId("abertura-dica-detalhe")).props.className).toContain("text-vupth-textSecondary");
     });
 
@@ -181,14 +218,26 @@ describe("ServerWarmup", () => {
     it("os MESMOS numeros do Client: ciclo 3,6 s, escala ate 1,04, opacidade ate 80%, fade-in de 450 ms", () => {
       expect(RESPIRACAO).toEqual({ cicloMs: 3600, escalaMaxima: 1.04, opacidadeMinima: 0.8 });
       expect(FADE_IN_MS).toBe(450);
-      expect(MINIMO_MS).toBe(4000);
+      expect(MINIMO_MS).toBe(1300);
+      expect(ESPERA_DA_DICA_MS).toBe(1500);
       expect(LAYOUT_DA_ABERTURA).toEqual({
-        centroDoV: 0.22,
-        topoDaDica: 0.5,
         margemLateral: 28,
+        larguraMaximaDoTexto: 560,
+        espacoAposOMarca: 52,
+        espacoEntreVupth: 14,
+        fonteDoNome: "Archivo_800ExtraBold",
+        tamanhoDoNome: 30,
+        espacoDaLetraDoNome: -1.5,
+        inclinacaoDoNome: "-10deg",
+        tamanhoDoNomeLargo: 36,
+        alturaDoVNoLockup: 0.95,
+        descidaDoNome: 0.22,
+        espacoNoLockupLargo: 1,
         fonteDoTitulo: "Archivo_800ExtraBold",
         tamanhoDoTitulo: 25,
         alturaDaLinhaDoTitulo: 38,
+        tamanhoDoTituloLargo: 30,
+        alturaDaLinhaDoTituloLargo: 44,
         tamanhoDoCorpo: 14,
         espacoTituloCorpo: 10,
       });
@@ -208,7 +257,11 @@ describe("ServerWarmup", () => {
       const { timing } = await aposAbrir(false);
       const desenho = timing.mock.calls.filter(([, c]) => (c as { duration: number }).duration === MARCA_TEXTO.duracaoMs);
       expect(desenho).toHaveLength(1);
-      expect(desenho[0][1]).toMatchObject({ toValue: 1, delay: MARCA_TEXTO.atrasoMs, useNativeDriver: false });
+      expect(desenho[0][1]).toMatchObject({
+        toValue: 1,
+        delay: ESPERA_DA_DICA_MS + MARCA_TEXTO.atrasoMs,
+        useNativeDriver: false,
+      });
     });
 
     it("marca-texto: o fundo cresce de 0 a 100% da largura (comeca vazio, a palavra fica legivel)", async () => {

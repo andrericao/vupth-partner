@@ -43,17 +43,16 @@ describe("useAplicarTema", () => {
     renderHook(() => useAplicarTema());
     expect(mockEspelhar).toHaveBeenCalledWith(
       "escuro",
-      expect.objectContaining({ background: "#0B1A04" }),
-      expect.objectContaining({ "--vupth-surface": "22 51 0" }),
+      expect.objectContaining({ background: "#0E0F0C" }),
+      expect.objectContaining({ "--vupth-surface": "23 25 18" }),
     );
   });
 
-  it("sem a liberacao do escuro (DEC-229) fixa o claro no sistema e nao espelha na web", () => {
+  it("sem a liberacao do escuro nao toca no sistema nem na web: o app fica como era", () => {
     mockLiberado = false;
     Platform.OS = "web";
     renderHook(() => useAplicarTema());
-    expect(mockPedir).toHaveBeenCalledWith("claro");
-    expect(mockPedir).not.toHaveBeenCalledWith("escuro");
+    expect(mockPedir).not.toHaveBeenCalled();
     expect(mockEspelhar).not.toHaveBeenCalled();
   });
 });

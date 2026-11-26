@@ -9,5 +9,6 @@ appId: ${APP_ID}
 - tapOn: "Sair da conta"
 - runFlow: confirmar.yaml
 - extendedWaitUntil:
-    visible: "Como você vai usar o Vupth?"
+    visible:
+      id: "entrada-titulo"
     timeout: 20000

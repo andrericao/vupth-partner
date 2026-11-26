@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
-import { router } from "expo-router";
-import { Loading } from "@components/Loading";
 import { ServerWarmup } from "@components/ServerWarmup";
 import { useAuthStore } from "@store/auth.store";
-import { getPostLoginRoute } from "@lib/routing";
+import { getEntryRoute } from "@lib/routing";
+import { useApresentacaoStore } from "@store/apresentacao.store";
 import { waitForBackend } from "@lib/readiness";
 import { ambienteDaApiConfere } from "@lib/ambienteDaApi";
+import { useCortinaStore } from "@store/cortina.store";
 
 type WarmupPhase = "warming" | "failed" | "ready";
 
@@ -40,25 +40,30 @@ export default function RootIndex() {
     useAuthStore.getState().loadStoredTokens();
   }, []);
 
-  // O V sai antes de a rota trocar: a navegacao so acontece quando ele terminou
-  // de sair. "Pronto" espera tambem o token local (SecureStore) — senao o V
-  // sairia e sobraria um <Loading /> por cima da Home.
-  const [saiu, setSaiu] = useState(false);
+  // O "ja viu a apresentacao" tambem: quem chega pela primeira vez ve a
+  // introducao antes da escolha de papel (ver getEntryRoute).
+  useEffect(() => {
+    void useApresentacaoStore.getState().restaurar();
+  }, []);
+
+  const cobrir = useCortinaStore((s) => s.cobrir);
+  // "Pronto" espera tambem o token local (SecureStore): sem isso a abertura sairia e
+  // sobraria um <Loading /> por cima da Home.
   const pronto = phase === "ready" && !isLoading;
 
-  useEffect(() => {
-    if (!saiu) return;
-
+  // A cortina (no layout raiz) cobre a tela, navega por baixo e sobe revelando o app.
+  // Ver src/components/CortinaDeMarca.tsx.
+  const aoSair = useCallback(() => {
     const roles = user?.roles ?? [];
-    if (isAuthenticated && roles.length > 0) {
-      const route = getPostLoginRoute(roles);
-      router.replace(route as any);
-    } else {
-      router.replace("/(auth)" as any);
-    }
-  }, [saiu, isAuthenticated, user]);
+    cobrir({
+      rota: getEntryRoute({
+        isAuthenticated,
+        roles,
+        apresentacaoVista: useApresentacaoStore.getState().vista,
+      }),
+    });
+  }, [cobrir, isAuthenticated, user]);
 
   if (phase === "failed") return <ServerWarmup failed onRetry={warmUp} />;
-  if (saiu) return <Loading />;
-  return <ServerWarmup pronto={pronto} onSaiu={() => setSaiu(true)} />;
+  return <ServerWarmup pronto={pronto} onSaiu={aoSair} />;
 }

@@ -44,10 +44,10 @@ export function tokenDoPapel(papel: NomeDePapel, tema: Tema): NomeDeToken {
   return PAPEIS[papel][tema] as NomeDeToken;
 }
 
-// O padrao e CLARO: um valor desconhecido (chave corrompida no aparelho, versao
-// futura do app) nunca liga o escuro sozinho.
+// O padrao e AUTOMATICO (DEC-241, 25/11): sem escolha guardada (ou com valor
+// desconhecido: chave corrompida, versao futura do app) o tema segue o aparelho.
 export function preferenciaValida(valor: unknown): Preferencia {
-  return valor === "escuro" || valor === "automatico" ? valor : "claro";
+  return valor === "claro" || valor === "escuro" ? valor : "automatico";
 }
 
 /**

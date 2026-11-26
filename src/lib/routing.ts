@@ -15,6 +15,26 @@ type RoleIntent = "owner" | "professional" | undefined;
  * `getPostLoginRoute` abaixo — sem papel de parceiro e sem intencao —
  * devolvia `/(auth)`, a mesma tela de onde a pessoa veio.
  */
+/**
+ * Para onde a abertura leva DEPOIS do splash.
+ *
+ * Tres saidas, nesta ordem: quem ja tem papel de parceiro vai pro app; quem
+ * ainda nao viu a apresentacao vai pra ela (uma vez so); o resto cai na
+ * escolha de papel. Sem a apresentacao no meio, o app abria direto na
+ * pergunta "como voce vai usar o Vupth?" — que so faz sentido depois que a
+ * pessoa entendeu o que o app faz.
+ */
+export function getEntryRoute(args: {
+  isAuthenticated: boolean;
+  roles: string[];
+  /** A pessoa ja viu a apresentacao de primeira abertura? */
+  apresentacaoVista: boolean;
+}): string {
+  if (args.isAuthenticated && args.roles.length > 0) return getPostLoginRoute(args.roles);
+  if (!args.apresentacaoVista) return "/(auth)/apresentacao";
+  return "/(auth)";
+}
+
 export function getRoleCardRoute(
   isAuthenticated: boolean,
   role: "owner" | "professional"

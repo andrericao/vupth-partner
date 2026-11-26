@@ -1,17 +1,22 @@
 import { gravarItem, lerItem } from "@lib/armazenamentoOpcional";
 
-// Frases da abertura (DEC-240, Andre 21/11): as frases dele, nesta ordem; so funcionalidades
-// que EXISTEM no Partner. Frase nova so com o OK dele. `marcada` e a palavra que leva o
-// marca-texto (sem `marcada`, a ultima). `detalhe` e opcional (a linha menor abaixo).
-// DEC-235 (abertura-sem-punicao): durante o teste, nada sobre multa, bloqueio, cobranca ou
-// punicao; para religar depois, uma frase dessas entra aqui (texto aprovado pelo Andre).
+// Abertura GENÉRICA (23/11): a abertura acontece antes do login, entao ela nao pode
+// falar de uma tela especifica nem de um dos lados — dono, profissional e cliente veem
+// a mesma frase. Ela diz o que o produto faz pelos DOIS: organiza a fila de quem atende
+// e entrega a hora certa a quem e atendido.
+//
+// As frases de cada papel sairam daqui: as promessas do dono e do profissional vivem na
+// escolha de papel (app/(auth)/index.tsx) e na tela Dicas do Vupth; as do cliente vivem
+// no app do cliente. Texto novo so com o OK do Andre/Alexia.
+//
+// DEC-235 (abertura-sem-punicao) continua valendo: nada de multa, bloqueio ou punicao.
+// `marcada` e a palavra que leva o marca-texto (sem `marcada`, a ultima).
 export type DicaDaAbertura = { titulo: string; marcada?: string; detalhe?: string };
 
 export const DICAS_DA_ABERTURA: readonly DicaDaAbertura[] = [
-  { titulo: "Escolha entre trabalhar com fila e agenda ou apenas agenda", marcada: "fila" },
-  { titulo: "Seu feedback é importante, nos ajude a melhorar", marcada: "feedback" },
-  { titulo: "Consulte promoções em configurações", marcada: "promoções" },
-  { titulo: "Vupth, tempo de qualidade para aproveitar a vida, não para desperdiçar em filas", marcada: "qualidade" },
+  // Uma linha so: a abertura e vista em ~1,3 s e a pessoa nao esta lendo. A explicacao
+  // dos dois lados da fila vive na escolha de papel, onde ha uma decisao para enquadrar.
+  { titulo: "Organize a fila. Chegue na hora.", marcada: "fila" },
 ];
 
 const CHAVE = "abertura.frase.indice";

@@ -1,14 +1,17 @@
 import fs from "fs";
 import path from "path";
 
-// ota-gradual (DEC-174): o OTA da producao sai para 10% primeiro; a preview segue a 100%.
-const ci = fs.readFileSync(path.resolve(__dirname, "../../../.github/workflows/ci.yml"), "utf8");
+// ota-producao-direto-100 (DEC-243, 25/11; revoga a escadinha da DEC-174): o OTA da producao
+// sai a 100% de uma vez, e o OTA ruim volta com eas update:republish do ultimo grupo bom.
+const raiz = path.resolve(__dirname, "../../..");
+const ci = fs.readFileSync(path.join(raiz, ".github/workflows/ci.yml"), "utf8");
+const voltar = fs.readFileSync(path.join(raiz, ".github/workflows/auto-rollback.yml"), "utf8");
 
-describe("OTA gradual da producao", () => {
-  it("main -> production sai com --rollout-percentage 10", () => {
+describe("OTA da producao direto a 100%", () => {
+  it("main -> production sai sem --rollout-percentage", () => {
     const linha = ci.split("\n").find((l) => l.includes("eas update --branch production"));
     expect(linha).toBeDefined();
-    expect(linha).toContain("--rollout-percentage 10");
+    expect(linha).not.toContain("--rollout-percentage");
   });
 
   it("dev -> preview continua a 100% (sem rollout)", () => {
@@ -16,28 +19,55 @@ describe("OTA gradual da producao", () => {
     expect(linha).not.toContain("--rollout-percentage");
   });
 
-  it("nao usa --force (um rollout em andamento barra o proximo publish)", () => {
+  it("sem o que so servia a escadinha: nada de aviso de rollout em andamento nem promocao", () => {
+    expect(ci).not.toContain("Cannot start a rollout");
+    expect(ci).not.toContain("update:edit");
+    expect(ci).not.toContain("revert-update-rollout");
+  });
+
+  it("todo OTA sai so para Android (DEC-244): sem o runtime do iOS, que nenhum aparelho usa", () => {
+    const linhas = ci.split("\n").filter((l) => /eas update --branch/.test(l));
+    expect(linhas).toHaveLength(2);
+    for (const l of linhas) expect(l).toContain("--platform android");
+    const bateria = fs.readFileSync(path.join(raiz, ".maestro/publicar-ota.sh"), "utf8");
+    const chamadas = bateria.split("\n").filter((l) => /update --branch/.test(l));
+    expect(chamadas.length).toBeGreaterThan(0);
+    for (const l of chamadas) expect(l).toContain("--platform android");
+  });
+
+  it("nao usa --force", () => {
     expect(ci).not.toMatch(/eas update[^\n]*--force/);
   });
 });
 
-// ci-ota-rollout-em-andamento (04/11): rollout aberto pula o OTA com aviso, sem CI vermelho.
-describe("rollout em andamento nao reprova o CI", () => {
-  const passo = ci.slice(ci.indexOf("name: Publish OTA (main -> production)"));
+describe("os workflows sao YAML valido", () => {
+  // 25/11: um "): " solto numa linha `run:` invalidou o auto-rollback.yml, que passou a
+  // falhar a cada push ("workflow file issue"). Todo arquivo de .github/workflows tem de ler.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const YAML = require("js-yaml") as { load: (s: string) => unknown };
+  const pasta = path.join(raiz, ".github/workflows");
+  it.each(fs.readdirSync(pasta).filter((f) => /\.ya?ml$/.test(f)))("%s le como YAML, com on e jobs", (arq) => {
+    const doc = YAML.load(fs.readFileSync(path.join(pasta, arq), "utf8")) as Record<string, unknown>;
+    expect(doc.on ?? doc[true as unknown as string]).toBeDefined();
+    expect(doc.jobs).toBeDefined();
+  });
+});
 
-  it("so o recado do rollout em andamento vira aviso e sai 0", () => {
-    expect(passo).toContain('grep -q "Cannot start a rollout while another rollout is in progress" ota.log');
-    expect(passo).toContain("::warning title=OTA de producao pulado::");
-    expect(passo).toMatch(/rc=\$\{PIPESTATUS\[0\]\}/);
+describe("voltar o OTA ruim (auto-rollback.yml)", () => {
+  it("so roda a mao, com o grupo bom obrigatorio", () => {
+    expect(voltar).toMatch(/on:\s*\n\s*workflow_dispatch:/);
+    expect(voltar).not.toMatch(/workflow_run|push:|schedule:/);
+    expect(voltar).toMatch(/grupo:\s*\n\s*description:[^\n]*\n\s*required: true/);
   });
 
-  it("qualquer outra falha do EAS continua reprovando", () => {
-    expect(passo).toMatch(/exit "\$rc"/);
+  it("republica o grupo bom no branch production, sem git revert", () => {
+    expect(voltar).toContain('eas update:republish --group "$GRUPO" --branch production');
+    expect(voltar).not.toContain("git revert");
+    expect(voltar).not.toContain("git push");
   });
 
-  it("o aviso ensina promover e reverter, sem fazer nenhum dos dois", () => {
-    expect(passo).toContain("eas update:edit <GRUPO> --rollout-percentage 100");
-    expect(passo).toContain("eas update:revert-update-rollout");
-    expect(passo).not.toMatch(/^\s*eas update:(edit|revert)/m);
+  it("o grupo entra por env var, nunca interpolado no shell", () => {
+    expect(voltar).toContain("GRUPO: ${{ inputs.grupo }}");
+    expect(voltar).not.toMatch(/run:[^\n]*\$\{\{\s*inputs\./);
   });
 });
