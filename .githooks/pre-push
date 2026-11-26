@@ -39,8 +39,11 @@ CODIGO=$(mktemp)
 # (VUPTH_TRAVA) a trava ja e' nossa.
 if [ -z "$VUPTH_TRAVA" ]; then TRAVA="flock /tmp/vupth-maestro.lock"; else TRAVA=""; fi
 { $TRAVA npm test -- --ci --coverage 2>&1; echo $? > "$CODIGO"; } | tee "$SAIDA"
-RC=$(cat "$CODIGO")
+RC=$(cat "$CODIGO" 2>/dev/null)
 rm -f "$CODIGO"
+# 25/11: o arquivo do codigo veio vazio e o `exit ""` quebrou o hook ("Illegal number").
+# Sem codigo, conta como falha (nunca deixa passar sem saber).
+[ -n "$RC" ] || RC=1
 if [ "$RC" != "0" ]; then
   LOG="$LOGS/$(date +%Y-%m-%d_%H%M%S)_jest_FALHA.txt"
   mv "$SAIDA" "$LOG"

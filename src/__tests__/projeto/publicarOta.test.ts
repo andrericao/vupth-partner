@@ -16,14 +16,14 @@ describe("publicar-ota.sh", () => {
   });
 
   it("publica o mesmo OTA do job ota do ci.yml (canal preview, ambiente preview, sem perguntas)", () => {
-    expect(script).toContain('update --branch preview --environment preview --message "$MSG" --non-interactive');
+    expect(script).toContain('update --branch preview --environment preview --platform android --message "$MSG" --non-interactive');
     expect(ler(".github/workflows/ci.yml")).toContain(
-      'eas update --branch preview --environment preview --message "$MSG" --non-interactive'
+      'eas update --branch preview --environment preview --platform android --message "$MSG" --non-interactive'
     );
   });
 
   it("traz o comando manual em uma linha e nunca instala nada", () => {
-    expect(script).toContain('#   eas update --branch preview --environment preview --message "bateria" --non-interactive');
+    expect(script).toContain('#   eas update --branch preview --environment preview --platform android --message "bateria" --non-interactive');
     expect(script).not.toMatch(/npm (i|install)|npx|apt|brew/);
   });
 
