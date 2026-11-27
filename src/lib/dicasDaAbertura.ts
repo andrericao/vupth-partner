@@ -10,16 +10,16 @@ import { gravarItem, lerItem } from "@lib/armazenamentoOpcional";
 // `marcada` e a palavra que leva o marca-texto (sem `marcada`, a ultima).
 export type DicaDaAbertura = { titulo: string; marcada?: string; detalhe?: string };
 
-// DEC-246/247 (Andre, 27/11): a lista da abertura, nesta ordem (as novas primeiro). A de
+// DEC-246/247/248 (Andre, 27/11): a lista da abertura, nesta ordem (as novas primeiro). A de
 // agenda ou fila aparece DUAS vezes por volta: o Andre quer mais incidencia dela. As
 // repetidas nao ficam seguidas na rotacao. O slogan (DEC-246) leva a marca em "vida".
 export const DICAS_DA_ABERTURA: readonly DicaDaAbertura[] = [
-  { titulo: "Opção de trabalhar com agenda e horário marcado ou fila dinâmica", marcada: "agenda" },
-  { titulo: "Sem mensalidade, sem plano, sem fidelidade", marcada: "mensalidade" },
+  { titulo: "Atenda com fila e agenda, ou só com agenda", marcada: "agenda" },
+  { titulo: "Sem mensalidade. A taxa só vem com o atendimento", marcada: "mensalidade" },
   { titulo: "Tempo sem fila. Tempo pra vida", marcada: "vida" },
-  { titulo: "Opção de trabalhar com agenda e horário marcado ou fila dinâmica", marcada: "agenda" },
-  { titulo: "Seu feedback é importante, nos ajude a melhorar", marcada: "feedback" },
-  { titulo: "Consulte promoções em configurações", marcada: "promoções" },
+  { titulo: "Atenda com fila e agenda, ou só com agenda", marcada: "agenda" },
+  { titulo: "Mande seu feedback pelo Menu ou Perfil e ajude a melhorar o app", marcada: "feedback" },
+  { titulo: "Veja as promoções no Menu ou no Perfil", marcada: "promoções" },
 ];
 
 const CHAVE = "abertura.frase.indice";

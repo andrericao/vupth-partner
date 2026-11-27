@@ -10,16 +10,16 @@ jest.mock("@lib/armazenamentoOpcional", () => ({
 }));
 
 describe("dicasDaAbertura", () => {
-  // DEC-246/247 (27/11): a lista e a ordem do Andre; a de agenda ou fila aparece duas vezes.
+  // DEC-246/247/248 (27/11): a lista e a ordem do Andre; a de agenda ou fila aparece duas vezes.
   it("tem as frases do Andre, nesta ordem", () => {
-    const AGENDA = "Opção de trabalhar com agenda e horário marcado ou fila dinâmica";
+    const AGENDA = "Atenda com fila e agenda, ou só com agenda";
     expect(DICAS_DA_ABERTURA.map((d) => d.titulo)).toEqual([
       AGENDA,
-      "Sem mensalidade, sem plano, sem fidelidade",
+      "Sem mensalidade. A taxa só vem com o atendimento",
       "Tempo sem fila. Tempo pra vida",
       AGENDA,
-      "Seu feedback é importante, nos ajude a melhorar",
-      "Consulte promoções em configurações",
+      "Mande seu feedback pelo Menu ou Perfil e ajude a melhorar o app",
+      "Veja as promoções no Menu ou no Perfil",
     ]);
   });
 
