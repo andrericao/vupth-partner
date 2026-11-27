@@ -53,14 +53,14 @@ describe("useTema", () => {
     useTemaStore.setState({ preferencia: "escuro" });
     const tema = ler();
     expect(tema).toMatchObject({ tema: "escuro", escuro: true, preferencia: "escuro" });
-    expect(tema.cores.background).toBe("#0E0F0C");
-    expect(tema.cores.surface).toBe("#171912");
+    expect(tema.cores.background).toBe("#0E0E0E");
+    expect(tema.cores.surface).toBe("#171717");
     expect(tema.cores.textPrimary).toBe("#F3F5F1");
-    expect(tema.cores.painel).toBe("#171912");
+    expect(tema.cores.painel).toBe("#171717");
     expect(tema.veu).toBe("rgba(0,0,0,.55)");
     // o que o layout raiz passa para vars(): as classes bg-vupth-* leem isto
-    expect(tema.vars["--vupth-surface"]).toBe("23 25 18");
-    expect(tema.vars["--vupth-background"]).toBe("14 15 12");
+    expect(tema.vars["--vupth-surface"]).toBe("23 23 23");
+    expect(tema.vars["--vupth-background"]).toBe("14 14 14");
     expect(tema.vars["--vupth-text-primary"]).toBe("243 245 241");
   });
 

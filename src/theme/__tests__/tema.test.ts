@@ -89,7 +89,7 @@ describe("as tres regras do escuro (design.html#tokens-escuros)", () => {
   // isso a base do tema inteira saia verde. Decisao de 25/11: o escuro tem base
   // propria (grafite), e o forest fica como cor de estrutura do CLARO.
   it("1. a surface do escuro e o grafite do desenho, nao o forest", () => {
-    expect(c.surface.escuro).toBe("#171912");
+    expect(c.surface.escuro).toBe("#171717");
     expect(c.surface.escuro).not.toBe(c.forest.claro);
   });
 
@@ -142,8 +142,8 @@ describe("papeis — onde o desenho troca de token entre os temas", () => {
   });
 
   it("o painel do modal e o #163300 do desenho no escuro (design-modais.html)", () => {
-    expect(coresDoTema("escuro").painel).toBe("#171912");
-    expect(coresDoTema("escuro").sobrePainel).toBe("#20231B");
+    expect(coresDoTema("escuro").painel).toBe("#171717");
+    expect(coresDoTema("escuro").sobrePainel).toBe("#202020");
   });
 
   it.each(
@@ -205,7 +205,7 @@ describe("tema.ts", () => {
     expect(Object.keys(claro)).toHaveLength(NOMES_DE_COR.length);
     expect(Object.keys(escuro)).toEqual(Object.keys(claro));
     expect(claro["--vupth-surface"]).toBe("243 245 241");
-    expect(escuro["--vupth-surface"]).toBe("23 25 18");
+    expect(escuro["--vupth-surface"]).toBe("23 23 23");
     expect(escuro["--vupth-text-primary"]).toBe("243 245 241");
   });
 

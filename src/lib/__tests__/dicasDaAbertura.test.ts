@@ -10,10 +10,29 @@ jest.mock("@lib/armazenamentoOpcional", () => ({
 }));
 
 describe("dicasDaAbertura", () => {
-  // Abertura GENERICA (23/11): antes do login nao se sabe o papel, entao a frase vale
-  // para os dois lados e nao cita nenhuma tela. As frases de cada papel sairam daqui.
-  it("e uma frase generica, que serve para quem atende e para quem e atendido", () => {
-    expect(DICAS_DA_ABERTURA.map((d) => d.titulo)).toEqual(["Organize a fila. Chegue na hora."]);
+  // DEC-246/247/248/250/251 (27/11): a lista e a ordem do Andre; a de agenda ou fila aparece duas vezes.
+  it("tem as frases do Andre, nesta ordem", () => {
+    const AGENDA = "Atenda por ordem de chegada e agenda, ou só com agenda";
+    expect(DICAS_DA_ABERTURA.map((d) => d.titulo)).toEqual([
+      AGENDA,
+      "Cliente sem o app? Basta o nome, em Adicionar cliente",
+      "Sem mensalidade. A taxa só vem com o atendimento",
+      "Tempo sem fila. Tempo pra vida",
+      AGENDA,
+      "Mande seu feedback pelo Menu ou Perfil e ajude a melhorar o app",
+      "Veja as promoções no Menu ou no Perfil",
+    ]);
+  });
+
+  it("o slogan (DEC-246) leva a marca em vida", () => {
+    expect(DICAS_DA_ABERTURA.find((d) => d.titulo.startsWith("Tempo sem fila"))?.marcada).toBe("vida");
+  });
+
+  it("as frases repetidas nao ficam seguidas na rotacao (nem da ultima para a primeira)", () => {
+    const n = DICAS_DA_ABERTURA.length;
+    DICAS_DA_ABERTURA.forEach((d, i) => {
+      expect(DICAS_DA_ABERTURA[(i + 1) % n].titulo).not.toBe(d.titulo);
+    });
   });
 
   it("a palavra do marca-texto e uma palavra da frase (a pontuacao fica fora)", () => {
@@ -35,15 +54,14 @@ describe("dicasDaAbertura", () => {
     expect(proximoIndice(null)).toBe(0);
     expect(proximoIndice("x")).toBe(0);
     expect(proximoIndice("-3")).toBe(0);
-    // Com uma frase so, qualquer indice guardado volta para a unica frase.
-    expect(proximoIndice("0")).toBe(0);
+    expect(proximoIndice("0")).toBe(1);
     expect(proximoIndice(String(DICAS_DA_ABERTURA.length - 1))).toBe(0);
   });
 
-  it("com uma frase so, toda abertura mostra a mesma", async () => {
+  it("cada abertura mostra a proxima frase", async () => {
     const a = await dicaDestaAbertura();
     const b = await dicaDestaAbertura();
     expect(a).toBe(DICAS_DA_ABERTURA[0]);
-    expect(b).toBe(DICAS_DA_ABERTURA[0]);
+    expect(b).toBe(DICAS_DA_ABERTURA[1]);
   });
 });
