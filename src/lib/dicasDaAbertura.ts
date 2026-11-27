@@ -1,9 +1,6 @@
 import { gravarItem, lerItem } from "@lib/armazenamentoOpcional";
 
-// Abertura GENÉRICA (23/11): a abertura acontece antes do login, entao ela nao pode
-// falar de uma tela especifica nem de um dos lados — dono, profissional e cliente veem
-// a mesma frase. Ela diz o que o produto faz pelos DOIS: organiza a fila de quem atende
-// e entrega a hora certa a quem e atendido.
+// A abertura acontece antes do login: dono, profissional e cliente veem as mesmas frases.
 //
 // As frases de cada papel sairam daqui: as promessas do dono e do profissional vivem na
 // escolha de papel (app/(auth)/index.tsx) e na tela Dicas do Vupth; as do cliente vivem
@@ -13,10 +10,16 @@ import { gravarItem, lerItem } from "@lib/armazenamentoOpcional";
 // `marcada` e a palavra que leva o marca-texto (sem `marcada`, a ultima).
 export type DicaDaAbertura = { titulo: string; marcada?: string; detalhe?: string };
 
+// DEC-246/247 (Andre, 27/11): a lista da abertura, nesta ordem (as novas primeiro). A de
+// agenda ou fila aparece DUAS vezes por volta: o Andre quer mais incidencia dela. As
+// repetidas nao ficam seguidas na rotacao. O slogan (DEC-246) leva a marca em "vida".
 export const DICAS_DA_ABERTURA: readonly DicaDaAbertura[] = [
-  // Uma linha so: a abertura e vista em ~1,3 s e a pessoa nao esta lendo. A explicacao
-  // dos dois lados da fila vive na escolha de papel, onde ha uma decisao para enquadrar.
-  { titulo: "Organize a fila. Chegue na hora.", marcada: "fila" },
+  { titulo: "Opção de trabalhar com agenda e horário marcado ou fila dinâmica", marcada: "agenda" },
+  { titulo: "Sem mensalidade, sem plano, sem fidelidade", marcada: "mensalidade" },
+  { titulo: "Tempo sem fila. Tempo pra vida", marcada: "vida" },
+  { titulo: "Opção de trabalhar com agenda e horário marcado ou fila dinâmica", marcada: "agenda" },
+  { titulo: "Seu feedback é importante, nos ajude a melhorar", marcada: "feedback" },
+  { titulo: "Consulte promoções em configurações", marcada: "promoções" },
 ];
 
 const CHAVE = "abertura.frase.indice";
