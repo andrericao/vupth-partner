@@ -10,11 +10,12 @@ jest.mock("@lib/armazenamentoOpcional", () => ({
 }));
 
 describe("dicasDaAbertura", () => {
-  // DEC-246/247/248 (27/11): a lista e a ordem do Andre; a de agenda ou fila aparece duas vezes.
+  // DEC-246/247/248/250 (27/11): a lista e a ordem do Andre; a de agenda ou fila aparece duas vezes.
   it("tem as frases do Andre, nesta ordem", () => {
     const AGENDA = "Atenda com fila e agenda, ou só com agenda";
     expect(DICAS_DA_ABERTURA.map((d) => d.titulo)).toEqual([
       AGENDA,
+      "Cliente sem o app? Basta o nome, em Adicionar cliente",
       "Sem mensalidade. A taxa só vem com o atendimento",
       "Tempo sem fila. Tempo pra vida",
       AGENDA,
