@@ -40,16 +40,12 @@ export function tamanhoDoV(larguraDaTela: number, alturaDaTela: number) {
 }
 
 /**
- * Tempo minimo da abertura: so o necessario para a chegada do V e o nome entrarem. Eram
- * 4 s fixos (DEC-232), que seguravam todo mundo — inclusive com o servidor quente — para
- * a frase ser lida. A frase deixou de ser o ponto da abertura; a cortina e.
+ * Tempo minimo da abertura (DEC-232, frase-cortada-na-abertura, 28/11): a dica fica 4 s
+ * inteira na tela antes de o app abrir, mesmo com o servidor quente. Conta de quando a
+ * dica chega (o armazenamento responde em milissegundos), nao da montagem: assim a frase
+ * nunca sai cortada. O Client faz o mesmo (MS.aberturaMinima).
  */
-export const MINIMO_MS = 1300;
-/**
- * A frase so entra se a espera passar disto. Em abertura rapida ela nem aparece: a pessoa
- * ve a marca e ja esta no app. Em cold start (Render hibernando), ela cobre a espera real.
- */
-export const ESPERA_DA_DICA_MS = 1500;
+export const MINIMO_MS = 4000;
 /**
  * A respiracao, com os MESMOS numeros e nomes do Client (DEC-238): ciclo de 3,6 s,
  * escala ate 1,04 e opacidade ate 80%. (A B de 1,025 e 90% nao aparecia no celular.)
@@ -179,15 +175,15 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
     };
   }, []);
 
-  // Os 4 s minimos contam da montagem da tela (nao da falha).
+  // Os 4 s minimos contam de quando a dica chega (nao da falha): a frase fica inteira.
   useEffect(() => {
-    if (failed) return;
+    if (failed || !dica) return;
     const t = setTimeout(() => setMinimo(true), MINIMO_MS);
     return () => {
       clearTimeout(t);
       setMinimo(false);
     };
-  }, [failed]);
+  }, [failed, dica]);
 
   // A dica entra (fade + sobe) e respira em laco, a partir da montagem do laco: so
   // depois de saber se a pessoa pediu para reduzir o movimento. Reduzido: dica
@@ -203,12 +199,11 @@ export function ServerWarmup({ failed, onRetry, pronto = false, onSaiu }: Props)
         marca.setValue(1);
         return;
       }
-      // A frase so entra se a espera passar de ESPERA_DA_DICA_MS: abertura rapida termina
-      // antes disso e a pessoa nunca a ve. Com espera real, ela cobre o tempo.
-      Animated.timing(entradaDica, { toValue: 1, duration: FADE_IN_MS, delay: ESPERA_DA_DICA_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
+      // A frase entra logo que chega e fica os MINIMO_MS inteira (DEC-232).
+      Animated.timing(entradaDica, { toValue: 1, duration: FADE_IN_MS, easing: Easing.out(Easing.ease), useNativeDriver: true }).start();
       // O marca-texto se desenha uma vez por dica, depois do atraso; a largura nao roda no driver nativo.
       marca.setValue(0);
-      Animated.timing(marca, { toValue: 1, duration: MARCA_TEXTO.duracaoMs, delay: ESPERA_DA_DICA_MS + MARCA_TEXTO.atrasoMs, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
+      Animated.timing(marca, { toValue: 1, duration: MARCA_TEXTO.duracaoMs, delay: MARCA_TEXTO.atrasoMs, easing: Easing.out(Easing.ease), useNativeDriver: false }).start();
       const meia = { duration: RESPIRACAO.cicloMs / 2, easing: Easing.inOut(Easing.ease), useNativeDriver: true };
       laco = Animated.loop(
         Animated.sequence([Animated.timing(respiro, { ...meia, toValue: 1 }), Animated.timing(respiro, { ...meia, toValue: 0 })])
