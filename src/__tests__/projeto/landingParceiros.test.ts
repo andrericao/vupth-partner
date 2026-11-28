@@ -2,18 +2,19 @@ import fs from "fs";
 import path from "path";
 
 // landing-page (Andre, 28/11): a landing dos parceiros em public/apresentacao, pagina
-// estatica (HTML, CSS e um JS pequeno) servida pelo Pages em /apresentacao (DEC-255). Fluxo:
+// estatica (HTML, CSS e um JS pequeno) servida em https://vupth.com/apresentacao/parceiros (DEC-257: so no navegador,
+// nunca num dominio que um app captura). Fluxo:
 // cartao de visita (QR) → landing → baixar o app. Esta guarda trava as regras de
 // texto, as cores do tokens.json, o mobile first e o SEO.
 const ROOT = path.resolve(__dirname, "../../..");
 const ler = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
-const html = ler("public/apresentacao/index.html");
-const css = ler("public/apresentacao/landing.css");
-const svg = ler("public/apresentacao/v.svg");
+const html = ler("public/apresentacao/parceiros/index.html");
+const css = ler("public/apresentacao/parceiros/landing.css");
+const svg = ler("public/apresentacao/parceiros/v.svg");
 const headers = ler("public/_headers");
 const tokens = JSON.parse(ler("src/theme/tokens.json")) as { cor: Record<string, { claro: string }> };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const landing = require(path.join(ROOT, "public/apresentacao/landing.js")) as {
+const landing = require(path.join(ROOT, "public/apresentacao/parceiros/landing.js")) as {
   CONFIG: { linkDoApp: string; linkDoWeb: string; linkDoCliente: string; promocaoPropria: boolean; tokenDoAnalytics: string };
   lerOrigem: (b: string) => string;
   ehIphone: (ua: string) => boolean;
@@ -53,20 +54,31 @@ describe("landing dos parceiros — textos", () => {
 
   it("porta aberta (DEC-256): Android e navegador nos dois lugares; iPhone com o selo da App Store, sem link", () => {
     expect(html).not.toMatch(/só para Android/);
-    expect(html.match(/data-baixar data-onde="(topo|final)" href="\/baixar">Baixar para Android</g)).toHaveLength(2);
-    expect(html.match(/data-web data-onde="(topo|final)" href="\/">Usar no navegador</g)).toHaveLength(2);
+    expect(html.match(/data-baixar data-onde="(topo|final)" href="https:\/\/parceiro\.vupth\.com\/baixar">Baixar para Android</g)).toHaveLength(2);
+    expect(html.match(/data-web data-onde="(topo|final)" href="https:\/\/parceiro\.vupth\.com">Usar no navegador</g)).toHaveLength(2);
     const selos = html.match(/<span class="selo-app-store[^"]*" hidden>App Store — em breve<\/span>/g) ?? [];
     expect(selos).toHaveLength(2);
-    expect(landing.CONFIG.linkDoWeb).toBe("/");
     // No iPhone o Android sai e o navegador vira o botao principal.
     expect(css).toMatch(/\.iphone \[data-baixar\] \{ display: none; \}/);
     expect(css).toMatch(/\.iphone \.botao-contorno-verde \{ background: var\(--green\)/);
   });
 
-  it("'Sou cliente' e 'Para clientes' levam a landing do Client (DEC-255)", () => {
-    expect(landing.CONFIG).toMatchObject({ linkDoCliente: "https://app.vupth.com/apresentacao" });
-    expect(html.match(/data-link="cliente" href="https:\/\/app\.vupth\.com\/apresentacao"/g)).toHaveLength(2);
-    expect(html).toContain('property="og:url" content="https://parceiro.vupth.com/apresentacao"');
+  it("DEC-257: mora em vupth.com/apresentacao/parceiros; links do app absolutos; cliente em vupth.com/apresentacao", () => {
+    expect(landing.CONFIG).toMatchObject({
+      linkDoApp: "https://parceiro.vupth.com/baixar",
+      linkDoWeb: "https://parceiro.vupth.com",
+      linkDoCliente: "https://vupth.com/apresentacao",
+    });
+    expect(html.match(/data-link="cliente" href="https:\/\/vupth\.com\/apresentacao"/g)).toHaveLength(2);
+    expect(html).toContain('property="og:url" content="https://vupth.com/apresentacao/parceiros"');
+    expect(html).toContain('rel="canonical" href="https://vupth.com/apresentacao/parceiros"');
+    // Nada aponta para a raiz do dominio onde a pagina e servida (vupth.com e do Client):
+    // so caminhos da propria pasta ou enderecos absolutos.
+    const locais = [...html.matchAll(/(?:href|src)="(\/[^"]*)"/g)].map((m) => m[1]);
+    expect(locais.filter((u) => !u.startsWith("/apresentacao/parceiros/"))).toEqual([]);
+    for (const f of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png", "v.svg", "og.png"]) {
+      expect(fs.existsSync(path.join(ROOT, "public/apresentacao/parceiros", f))).toBe(true);
+    }
   });
 
   it("rodape: Suporte, Termos, Privacidade e o contato", () => {
@@ -131,8 +143,8 @@ describe("landing dos parceiros — SEO e entrega", () => {
     expect(html).toMatch(/<title>[^<]+<\/title>/);
     expect(html).toMatch(/<meta name="description" content="[^"]+">/);
     for (const p of ["og:title", "og:description", "og:image", "og:url"]) expect(html).toContain(`property="${p}"`);
-    expect(html).toContain('href="/favicon.svg"');
-    const og = fs.readFileSync(path.join(ROOT, "public/apresentacao/og.png"));
+    expect(html).toContain('href="/apresentacao/parceiros/favicon.svg"');
+    const og = fs.readFileSync(path.join(ROOT, "public/apresentacao/parceiros/og.png"));
     expect([og.readUInt32BE(16), og.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 
@@ -143,7 +155,7 @@ describe("landing dos parceiros — SEO e entrega", () => {
   });
 
   it("_headers: /parceiros troca o CSP do app pelo da landing (fontes e beacon)", () => {
-    const bloco = headers.slice(headers.indexOf("\n/apresentacao/*"));
+    const bloco = headers.slice(headers.indexOf("\n/apresentacao/parceiros/*"));
     expect(bloco).toContain("! Content-Security-Policy");
     expect(bloco).toContain("font-src https://fonts.gstatic.com");
     expect(bloco).toContain("style-src 'self' https://fonts.googleapis.com");
@@ -152,8 +164,8 @@ describe("landing dos parceiros — SEO e entrega", () => {
 });
 
 describe("landing dos parceiros — landing.js", () => {
-  it("o link do app e configuravel e, sem Play publico, vai ao /baixar (APK do parceiro)", () => {
-    expect(landing.CONFIG.linkDoApp).toBe("/baixar");
+  it("o link do app e configuravel e, sem Play publico, vai ao /baixar do parceiro (APK)", () => {
+    expect(landing.CONFIG.linkDoApp).toBe("https://parceiro.vupth.com/baixar");
     expect(ler("public/_redirects")).toMatch(/^\/baixar\s+https:\/\/\S+\/apk\/vupth-parceiro\.apk\s+302/m);
   });
 
@@ -182,6 +194,14 @@ describe("landing dos parceiros — landing.js", () => {
     const alvo = (globalThis as unknown as { window: { vupthEventos: { nome: string; dados: { origem: string } }[] } }).window;
     const ultimo = alvo.vupthEventos[alvo.vupthEventos.length - 1];
     expect(ultimo).toMatchObject({ nome: "visita", dados: { origem: "cartao-v2" } });
-    expect(ler("public/apresentacao/landing.js")).not.toMatch(/document\.cookie|localStorage/);
+    expect(ler("public/apresentacao/parceiros/landing.js")).not.toMatch(/document\.cookie|localStorage/);
+  });
+});
+
+describe("DEC-257 — regra para sempre: App Link do Partner nunca cobre vupth.com", () => {
+  it("nenhum intentFilter/associatedDomains do app.json e do app.config.js aponta para vupth.com (so subdominio)", () => {
+    const config = ler("app.json") + ler("app.config.js");
+    const hosts = [...config.matchAll(/(?:"host"\s*:\s*"|applinks:)([^"\s,]+)/g)].map((m) => m[1]);
+    expect(hosts.filter((h) => /^(\*\.)?vupth\.com$/.test(h))).toEqual([]);
   });
 });

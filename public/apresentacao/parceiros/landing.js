@@ -1,16 +1,19 @@
-// Landing dos parceiros (landing-page, 28/11; em /apresentacao, DEC-255). JS pequeno, sem biblioteca e sem cookie.
+// Landing dos parceiros (landing-page, 28/11). Endereco: https://vupth.com/apresentacao/parceiros
+// (DEC-257): o dominio raiz, que nenhum app captura — a apresentacao abre so no navegador.
+// O arquivo mora aqui (public/apresentacao/parceiros) e um Worker no vupth.com busca o mesmo
+// caminho em parceiro.vupth.com. Por isso todo link para o app e absoluto. JS pequeno, sem biblioteca e sem cookie.
 // O que muda sem mexer no HTML fica aqui em cima.
 (function () {
   "use strict";
 
   const CONFIG = {
     // Link do Google Play (com.vupth.partner). Ainda nao e publico: ate la, o /baixar
-    // deste dominio entrega o APK mais novo do parceiro (public/_redirects).
-    linkDoApp: "/baixar",
-    // O app no navegador (DEC-256): a raiz deste dominio (parceiro.vupth.com; no teste, o Pages da dev).
-    linkDoWeb: "/",
-    // A landing do cliente (DEC-255).
-    linkDoCliente: "https://app.vupth.com/apresentacao",
+    // do parceiro entrega o APK mais novo (public/_redirects).
+    linkDoApp: "https://parceiro.vupth.com/baixar",
+    // O app no navegador (DEC-256/257).
+    linkDoWeb: "https://parceiro.vupth.com",
+    // A landing do cliente (DEC-257).
+    linkDoCliente: "https://vupth.com/apresentacao",
     // Card "Dia fraco? Faça uma promoção": hoje o profissional so ativa as campanhas da
     // Vupth. Fica "Em breve" ate o Andre decidir se o card fica assim ou sai.
     promocaoPropria: false,
