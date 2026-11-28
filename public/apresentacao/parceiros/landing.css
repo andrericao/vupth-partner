@@ -2,6 +2,14 @@
    (fontes/partner/Landing page — Parceiros, LandingParceiros.dc.html).
    Cores so do tokens.json, tema claro (DEC-116): nada de hex fora desta lista.
    Mobile first: quem chega pelo QR do cartao esta no celular. */
+/* Fontes servidas daqui (lighthouse-parceiros, DEC-258): o Google Fonts bloqueava a pintura
+   e, ao chegar, mexia o hero (CLS). Archivo e Inter 400 vem pre-carregadas no HTML. */
+@font-face { font-family: "Archivo"; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/archivo-800.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/inter-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/inter-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/inter-600.woff2") format("woff2"); }
+@font-face { font-family: "DM Mono"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/dmmono-500.woff2") format("woff2"); }
+
 :root {
   --green: #9FE870;        /* green / onGreen e o unico par igual nos dois temas */
   --forest: #163300;       /* forest = textPrimary = onGreen no claro */
@@ -36,11 +44,14 @@ img, svg { display: block; }
 
 /* Topo */
 .topo { background: var(--forest); }
-.topo-linha { padding-top: 20px; padding-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+/* O topo nunca quebra (lighthouse-parceiros): com a fonte chegando, o "Sou cliente" descia
+   de linha e empurrava o hero (CLS). Em tela abaixo de 360 px a marca encolhe um pouco. */
+.topo-linha { padding-top: 20px; padding-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: nowrap; white-space: nowrap; }
 .marca { display: flex; align-items: center; min-height: 48px; gap: 8px; text-decoration: none; font-family: var(--archivo); font-weight: 800; font-size: 22px; letter-spacing: -0.8px; color: var(--background); }
 .marca img { width: 34px; height: 28px; }
 .topo .link-verde { display: inline-flex; align-items: center; min-height: 48px; padding: 0 4px; font-size: 16px; font-weight: 600; color: var(--green); }
 .topo .link-verde:hover, .rodape a:hover { color: var(--background); }
+@media (max-width: 359px) { .topo-linha { gap: 8px; } .marca { font-size: 17px; gap: 6px; } .marca img { width: 28px; height: 23px; } .topo .link-verde { padding: 0; } }
 
 /* Hero */
 .hero { background: var(--forest); color: var(--background); }
