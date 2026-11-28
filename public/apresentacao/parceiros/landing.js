@@ -1,7 +1,7 @@
-// Landing dos parceiros (landing-page, 28/11). Endereco: https://vupth.com/apresentacao/parceiros
-// (DEC-257): o dominio raiz, que nenhum app captura — a apresentacao abre so no navegador.
-// O arquivo mora aqui (public/apresentacao/parceiros) e um Worker no vupth.com busca o mesmo
-// caminho em parceiro.vupth.com. Por isso todo link para o app e absoluto. JS pequeno, sem biblioteca e sem cookie.
+// Landing dos parceiros (landing-page, 28/11). Endereco: https://apresentacao.vupth.com/parceiros
+// (DEC-260): um host que nenhum app captura — a apresentacao abre so no navegador (DEC-257).
+// O arquivo mora aqui (public/apresentacao/parceiros) e uma Pages Function do Client busca este
+// caminho em parceiro.vupth.com. Por isso arquivos da pagina sao relativos e links para o app, absolutos. JS pequeno, sem biblioteca e sem cookie.
 // O que muda sem mexer no HTML fica aqui em cima.
 (function () {
   "use strict";
@@ -13,7 +13,7 @@
     // O app no navegador (DEC-256/257).
     linkDoWeb: "https://parceiro.vupth.com",
     // A landing do cliente (DEC-257).
-    linkDoCliente: "https://vupth.com/apresentacao",
+    linkDoCliente: "https://apresentacao.vupth.com/clientes",
     // Card "Dia fraco? Faça uma promoção": hoje o profissional so ativa as campanhas da
     // Vupth. Fica "Em breve" ate o Andre decidir se o card fica assim ou sai.
     promocaoPropria: false,

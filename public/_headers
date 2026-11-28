@@ -48,7 +48,7 @@
   Cache-Control: no-cache
 
 # Landing dos parceiros (landing-page, 28/11): pagina estatica em /apresentacao/parceiros, servida em
-# vupth.com/apresentacao/parceiros por um Worker (DEC-257), sem
+# apresentacao.vupth.com/parceiros pela Pages Function do Client (DEC-260), sem
 # login e sem token. O CSP do /* (acima) bloqueia as fontes do Google e o beacon do
 # Cloudflare Web Analytics: o "!" tira o de cima e este o substitui so aqui.
 /apresentacao/parceiros
