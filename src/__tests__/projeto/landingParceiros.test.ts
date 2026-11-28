@@ -37,6 +37,21 @@ describe("landing dos parceiros — textos", () => {
     expect(texto).toContain("Sem mensalidade. A taxa só vem com o atendimento.");
   });
 
+  it("DEC-262: as frases aprovadas pelo Andre, no lugar das antigas", () => {
+    const novas = [
+      "Menos gente esperando na porta: o cliente garante a vez pelo celular e recebe o aviso quando está quase na hora dele. Atenda por ordem de chegada e agenda, ou só com agenda.",
+      "Mostre se está Trabalhando, em Intervalo ou Fora, e marque a hora da refeição",
+      'Receba por Pix direto na sua chave e confirme com "Recebi"',
+      "Divulgue seu link e traga clientes novos",
+      "Acompanhe ao vivo a loja e o atendimento de cada profissional",
+      "Você decide quanto da taxa paga e quanto vai no preço do cliente.",
+    ];
+    for (const f of novas) expect(html).toContain(f);
+    for (const velha of ["Status Trabalhando", "confirmação com", "Seu link para divulgar", "Status da loja", "absorver"]) {
+      expect(html).not.toContain(velha);
+    }
+  });
+
   it("o hero e as secoes do mockup, na ordem", () => {
     const ordem = [
       "Sou cliente",
