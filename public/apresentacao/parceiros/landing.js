@@ -7,9 +7,13 @@
   "use strict";
 
   const CONFIG = {
-    // Link do Google Play (com.vupth.partner). Ainda nao e publico: ate la, o /baixar
-    // do parceiro entrega o APK mais novo (public/_redirects).
+    // O APK mais novo (public/baixar.html): o botao "Baixar para Android" enquanto o app
+    // nao esta no Google Play.
     linkDoApp: "https://parceiro.vupth.com/baixar",
+    // Link do Google Play (com.vupth.partner), vazio ate o app estar na loja (DEC-264).
+    // Preenchido: o selo oficial "Disponivel no Google Play" entra no lugar do botao do APK,
+    // nos dois pontos da pagina. O selo nunca aponta para o APK.
+    linkDoPlay: "",
     // O app no navegador (DEC-256/257).
     linkDoWeb: "https://parceiro.vupth.com",
     // A landing do cliente (DEC-257).
@@ -63,6 +67,21 @@
         registrar("baixar_android", { origem: origem, onde: a.getAttribute("data-onde") });
       });
     });
+    // DEC-264: com o link da loja, o selo do Google Play no lugar do botao do APK.
+    const naPlay = /^https:\/\/play\.google\.com\//.test(CONFIG.linkDoPlay || "");
+    document.querySelectorAll("[data-play]").forEach(function (a) {
+      if (!naPlay) return;
+      a.href = CONFIG.linkDoPlay;
+      a.hidden = false;
+      a.addEventListener("click", function () {
+        registrar("baixar_google_play", { origem: origem, onde: a.getAttribute("data-onde") });
+      });
+    });
+    if (naPlay) {
+      document.querySelectorAll("[data-baixar]").forEach(function (a) {
+        a.hidden = true;
+      });
+    }
     document.querySelectorAll("[data-web]").forEach(function (a) {
       a.href = CONFIG.linkDoWeb;
       a.addEventListener("click", function () {

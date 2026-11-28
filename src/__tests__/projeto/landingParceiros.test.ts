@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
 
@@ -35,6 +36,21 @@ describe("landing dos parceiros — textos", () => {
   it("nunca 'gratis', 'estabelecimento', multa ou punicao; o preco e a frase combinada", () => {
     expect(html).not.toMatch(/gr[aá]tis|estabelecimento|multa|puni[cç][aã]o|bloqueio/i);
     expect(texto).toContain("Sem mensalidade. A taxa só vem com o atendimento.");
+  });
+
+  it("DEC-262: as frases aprovadas pelo Andre, no lugar das antigas", () => {
+    const novas = [
+      "Menos gente esperando na porta: o cliente garante a vez pelo celular e recebe o aviso quando está quase na hora dele. Atenda por ordem de chegada e agenda, ou só com agenda.",
+      "Mostre se está Trabalhando, em Intervalo ou Fora, e marque a hora da refeição",
+      'Receba por Pix direto na sua chave e confirme com "Recebi"',
+      "Divulgue seu link e traga clientes novos",
+      "Acompanhe ao vivo a loja e o atendimento de cada profissional",
+      "Você decide quanto da taxa paga e quanto vai no preço do cliente.",
+    ];
+    for (const f of novas) expect(html).toContain(f);
+    for (const velha of ["Status Trabalhando", "confirmação com", "Seu link para divulgar", "Status da loja", "absorver"]) {
+      expect(html).not.toContain(velha);
+    }
   });
 
   it("o hero e as secoes do mockup, na ordem", () => {
@@ -77,7 +93,7 @@ describe("landing dos parceiros — textos", () => {
     // host da apresentacao): nada comeca com "/", os arquivos da pasta sao relativos.
     const locais = [...html.matchAll(/(?:href|src)="(\/[^"]*)"/g)].map((m) => m[1]);
     expect(locais).toEqual([]);
-    const relativos = [...html.matchAll(/(?:href|src)="([^"#:]+)"/g)].map((m) => m[1]);
+    const relativos = [...html.matchAll(/(?:href|src)="([^"#:]+)"/g)].map((m) => m[1].replace(/\?v=[0-9a-f]+$/, ""));
     expect(relativos.length).toBeGreaterThan(4);
     for (const f of [...relativos, "og.png"]) {
       expect(fs.existsSync(path.join(ROOT, "public/apresentacao/parceiros", f))).toBe(true);
@@ -151,18 +167,48 @@ describe("landing dos parceiros — SEO e entrega", () => {
     expect([og.readUInt32BE(16), og.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 
-  it("fontes com display=swap (Archivo 800, Inter 400/500/600, DM Mono 500) e nenhum script inline", () => {
-    expect(html).toContain("family=Archivo:wght@800&amp;family=Inter:wght@400;500;600&amp;family=DM+Mono:wght@500&amp;display=swap");
+  it("lighthouse: fontes servidas da pasta (Archivo 800, Inter 400/500/600, DM Mono 500), swap e pre-carga; nenhum script inline", () => {
+    expect(html).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
+    const faces = [...css.matchAll(/@font-face \{[^}]*font-family: "([^"]+)"; font-weight: (\d+);[^}]*font-display: swap; src: url\("(fonts\/[\w-]+\.woff2)"\)/g)];
+    expect(faces.map((m) => `${m[1]} ${m[2]}`)).toEqual(["Archivo 800", "Inter 400", "Inter 500", "Inter 600", "DM Mono 500"]);
+    for (const m of faces) expect(fs.existsSync(path.join(ROOT, "public/apresentacao/parceiros", m[3]))).toBe(true);
+    // O que pinta o hero chega junto com o HTML (CLS da medida do Andre: 0,266).
+    for (const f of ["archivo-800", "inter-400"]) {
+      expect(html).toContain(`<link rel="preload" href="fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`);
+    }
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
     expect(html).not.toMatch(/react|support\.js/i);
   });
 
-  it("_headers: /parceiros troca o CSP do app pelo da landing (fontes e beacon)", () => {
+  it("lighthouse: landing.css e landing.js pedidos com ?v=<hash do conteudo> (cache de um dia sem servir velho)", () => {
+    for (const f of ["landing.css", "landing.js"]) {
+      const hash = createHash("sha256").update(fs.readFileSync(path.join(ROOT, "public/apresentacao/parceiros", f))).digest("hex").slice(0, 8);
+      // Falhou? Mudou o arquivo: troque o ?v= no index.html pelos 8 primeiros do sha256 (sha256sum).
+      expect(html).toContain(`"${f}?v=${hash}"`);
+    }
+  });
+
+  it("_headers: /parceiros troca o CSP do app pelo da landing (fontes proprias e beacon)", () => {
     const bloco = headers.slice(headers.indexOf("\n/apresentacao/parceiros/*"));
     expect(bloco).toContain("! Content-Security-Policy");
-    expect(bloco).toContain("font-src https://fonts.gstatic.com");
-    expect(bloco).toContain("style-src 'self' https://fonts.googleapis.com");
+    expect(bloco).toContain("font-src 'self';");
+    expect(bloco).toContain("style-src 'self';");
+    expect(bloco).not.toMatch(/googleapis|gstatic/);
     expect(bloco).toContain("script-src 'self' https://static.cloudflareinsights.com");
+    expect(bloco).toContain("connect-src 'self' https://cloudflareinsights.com");
+  });
+
+  it("_headers: cache — HTML revalida; fontes um ano; CSS, JS e imagens um dia", () => {
+    const regra = (r: string) => headers.split("\n\n").find((b) => b.split("\n").includes(r)) ?? "";
+    expect(regra("/apresentacao/parceiros")).toContain("Cache-Control: no-cache");
+    expect(regra("/apresentacao/parceiros/fonts/*")).toMatch(/! Cache-Control\n\s+Cache-Control: public, max-age=31536000, immutable/);
+    for (const f of ["landing.css", "landing.js", "v.svg", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"]) {
+      expect(regra(`/apresentacao/parceiros/${f}`)).toMatch(/! Cache-Control\n\s+Cache-Control: public, max-age=86400/);
+    }
+  });
+
+  it("o e-mail do rodape fica fora da ofuscacao do Cloudflare (sem o email-decode.min.js na cadeia)", () => {
+    expect(html).toMatch(/<!--email_off-->[^]*contato@vupth\.com[^]*<!--\/email_off-->/);
   });
 });
 

@@ -21,11 +21,10 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&amp;family=Inter:wght@400;500;600&amp;family=DM+Mono:wght@500&amp;display=swap">
-<link rel="stylesheet" href="landing.css">
-<script src="landing.js" defer></script>
+<link rel="preload" href="fonts/archivo-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="landing.css?v=8f5f48fb">
+<script src="landing.js?v=c2c8740f" defer></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -47,9 +46,10 @@
     <div class="hero-texto">
       <p class="pilula pilula-tint">Para profissionais e donos de loja</p>
       <h1>Sua loja organizada. <span class="verde">Seu cliente chega na hora.</span></h1>
-      <p class="hero-sub">Atenda por ordem de chegada e agenda, ou só com agenda. O cliente garante a vez pelo celular e recebe o aviso quando está quase na hora dele.</p>
+      <p class="hero-sub">Menos gente esperando na porta: o cliente garante a vez pelo celular e recebe o aviso quando está quase na hora dele. Atenda por ordem de chegada e agenda, ou só com agenda.</p>
       <div class="hero-acao">
         <a class="botao botao-verde" data-baixar data-onde="topo" href="https://parceiro.vupth.com/baixar">Baixar para Android</a>
+        <a class="selo-google-play" data-play data-onde="topo" hidden><img src="google-play-pt-br.png" alt="Disponível no Google Play" width="207" height="80"></a>
         <a class="botao botao-contorno-verde" data-web data-onde="topo" href="https://parceiro.vupth.com">Usar no navegador</a>
         <span class="selo-app-store" hidden>App Store — em breve</span>
         <p class="hero-preco"><b>Sem mensalidade.</b><br>A taxa só vem com o atendimento.</p>
@@ -116,17 +116,17 @@
           <li>Ordem de chegada e agenda, ou só com agenda</li>
           <li>Inicie, pause e passe alguém para o topo com um toque</li>
           <li>Cliente sem o app? Basta o nome, em Adicionar cliente</li>
-          <li>Status Trabalhando, Intervalo ou Fora, e hora da refeição</li>
-          <li>Pix direto na sua chave e confirmação com "Recebi"</li>
+          <li>Mostre se está Trabalhando, em Intervalo ou Fora, e marque a hora da refeição</li>
+          <li>Receba por Pix direto na sua chave e confirme com "Recebi"</li>
           <li>Relatórios do dia, da semana e do mês: quanto recebeu, quantos atendimentos e horas trabalhadas</li>
-          <li>Seu link para divulgar aos clientes</li>
+          <li>Divulgue seu link e traga clientes novos</li>
         </ul>
       </div>
       <div class="card card-branco card-papel">
         <p class="pilula pilula-forest">Dono da loja</p>
         <h3 class="h3-grande">Sua loja inteira na mão</h3>
         <ul class="lista">
-          <li>Status da loja e atendimentos ao vivo, por profissional</li>
+          <li>Acompanhe ao vivo a loja e o atendimento de cada profissional</li>
           <li>Equipe: convide por e-mail, mesmo quem ainda não tem conta</li>
           <li>Relatórios da loja com o valor recebido por profissional</li>
           <li>Endereço no mapa, horário da semana, datas especiais e foto</li>
@@ -152,7 +152,7 @@
     <div class="preco">
       <span class="preco-rotulo">Quanto custa</span>
       <p class="preco-titulo">Sem mensalidade. A taxa só vem com o atendimento.</p>
-      <p class="preco-sub">Sem plano e sem fidelidade. Você escolhe quanto da taxa quer absorver no seu preço.</p>
+      <p class="preco-sub">Sem plano e sem fidelidade. Você decide quanto da taxa paga e quanto vai no preço do cliente.</p>
     </div>
   </div>
 </section>
@@ -163,6 +163,7 @@
     <p>Para você e para quem você atende.</p>
     <div class="final-acao">
       <a class="botao botao-forest" data-baixar data-onde="final" href="https://parceiro.vupth.com/baixar">Baixar para Android</a>
+      <a class="selo-google-play" data-play data-onde="final" hidden><img src="google-play-pt-br.png" alt="Disponível no Google Play" width="207" height="80"></a>
       <a class="botao botao-contorno-forest" data-web data-onde="final" href="https://parceiro.vupth.com">Usar no navegador</a>
       <span class="selo-app-store selo-forest" hidden>App Store — em breve</span>
     </div>
@@ -182,7 +183,7 @@
       <a href="https://suporte.vupth.com">Suporte</a>
       <a href="https://suporte.vupth.com/termos">Termos de uso</a>
       <a href="https://suporte.vupth.com/privacidade">Política de privacidade</a>
-      <a class="verde" href="mailto:contato@vupth.com">contato@vupth.com</a>
+      <!--email_off--><a class="verde" href="mailto:contato@vupth.com">contato@vupth.com</a><!--/email_off-->
     </nav>
   </div>
 </footer>
