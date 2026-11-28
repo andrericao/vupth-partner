@@ -147,6 +147,12 @@ describe("datas", () => {
   it("DD/MM/AAAA <-> ISO", () => {
     expect(dataBrParaIso("21/09/2026")).toBe("2026-09-21");
     expect(isoParaBr("2026-09-21")).toBe("21/09/2026");
+    // data-no-formato-brasileiro (28/11): dia e mes nao trocam ao salvar e reabrir.
+    for (const br of ["05/03/2026", "25/12/2026", "01/12/2026"]) {
+      expect(isoParaBr(dataBrParaIso(br) as string)).toBe(br);
+    }
+    expect(dataBrParaIso("05/03/2026")).toBe("2026-03-05");
+    expect(dataBrParaIso("12/25/2026")).toBeNull(); // o formato americano nao passa
   });
 
   it("data impossivel ou incompleta = null", () => {
