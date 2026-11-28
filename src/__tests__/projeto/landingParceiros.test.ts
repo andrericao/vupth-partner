@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 
 // landing-page (Andre, 28/11): a landing dos parceiros em public/apresentacao, pagina
-// estatica (HTML, CSS e um JS pequeno) servida em https://vupth.com/apresentacao/parceiros (DEC-257: so no navegador,
+// estatica (HTML, CSS e um JS pequeno) servida em https://apresentacao.vupth.com/parceiros (DEC-260; DEC-257: so no navegador,
 // nunca num dominio que um app captura). Fluxo:
 // cartao de visita (QR) → landing → baixar o app. Esta guarda trava as regras de
 // texto, as cores do tokens.json, o mobile first e o SEO.
@@ -63,20 +63,23 @@ describe("landing dos parceiros — textos", () => {
     expect(css).toMatch(/\.iphone \.botao-contorno-verde \{ background: var\(--green\)/);
   });
 
-  it("DEC-257: mora em vupth.com/apresentacao/parceiros; links do app absolutos; cliente em vupth.com/apresentacao", () => {
+  it("DEC-260: mora em apresentacao.vupth.com/parceiros; arquivos relativos; links do app absolutos; cliente em /clientes", () => {
     expect(landing.CONFIG).toMatchObject({
       linkDoApp: "https://parceiro.vupth.com/baixar",
       linkDoWeb: "https://parceiro.vupth.com",
-      linkDoCliente: "https://vupth.com/apresentacao",
+      linkDoCliente: "https://apresentacao.vupth.com/clientes",
     });
-    expect(html.match(/data-link="cliente" href="https:\/\/vupth\.com\/apresentacao"/g)).toHaveLength(2);
-    expect(html).toContain('property="og:url" content="https://vupth.com/apresentacao/parceiros/"');
-    expect(html).toContain('rel="canonical" href="https://vupth.com/apresentacao/parceiros/"');
-    // Nada aponta para a raiz do dominio onde a pagina e servida (vupth.com e do Client):
-    // so caminhos da propria pasta ou enderecos absolutos.
+    expect(html.match(/data-link="cliente" href="https:\/\/apresentacao\.vupth\.com\/clientes"/g)).toHaveLength(2);
+    expect(html).toContain('property="og:url" content="https://apresentacao.vupth.com/parceiros/"');
+    expect(html).toContain('rel="canonical" href="https://apresentacao.vupth.com/parceiros/"');
+    expect(html).not.toMatch(/https:\/\/vupth\.com\//);
+    // A mesma pagina responde em dois caminhos (origem /apresentacao/parceiros/ e /parceiros/ no
+    // host da apresentacao): nada comeca com "/", os arquivos da pasta sao relativos.
     const locais = [...html.matchAll(/(?:href|src)="(\/[^"]*)"/g)].map((m) => m[1]);
-    expect(locais.filter((u) => !u.startsWith("/apresentacao/parceiros/"))).toEqual([]);
-    for (const f of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png", "v.svg", "og.png"]) {
+    expect(locais).toEqual([]);
+    const relativos = [...html.matchAll(/(?:href|src)="([^"#:]+)"/g)].map((m) => m[1]);
+    expect(relativos.length).toBeGreaterThan(4);
+    for (const f of [...relativos, "og.png"]) {
       expect(fs.existsSync(path.join(ROOT, "public/apresentacao/parceiros", f))).toBe(true);
     }
   });
@@ -143,7 +146,7 @@ describe("landing dos parceiros — SEO e entrega", () => {
     expect(html).toMatch(/<title>[^<]+<\/title>/);
     expect(html).toMatch(/<meta name="description" content="[^"]+">/);
     for (const p of ["og:title", "og:description", "og:image", "og:url"]) expect(html).toContain(`property="${p}"`);
-    expect(html).toContain('href="/apresentacao/parceiros/favicon.svg"');
+    expect(html).toContain('href="favicon.svg"');
     const og = fs.readFileSync(path.join(ROOT, "public/apresentacao/parceiros/og.png"));
     expect([og.readUInt32BE(16), og.readUInt32BE(20)]).toEqual([1200, 630]);
   });
@@ -203,6 +206,8 @@ describe("DEC-257 — regra para sempre: App Link do Partner nunca cobre vupth.c
     const config = ler("app.json") + ler("app.config.js");
     const hosts = [...config.matchAll(/(?:"host"\s*:\s*"|applinks:)([^"\s,]+)/g)].map((m) => m[1]);
     expect(hosts.filter((h) => /^(\*\.)?vupth\.com$/.test(h))).toEqual([]);
+    // DEC-260: nem o host da apresentacao.
+    expect(hosts.filter((h) => /^apresentacao\.vupth\.com$/.test(h))).toEqual([]);
   });
 });
 
@@ -262,7 +267,7 @@ describe("DEC-258 — hierarquia, contraste e leitura", () => {
 describe("DEC-259 — previa dos links do Partner", () => {
   const OG = "https://parceiro.vupth.com/apresentacao/parceiros/og.png";
   const paginas: [string, string, string][] = [
-    ["public/apresentacao/parceiros/index.html", "https://vupth.com/apresentacao/parceiros/", "https://vupth.com/apresentacao/parceiros/og.png"],
+    ["public/apresentacao/parceiros/index.html", "https://apresentacao.vupth.com/parceiros/", "https://apresentacao.vupth.com/parceiros/og.png"],
     ["public/index.html", "https://parceiro.vupth.com/", OG],
     ["public/baixar.html", "https://parceiro.vupth.com/baixar", OG],
   ];
