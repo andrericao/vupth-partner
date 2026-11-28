@@ -90,3 +90,7 @@
 /apresentacao/parceiros/apple-touch-icon.png
   ! Cache-Control
   Cache-Control: public, max-age=86400
+
+/apresentacao/parceiros/google-play-pt-br.png
+  ! Cache-Control
+  Cache-Control: public, max-age=86400

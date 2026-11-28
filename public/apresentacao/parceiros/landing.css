@@ -71,6 +71,11 @@ img, svg { display: block; }
 .botao-contorno-verde:hover { background: var(--forest-soft); color: var(--green); }
 .botao-contorno-forest { border: 2px solid var(--forest); color: var(--forest); }
 .botao-contorno-forest:hover { background: var(--green-tint); color: var(--forest); }
+/* Selo oficial do Google Play (DEC-264), como o Google entrega: sem mudar cor nem elementos.
+   O PNG ja traz a margem de respiro; 80 px de altura, toque bem acima de 48. */
+.selo-google-play { align-self: center; display: inline-flex; min-height: 48px; border-radius: 12px; }
+.selo-google-play img { width: 207px; height: 80px; }
+.iphone .selo-google-play { display: none; }
 .selo-app-store { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 14px; border-radius: 999px; background: var(--green-tint); color: var(--forest); font-size: 16px; font-weight: 600; }
 .selo-forest { align-self: center; background: var(--forest); color: var(--green-tint); }
 .final-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
