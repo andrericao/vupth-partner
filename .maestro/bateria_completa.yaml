@@ -67,6 +67,17 @@ env:
       id: "abertura-dica"
     timeout: 10000
     label: "00.12c · abertura-dicas · a dica aparece no meio (a abertura dura no minimo 4 s)"
+# frase-cortada-na-abertura (28/11, DEC-232): com o servidor quente a frase entrava
+# cortada e o app ja abria. Espera ~3 s e a dica ainda esta inteira na tela.
+- extendedWaitUntil:
+    visible:
+      id: "abertura-nunca-existe"
+    timeout: 3000
+    optional: true
+    label: "00.12c1 · frase-cortada-na-abertura · espera 3 s com a dica na tela"
+- assertVisible:
+    id: "abertura-dica-titulo"
+    label: "00.12c2 · frase-cortada-na-abertura · a dica segue inteira depois de 3 s"
 - assertNotVisible:
     id: "abertura-carregando"
     label: "00.12d · abertura-v-pulsando · sem spinner"

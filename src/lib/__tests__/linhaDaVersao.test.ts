@@ -56,3 +56,15 @@ describe("linhaDaVersao", () => {
     ).toBe("1.4.0 · web · dc28e95");
   });
 });
+
+// data-no-formato-brasileiro (28/11): a data da linha da versao e sempre dd/mm/aaaa, em Brasilia.
+describe("linhaDaVersao — data no formato brasileiro", () => {
+  it("05/03 nao vira 03/05, e 25/12 aparece como 25/12/aaaa (hora de Brasilia)", () => {
+    const l = linhaDaVersao({ plataforma: "web", versaoApp: "1.6.0", updates: {}, dataDoBuild: "2026-03-05T15:00:00Z" });
+    expect(l).toMatch(/ · 05\/03\/2026 12:00:00$/);
+    const n = linhaDaVersao({ plataforma: "web", versaoApp: "1.6.0", updates: {}, dataDoBuild: "2026-12-25T02:30:00Z" });
+    // 02:30 UTC ainda e 24/12 em Brasilia: o dia segue o fuso de Brasilia, nao o UTC.
+    expect(n).toMatch(/ · 24\/12\/2026 23:30:00$/);
+  });
+});
+

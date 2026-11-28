@@ -3,7 +3,7 @@ import { act, fireEvent, render as renderPuro } from "@testing-library/react-nat
 import { renderWithProvider as render } from "../../test-utils/renderWithProvider";
 import { coresDoTema } from "@theme/tema";
 import { dicaDestaAbertura } from "@lib/dicasDaAbertura";
-import { CHEGADA, ESPERA_DA_DICA_MS, FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
+import { CHEGADA, FADE_IN_MS, LAYOUT_DA_ABERTURA, MARCA_TEXTO, MINIMO_MS, RESPIRACAO, ServerWarmup, tamanhoDoV } from "../ServerWarmup";
 
 jest.mock("expo-constants", () => ({
   __esModule: true,
@@ -218,8 +218,7 @@ describe("ServerWarmup", () => {
     it("os MESMOS numeros do Client: ciclo 3,6 s, escala ate 1,04, opacidade ate 80%, fade-in de 450 ms", () => {
       expect(RESPIRACAO).toEqual({ cicloMs: 3600, escalaMaxima: 1.04, opacidadeMinima: 0.8 });
       expect(FADE_IN_MS).toBe(450);
-      expect(MINIMO_MS).toBe(1300);
-      expect(ESPERA_DA_DICA_MS).toBe(1500);
+      expect(MINIMO_MS).toBe(4000);
       expect(LAYOUT_DA_ABERTURA).toEqual({
         margemLateral: 28,
         larguraMaximaDoTexto: 560,
@@ -259,7 +258,7 @@ describe("ServerWarmup", () => {
       expect(desenho).toHaveLength(1);
       expect(desenho[0][1]).toMatchObject({
         toValue: 1,
-        delay: ESPERA_DA_DICA_MS + MARCA_TEXTO.atrasoMs,
+        delay: MARCA_TEXTO.atrasoMs,
         useNativeDriver: false,
       });
     });
@@ -329,6 +328,31 @@ describe("ServerWarmup", () => {
   });
 
   describe("minimo de 4 s e saida", () => {
+    // frase-cortada-na-abertura (28/11, DEC-232): com o servidor quente, a dica entrava
+    // cortada e o app ja abria. Agora ela entra sem atraso e fica 4 s inteira.
+    it("servidor quente: a dica entra sem atraso e fica 4 s inteira antes de sair", async () => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+      const timing = jest.spyOn(Animated, "timing");
+      const onSaiu = jest.fn();
+      const { getByTestId } = renderPuro(<ServerWarmup pronto onSaiu={onSaiu} />);
+      await esvaziar();
+      await esvaziar();
+      const entrada = timing.mock.calls.find(([, c]) => (c as { duration: number }).duration === FADE_IN_MS);
+      expect(entrada?.[1]).not.toHaveProperty("delay");
+      await act(async () => {
+        jest.advanceTimersByTime(MINIMO_MS - 100);
+      });
+      await esvaziar();
+      expect(getByTestId("abertura-dica")).toBeTruthy();
+      expect(onSaiu).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(200);
+      });
+      await esvaziar();
+      expect(onSaiu).toHaveBeenCalledTimes(1);
+    });
+
     it("pronto antes dos 4 s: so sai depois do minimo e avisa quando a saida termina", async () => {
       jest.useFakeTimers();
       const onSaiu = jest.fn();

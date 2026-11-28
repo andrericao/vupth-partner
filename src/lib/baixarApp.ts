@@ -2,8 +2,8 @@ import type { ApiEnv } from "@lib/apiEnv";
 
 // baixar-do-parceiro (Andre, 11/10): "so vale oferecer para Android, pois nao
 // criamos para iOS, e o link deve levar certo para o cliente e para parceiros".
-// O mesmo desenho do Client (link-de-divulgacao, 05/10): o site redireciona
-// `/baixar` para o APK mais novo no bucket R2 de producao (public/_redirects),
+// O mesmo desenho do Client (link-de-divulgacao, 05/10): o `/baixar` do site leva ao
+// APK mais novo no bucket R2 de producao (public/baixar.html, com a previa da DEC-259),
 // que o tools/apk-para-o-r2.sh sobe depois de cada build prod-apk.
 
 /** O APK do parceiro no bucket (o do cliente e apk/vupth.apk). */

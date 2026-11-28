@@ -5,7 +5,10 @@ type Updates = {
   createdAt?: Date | null;
 };
 
-const quando = (d: Date) => `${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
+// data-no-formato-brasileiro (28/11): sem locale, o aparelho em ingles mostrava mm/dd/aaaa.
+// Sempre dd/mm/aaaa e a hora de Brasilia, qualquer que seja o idioma ou o fuso do aparelho.
+const FORMATO = { timeZone: "America/Sao_Paulo" } as const;
+const quando = (d: Date) => `${d.toLocaleDateString("pt-BR", FORMATO)} ${d.toLocaleTimeString("pt-BR", FORMATO)}`;
 
 /**
  * A linha da versao na tela Sistema. No aparelho: runtime, canal e o OTA
