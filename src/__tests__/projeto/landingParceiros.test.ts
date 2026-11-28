@@ -166,7 +166,7 @@ describe("landing dos parceiros — SEO e entrega", () => {
 describe("landing dos parceiros — landing.js", () => {
   it("o link do app e configuravel e, sem Play publico, vai ao /baixar do parceiro (APK)", () => {
     expect(landing.CONFIG.linkDoApp).toBe("https://parceiro.vupth.com/baixar");
-    expect(ler("public/_redirects")).toMatch(/^\/baixar\s+https:\/\/\S+\/apk\/vupth-parceiro\.apk\s+302/m);
+    expect(ler("public/baixar.html")).toMatch(/http-equiv="refresh" content="0; url=https:\/\/\S+\/apk\/vupth-parceiro\.apk"/);
   });
 
   it("card da promocao propria fica 'Em breve' ate o Andre decidir", () => {
@@ -256,3 +256,42 @@ describe("DEC-258 — hierarquia, contraste e leitura", () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*scroll-behavior: auto/);
   });
 });
+
+// DEC-259 (vislumbre-ao-compartilhar): o link compartilhado mostra capa e frase. O WhatsApp
+// nao roda JS: as metatags estao no HTML que o servidor entrega.
+describe("DEC-259 — previa dos links do Partner", () => {
+  const OG = "https://parceiro.vupth.com/apresentacao/parceiros/og.png";
+  const paginas: [string, string, string][] = [
+    ["public/apresentacao/parceiros/index.html", "https://vupth.com/apresentacao/parceiros/", "https://vupth.com/apresentacao/parceiros/og.png"],
+    ["public/index.html", "https://parceiro.vupth.com/", OG],
+    ["public/baixar.html", "https://parceiro.vupth.com/baixar", OG],
+  ];
+
+  it.each(paginas)("%s: og:title, description, image absoluta 1200x630, url, site_name, locale e twitter grande", (arq, url, img) => {
+    const h = ler(arq);
+    const meta = (p: string) => new RegExp(`(?:property|name)="${p}" content="([^"]+)"`).exec(h)?.[1];
+    expect(meta("og:title")).toBeTruthy();
+    expect(meta("og:description")).toBeTruthy();
+    expect(meta("og:url")).toBe(url);
+    expect(meta("og:image")).toBe(img);
+    expect(meta("og:image:width")).toBe("1200");
+    expect(meta("og:image:height")).toBe("630");
+    expect(meta("og:site_name")).toBe("Vupth Parceiros");
+    expect(meta("og:locale")).toBe("pt_BR");
+    expect(meta("twitter:card")).toBe("summary_large_image");
+    // As regras de texto valem na previa: nada de gratis, multa ou "estabelecimento".
+    expect(h).not.toMatch(/gr[aá]tis|estabelecimento|multa|puni[cç][aã]o/i);
+  });
+
+  it("a capa e leve (abaixo de 300 KB) e mede 1200x630", () => {
+    const b = fs.readFileSync(path.join(ROOT, "public/apresentacao/parceiros/og.png"));
+    expect(b.length).toBeLessThan(300 * 1024);
+    expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it("/baixar virou pagina (com a previa) e nao e mais 302 no _redirects", () => {
+    expect(ler("public/_redirects")).not.toMatch(/^\/baixar\s/m);
+    expect(ler("public/baixar.html")).toMatch(/<a href="https:\/\/\S+\/apk\/vupth-parceiro\.apk">Baixar agora<\/a>/);
+  });
+});
+
