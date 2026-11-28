@@ -1,0 +1,86 @@
+// Landing dos parceiros (landing-page, 28/11; em /apresentacao, DEC-255). JS pequeno, sem biblioteca e sem cookie.
+// O que muda sem mexer no HTML fica aqui em cima.
+(function () {
+  "use strict";
+
+  const CONFIG = {
+    // Link do Google Play (com.vupth.partner). Ainda nao e publico: ate la, o /baixar
+    // deste dominio entrega o APK mais novo do parceiro (public/_redirects).
+    linkDoApp: "/baixar",
+    // A landing do cliente (DEC-255).
+    linkDoCliente: "https://app.vupth.com/apresentacao",
+    // Card "Dia fraco? Faça uma promoção": hoje o profissional so ativa as campanhas da
+    // Vupth. Fica "Em breve" ate o Andre decidir se o card fica assim ou sai.
+    promocaoPropria: false,
+    // Cloudflare Web Analytics: o token do beacon (vazio = sem analytics). Sem cookie.
+    tokenDoAnalytics: "",
+  };
+
+  // ?origem=cartao-v2: so letras, numeros, - e _ (ate 40); o resto vira "direto".
+  function lerOrigem(busca) {
+    const m = /[?&]origem=([^&#]*)/.exec(busca || "");
+    let bruta = "";
+    try {
+      bruta = m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : "";
+    } catch {
+      bruta = ""; // %-codigo quebrado (ex.: cartao mal impresso): conta como direto
+    }
+    return /^[\w-]{1,40}$/.test(bruta) ? bruta : "direto";
+  }
+
+  // Os eventos ficam numa fila (window.vupthEventos) e vao ao analytics quando houver.
+  function registrar(nome, dados) {
+    const evento = { nome: nome, dados: dados || {}, quando: Date.now() };
+    (window.vupthEventos = window.vupthEventos || []).push(evento);
+    if (window.zaraz && typeof window.zaraz.track === "function") window.zaraz.track(nome, evento.dados);
+  }
+
+  function ehIphone(ua) {
+    return /iPhone|iPad|iPod/i.test(ua || "");
+  }
+
+  function ligarAnalytics(token) {
+    if (!token) return;
+    const s = document.createElement("script");
+    s.defer = true;
+    s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+    s.setAttribute("data-cf-beacon", JSON.stringify({ token: token, spa: false }));
+    document.head.appendChild(s);
+  }
+
+  function iniciar() {
+    const origem = lerOrigem(window.location.search);
+    const iphone = ehIphone(navigator.userAgent);
+
+    document.querySelectorAll("[data-baixar]").forEach(function (a) {
+      a.href = CONFIG.linkDoApp;
+      a.addEventListener("click", function () {
+        registrar("baixar_android", { origem: origem, onde: a.getAttribute("data-onde") });
+      });
+    });
+    document.querySelectorAll('[data-link="cliente"]').forEach(function (a) {
+      a.href = CONFIG.linkDoCliente;
+    });
+    if (iphone) {
+      document.querySelectorAll(".aviso-iphone").forEach(function (p) {
+        p.hidden = false;
+      });
+    }
+    if (!CONFIG.promocaoPropria) {
+      document.querySelectorAll('[data-card="promocao"] .em-breve').forEach(function (p) {
+        p.hidden = false;
+      });
+    }
+
+    ligarAnalytics(CONFIG.tokenDoAnalytics);
+    registrar("visita", { origem: origem, iphone: iphone });
+  }
+
+  if (typeof module === "object" && module.exports) {
+    module.exports = { CONFIG: CONFIG, lerOrigem: lerOrigem, ehIphone: ehIphone, registrar: registrar, iniciar: iniciar };
+  } else if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciar);
+  } else {
+    iniciar();
+  }
+})();
