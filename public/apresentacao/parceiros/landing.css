@@ -16,11 +16,14 @@
 }
 
 * { box-sizing: border-box; }
+/* O atributo hidden vence o display das classes (o selo da App Store aparecia fora do iPhone). */
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--background); color: var(--forest); font-family: var(--inter); -webkit-text-size-adjust: 100%; }
 a { color: var(--forest); }
 a:hover { color: var(--text-secondary); }
-a:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 6px; }
+/* Foco visivel em qualquer fundo (DEC-258): contorno forest com halo greenTint. */
+a:focus-visible { outline: 3px solid var(--forest); outline-offset: 2px; box-shadow: 0 0 0 6px var(--green-tint); border-radius: 8px; }
 h1, h2, h3, p { margin: 0; }
 img, svg { display: block; }
 .mono { font-family: var(--mono); font-weight: 500; }
@@ -34,30 +37,30 @@ img, svg { display: block; }
 /* Topo */
 .topo { background: var(--forest); }
 .topo-linha { padding-top: 20px; padding-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.marca { display: flex; align-items: center; gap: 8px; text-decoration: none; font-family: var(--archivo); font-weight: 800; font-size: 22px; letter-spacing: -0.8px; color: var(--background); }
+.marca { display: flex; align-items: center; min-height: 48px; gap: 8px; text-decoration: none; font-family: var(--archivo); font-weight: 800; font-size: 22px; letter-spacing: -0.8px; color: var(--background); }
 .marca img { width: 34px; height: 28px; }
-.topo .link-verde { display: inline-flex; align-items: center; min-height: 48px; font-size: 15px; font-weight: 600; color: var(--green); }
+.topo .link-verde { display: inline-flex; align-items: center; min-height: 48px; padding: 0 4px; font-size: 16px; font-weight: 600; color: var(--green); }
 .topo .link-verde:hover, .rodape a:hover { color: var(--background); }
 
 /* Hero */
 .hero { background: var(--forest); color: var(--background); }
 .hero-linha { padding-top: 24px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 48px; }
 .hero-texto { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-.pilula { align-self: flex-start; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.pilula { align-self: flex-start; padding: 6px 14px; border-radius: 999px; font-size: 16px; font-weight: 600; }
 .pilula-tint { background: var(--green-tint); color: var(--forest); }
 .pilula-verde { background: var(--green); color: var(--forest); }
 .pilula-forest { background: var(--forest); color: var(--background); }
-.hero h1 { font-family: var(--archivo); font-weight: 800; font-size: clamp(2.6rem, 6vw, 4.25rem); line-height: 0.98; letter-spacing: -1.5px; text-wrap: balance; }
-.hero-sub { max-width: 34rem; font-size: 1.2rem; line-height: 1.5; color: var(--green-tint); }
+.hero h1 { font-family: var(--archivo); font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -1.5px; text-wrap: balance; }
+.hero-sub { max-width: 34rem; font-size: 18px; line-height: 1.5; color: var(--green-tint); }
 .hero-acao { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
-.hero-preco { font-size: 15px; line-height: 1.4; color: var(--background); }
+.hero-preco { font-size: 16px; line-height: 1.4; color: var(--background); }
 .hero-preco b { font-weight: 600; }
 /* "Usar no navegador" (DEC-256): a porta nunca fecha, no Android e no iPhone. */
 .botao-contorno-verde { border: 2px solid var(--green); color: var(--green); }
 .botao-contorno-verde:hover { background: var(--forest-soft); color: var(--green); }
 .botao-contorno-forest { border: 2px solid var(--forest); color: var(--forest); }
 .botao-contorno-forest:hover { background: var(--green-tint); color: var(--forest); }
-.selo-app-store { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 14px; border-radius: 999px; background: var(--green-tint); color: var(--forest); font-size: 14px; font-weight: 600; }
+.selo-app-store { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 14px; border-radius: 999px; background: var(--green-tint); color: var(--forest); font-size: 16px; font-weight: 600; }
 .selo-forest { align-self: center; background: var(--forest); color: var(--green-tint); }
 .final-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
 /* iPhone: sem Android; "Usar no navegador" vira o botao principal, e o selo da App Store aparece. */
@@ -94,9 +97,9 @@ img, svg { display: block; }
 .faixa { background: var(--background); }
 .faixa-surface { background: var(--surface); }
 .bloco { padding-top: 64px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 32px; }
-.cabeca { display: flex; flex-direction: column; gap: 12px; max-width: 44rem; }
-h2 { font-family: var(--archivo); font-weight: 800; font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.05; letter-spacing: -1px; text-wrap: balance; }
-.sub { font-size: 1.1rem; line-height: 1.55; color: var(--text-secondary); }
+.cabeca { display: flex; flex-direction: column; gap: 12px; max-width: 38rem; }
+h2 { font-family: var(--archivo); font-weight: 800; font-size: 28px; line-height: 1.05; letter-spacing: -1px; text-wrap: balance; }
+.sub { font-size: 18px; line-height: 1.55; color: var(--text-secondary); }
 .grade { display: grid; grid-template-columns: 1fr; gap: 20px; }
 .card { border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
 .card h3 { font-family: var(--archivo); font-weight: 800; font-size: 22px; letter-spacing: -0.6px; }
@@ -111,7 +114,7 @@ h2 { font-family: var(--archivo); font-weight: 800; font-size: clamp(2rem, 4vw, 
 .card-papel { padding: 32px; gap: 18px; }
 .card .h3-grande { font-size: 24px; }
 .lista { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.5; }
-.nota { margin-top: auto; border-radius: 16px; background: var(--green-tint); padding: 16px 18px; font-size: 15px; line-height: 1.5; }
+.nota { margin-top: auto; border-radius: 16px; background: var(--green-tint); padding: 16px 18px; font-size: 16px; line-height: 1.5; }
 .nota b { font-weight: 600; }
 
 /* Como comecar + Quanto custa */
@@ -124,23 +127,23 @@ h2 { font-family: var(--archivo); font-weight: 800; font-size: clamp(2rem, 4vw, 
 .passos li span:not(.passo-n) { font-size: 16px; line-height: 1.5; color: var(--text-secondary); }
 .passo-n { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 17px; }
 .preco { min-width: 0; background: var(--forest); color: var(--background); border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
-.preco-rotulo { font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--green); }
+.preco-rotulo { font-size: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--green); }
 .preco-titulo { font-family: var(--archivo); font-weight: 800; font-size: 30px; line-height: 1.05; letter-spacing: -1px; }
 .preco-sub { font-size: 16px; line-height: 1.55; color: var(--green-tint); }
 
 /* Chamada final */
 .final { background: var(--green); color: var(--forest); }
 .final-linha { padding-top: 64px; padding-bottom: 64px; display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; }
-.final h2 { max-width: 38rem; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.02; letter-spacing: -1.2px; }
-.final p { max-width: 32rem; font-size: 1.1rem; line-height: 1.5; }
+.final h2 { max-width: 38rem; font-size: 28px; line-height: 1.02; letter-spacing: -1.2px; }
+.final p { max-width: 32rem; font-size: 18px; line-height: 1.5; }
 .marca-texto { background: var(--forest); color: var(--green); padding: 0 8px; border-radius: 8px; }
 
 /* Rodape */
 .rodape { background: var(--forest); color: var(--green-tint); }
-.rodape-linha { padding-top: 40px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 20px; font-size: 14px; }
+.rodape-linha { padding-top: 40px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 20px; font-size: 16px; }
 .marca-rodape { font-size: 18px; letter-spacing: 0; }
 .marca-rodape img { width: 24px; height: 20px; }
-.rodape-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.rodape-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .rodape a { display: inline-flex; align-items: center; min-height: 48px; color: var(--green-tint); }
 .rodape a.verde { color: var(--green); }
 
@@ -148,6 +151,13 @@ h2 { font-family: var(--archivo); font-weight: 800; font-size: clamp(2rem, 4vw, 
 @media (min-width: 720px) {
   .caixa { padding-left: 24px; padding-right: 24px; }
   .marca { font-size: 24px; }
+  /* Tela larga: os tamanhos do mockup da Design (titulos grandes, rotulos de 14 e 15 px). */
+  .hero h1 { font-size: clamp(2.6rem, 6vw, 4.25rem); line-height: 0.98; }
+  h2 { font-size: clamp(2rem, 4vw, 2.75rem); }
+  .final h2 { font-size: clamp(2rem, 4.5vw, 3rem); }
+  .hero-sub { font-size: 1.2rem; }
+  .pilula, .selo-app-store, .preco-rotulo, .rodape-linha { font-size: 14px; }
+  .topo .link-verde, .hero-preco, .nota { font-size: 15px; }
   .hero-linha { padding-top: 40px; padding-bottom: 88px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 56px; }
   .hero-texto { flex: 1 1 440px; }
   .hero-celular { flex: 0 1 300px; }

@@ -70,8 +70,8 @@ describe("landing dos parceiros — textos", () => {
       linkDoCliente: "https://vupth.com/apresentacao",
     });
     expect(html.match(/data-link="cliente" href="https:\/\/vupth\.com\/apresentacao"/g)).toHaveLength(2);
-    expect(html).toContain('property="og:url" content="https://vupth.com/apresentacao/parceiros"');
-    expect(html).toContain('rel="canonical" href="https://vupth.com/apresentacao/parceiros"');
+    expect(html).toContain('property="og:url" content="https://vupth.com/apresentacao/parceiros/"');
+    expect(html).toContain('rel="canonical" href="https://vupth.com/apresentacao/parceiros/"');
     // Nada aponta para a raiz do dominio onde a pagina e servida (vupth.com e do Client):
     // so caminhos da propria pasta ou enderecos absolutos.
     const locais = [...html.matchAll(/(?:href|src)="(\/[^"]*)"/g)].map((m) => m[1]);
@@ -203,5 +203,56 @@ describe("DEC-257 — regra para sempre: App Link do Partner nunca cobre vupth.c
     const config = ler("app.json") + ler("app.config.js");
     const hosts = [...config.matchAll(/(?:"host"\s*:\s*"|applinks:)([^"\s,]+)/g)].map((m) => m[1]);
     expect(hosts.filter((h) => /^(\*\.)?vupth\.com$/.test(h))).toEqual([]);
+  });
+});
+
+// DEC-258 (landing-tecnicamente-correta): hierarquia, contraste medido e leitura no celular.
+describe("DEC-258 — hierarquia, contraste e leitura", () => {
+  const hex = (n: string) => tokens.cor[n].claro;
+  const lum = (h: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const razao = (a: string, b: string) => {
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+
+  it("um unico h1; h2 por secao; h3 so depois de h2 (sem pular nivel)", () => {
+    const niveis = [...corpo.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
+    expect(niveis.filter((n) => n === 1)).toHaveLength(1);
+    expect(niveis[0]).toBe(1);
+    niveis.forEach((n, i) => i > 0 && expect(n - niveis[i - 1]).toBeLessThanOrEqual(1));
+    expect(corpo.match(/<section\b/g)?.length).toBe(niveis.filter((n) => n <= 2).length);
+  });
+
+  it("cada par texto/fundo da pagina tem contraste >= 4,5 (e o contorno dos botoes >= 3)", () => {
+    const texto: [string, string][] = [
+      ["background", "forest"], // titulos e corpo sobre o forest
+      ["green", "forest"], // destaque do h1, "Parceiros", rotulos verdes
+      ["greenTint", "forest"], // subtitulos e rodape
+      ["forest", "background"], ["forest", "surface"], ["forest", "greenTint"], ["forest", "green"],
+      ["textSecondary", "background"], ["textSecondary", "surface"],
+    ];
+    for (const [t, f] of texto) expect([t, f, razao(hex(t), hex(f)) >= 4.5]).toEqual([t, f, true]);
+    // Contorno do "Usar no navegador": green sobre forest e forest sobre green.
+    expect(razao(hex("green"), hex("forest"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("celular: texto >= 16 px fora da ilustracao; titulos na escala do tokens.json (h1 34, h2 28)", () => {
+    const base = css.slice(0, css.indexOf("@media (min-width: 720px)"));
+    const pequenos = [...base.matchAll(/^(\.[\w-]+)[^{]*\{[^}]*font-size: (\d+)px/gm)]
+      .filter((m) => Number(m[2]) < 16 && !m[1].startsWith(".cel-"))
+      .map((m) => m[1]);
+    expect(pequenos).toEqual([]);
+    const escala = (tokens as unknown as { tipografia: { escala: Record<string, { px: number }> } }).tipografia.escala;
+    expect(base).toMatch(new RegExp(`\\.hero h1 \\{[^}]*font-size: ${escala.xxxl.px}px`));
+    expect(base).toMatch(new RegExp(`^h2 \\{[^}]*font-size: ${escala.xxl.px}px`, "m"));
+  });
+
+  it("foco visivel em qualquer fundo e o atributo hidden sempre esconde", () => {
+    expect(css).toMatch(/a:focus-visible \{ outline: 3px solid var\(--forest\);[^}]*box-shadow: 0 0 0 6px var\(--green-tint\)/);
+    expect(css).toContain("[hidden] { display: none !important; }");
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*scroll-behavior: auto/);
   });
 });
