@@ -7,6 +7,8 @@
     // Link do Google Play (com.vupth.partner). Ainda nao e publico: ate la, o /baixar
     // deste dominio entrega o APK mais novo do parceiro (public/_redirects).
     linkDoApp: "/baixar",
+    // O app no navegador (DEC-256): a raiz deste dominio (parceiro.vupth.com; no teste, o Pages da dev).
+    linkDoWeb: "/",
     // A landing do cliente (DEC-255).
     linkDoCliente: "https://app.vupth.com/apresentacao",
     // Card "Dia fraco? Faça uma promoção": hoje o profissional so ativa as campanhas da
@@ -58,11 +60,19 @@
         registrar("baixar_android", { origem: origem, onde: a.getAttribute("data-onde") });
       });
     });
+    document.querySelectorAll("[data-web]").forEach(function (a) {
+      a.href = CONFIG.linkDoWeb;
+      a.addEventListener("click", function () {
+        registrar("usar_no_navegador", { origem: origem, onde: a.getAttribute("data-onde") });
+      });
+    });
     document.querySelectorAll('[data-link="cliente"]').forEach(function (a) {
       a.href = CONFIG.linkDoCliente;
     });
+    // iPhone (DEC-256): selo "App Store — em breve" e "Usar no navegador" em destaque.
     if (iphone) {
-      document.querySelectorAll(".aviso-iphone").forEach(function (p) {
+      document.body.classList.add("iphone");
+      document.querySelectorAll(".selo-app-store").forEach(function (p) {
         p.hidden = false;
       });
     }

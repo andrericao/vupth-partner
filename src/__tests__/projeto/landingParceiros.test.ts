@@ -14,7 +14,7 @@ const headers = ler("public/_headers");
 const tokens = JSON.parse(ler("src/theme/tokens.json")) as { cor: Record<string, { claro: string }> };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const landing = require(path.join(ROOT, "public/apresentacao/landing.js")) as {
-  CONFIG: { linkDoApp: string; linkDoCliente: string; promocaoPropria: boolean; tokenDoAnalytics: string };
+  CONFIG: { linkDoApp: string; linkDoWeb: string; linkDoCliente: string; promocaoPropria: boolean; tokenDoAnalytics: string };
   lerOrigem: (b: string) => string;
   ehIphone: (ua: string) => boolean;
   registrar: (nome: string, dados?: object) => void;
@@ -51,8 +51,16 @@ describe("landing dos parceiros — textos", () => {
     expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
   });
 
-  it("iPhone: o aviso de so Android existe e comeca escondido", () => {
-    expect(html.match(/<p class="aviso-iphone" hidden>Por enquanto, disponível só para Android\.<\/p>/g)).toHaveLength(2);
+  it("porta aberta (DEC-256): Android e navegador nos dois lugares; iPhone com o selo da App Store, sem link", () => {
+    expect(html).not.toMatch(/só para Android/);
+    expect(html.match(/data-baixar data-onde="(topo|final)" href="\/baixar">Baixar para Android</g)).toHaveLength(2);
+    expect(html.match(/data-web data-onde="(topo|final)" href="\/">Usar no navegador</g)).toHaveLength(2);
+    const selos = html.match(/<span class="selo-app-store[^"]*" hidden>App Store — em breve<\/span>/g) ?? [];
+    expect(selos).toHaveLength(2);
+    expect(landing.CONFIG.linkDoWeb).toBe("/");
+    // No iPhone o Android sai e o navegador vira o botao principal.
+    expect(css).toMatch(/\.iphone \[data-baixar\] \{ display: none; \}/);
+    expect(css).toMatch(/\.iphone \.botao-contorno-verde \{ background: var\(--green\)/);
   });
 
   it("'Sou cliente' e 'Para clientes' levam a landing do Client (DEC-255)", () => {
@@ -98,7 +106,8 @@ describe("landing dos parceiros — mobile first e acessibilidade", () => {
     expect(css).toMatch(/\.botao \{[^}]*min-height: 56px/);
     expect(css).toMatch(/\.rodape a \{[^}]*min-height: 48px/);
     expect(css).toMatch(/\.topo \.link-verde \{[^}]*min-height: 48px/);
-    expect(alturas.filter((a) => a < 48)).toEqual([46]); // o "Iniciar próximo" e desenho, nao botao
+    // O selo da App Store (32) nao e link, e o "Iniciar próximo" (46) e desenho, nao botao.
+    expect(alturas.filter((a) => a < 48)).toEqual([32, 46]);
   });
 
   it("tela estreita: botao na largura toda; so a tela larga volta ao desenho de 1280", () => {
@@ -108,6 +117,7 @@ describe("landing dos parceiros — mobile first e acessibilidade", () => {
 
   it("links de verdade, imagem com texto alternativo e a ilustracao descrita", () => {
     expect(html.match(/data-baixar/g)).toHaveLength(2);
+    expect(html.match(/data-web/g)).toHaveLength(2);
     expect(html).not.toMatch(/<div[^>]*onclick/i);
     for (const img of html.match(/<img [^>]*>/g) ?? []) expect(img).toMatch(/alt="/);
     expect(html).toMatch(/role="img" aria-label="Ilustração do app Vupth Parceiros/);

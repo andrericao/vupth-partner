@@ -52,8 +52,18 @@ img, svg { display: block; }
 .hero-acao { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
 .hero-preco { font-size: 15px; line-height: 1.4; color: var(--background); }
 .hero-preco b { font-weight: 600; }
-.aviso-iphone { font-size: 15px; font-weight: 600; }
-.hero .aviso-iphone { color: var(--green-tint); }
+/* "Usar no navegador" (DEC-256): a porta nunca fecha, no Android e no iPhone. */
+.botao-contorno-verde { border: 2px solid var(--green); color: var(--green); }
+.botao-contorno-verde:hover { background: var(--forest-soft); color: var(--green); }
+.botao-contorno-forest { border: 2px solid var(--forest); color: var(--forest); }
+.botao-contorno-forest:hover { background: var(--green-tint); color: var(--forest); }
+.selo-app-store { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 14px; border-radius: 999px; background: var(--green-tint); color: var(--forest); font-size: 14px; font-weight: 600; }
+.selo-forest { align-self: center; background: var(--forest); color: var(--green-tint); }
+.final-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
+/* iPhone: sem Android; "Usar no navegador" vira o botao principal, e o selo da App Store aparece. */
+.iphone [data-baixar] { display: none; }
+.iphone .botao-contorno-verde { background: var(--green); color: var(--forest); }
+.iphone .botao-contorno-forest { background: var(--forest); color: var(--green); }
 
 .botao { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 32px; border-radius: 999px; font-family: var(--archivo); font-weight: 800; font-size: 18px; text-decoration: none; text-align: center; width: 100%; }
 .botao-verde { background: var(--green); color: var(--forest); }
@@ -143,6 +153,8 @@ h2 { font-family: var(--archivo); font-weight: 800; font-size: clamp(2rem, 4vw, 
   .hero-celular { flex: 0 1 300px; }
   .hero-acao { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .botao { width: auto; display: inline-flex; }
+  .final-acao { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; width: auto; }
+  .selo-app-store, .selo-forest { align-self: center; }
   .bloco { padding-top: 88px; padding-bottom: 88px; gap: 40px; }
   .grade-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   .grade-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
