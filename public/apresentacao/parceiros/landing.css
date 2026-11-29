@@ -63,32 +63,23 @@ img, svg { display: block; }
 .pilula-forest { background: var(--forest); color: var(--background); }
 .hero h1 { font-family: var(--archivo); font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -1.5px; text-wrap: balance; }
 .hero-sub { max-width: 34rem; font-size: 18px; line-height: 1.5; color: var(--green-tint); }
-.hero-acao { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
-.hero-preco { font-size: 16px; line-height: 1.4; color: var(--background); }
+.hero-acao { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.hero-preco { align-self: stretch; font-size: 16px; line-height: 1.4; color: var(--background); }
 .hero-preco b { font-weight: 600; }
-/* "Usar no navegador" (DEC-256): a porta nunca fecha, no Android e no iPhone. */
-.botao-contorno-verde { border: 2px solid var(--green); color: var(--green); }
-.botao-contorno-verde:hover { background: var(--forest-soft); color: var(--green); }
-.botao-contorno-forest { border: 2px solid var(--forest); color: var(--forest); }
-.botao-contorno-forest:hover { background: var(--green-tint); color: var(--forest); }
 /* Selo oficial do Google Play (DEC-264/266), como o Google entrega: sem mudar cor nem elementos.
-   E o unico download da pagina; no iPhone ele sai e o navegador vira o botao principal.
+   E o unico download da pagina (sem App Store, DEC-267); no iPhone ele sai e fica o "Usar no navegador".
    O PNG ja traz a margem de respiro; 80 px de altura, toque bem acima de 48. */
 .selo-google-play { align-self: center; display: inline-flex; min-height: 48px; border-radius: 12px; }
 .selo-google-play img { width: 207px; height: 80px; }
 .iphone .selo-google-play { display: none; }
-.selo-app-store { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; padding: 4px 14px; border-radius: 999px; background: var(--green-tint); color: var(--forest); font-size: 16px; font-weight: 600; }
-.selo-forest { align-self: center; background: var(--forest); color: var(--green-tint); }
-.final-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
-/* iPhone: sem Android; "Usar no navegador" vira o botao principal, e o selo da App Store aparece. */
-.iphone .botao-contorno-verde { background: var(--green); color: var(--forest); }
-.iphone .botao-contorno-forest { background: var(--forest); color: var(--green); }
+/* "Usar no navegador" (DEC-267): so a frase, sem borda nem fundo, centralizada como o selo e
+   sublinhada como link; toque de 48 px. Green sobre o forest do hero, forest sobre o green do final. */
+.link-navegador { align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; font-family: var(--archivo); font-weight: 800; font-size: 18px; color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
+.link-navegador:hover { color: var(--background); }
+.final .link-navegador { color: var(--forest); }
+.final .link-navegador:hover { color: var(--forest-soft); }
+.final-acao { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
 
-.botao { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 32px; border-radius: 999px; font-family: var(--archivo); font-weight: 800; font-size: 18px; text-decoration: none; text-align: center; width: 100%; }
-.botao-verde { background: var(--green); color: var(--forest); }
-.botao-verde:hover { background: var(--green-tint); color: var(--forest); }
-.botao-forest { background: var(--forest); color: var(--green); }
-.botao-forest:hover { background: var(--forest-soft); color: var(--green); }
 
 /* Celular ilustrativo (provisorio: troca pelos prints reais quando o Andre mandar) */
 .hero-celular { display: flex; justify-content: center; min-width: 0; }
@@ -172,15 +163,13 @@ h2 { font-family: var(--archivo); font-weight: 800; font-size: 28px; line-height
   h2 { font-size: clamp(2rem, 4vw, 2.75rem); }
   .final h2 { font-size: clamp(2rem, 4.5vw, 3rem); }
   .hero-sub { font-size: 1.2rem; }
-  .pilula, .selo-app-store, .preco-rotulo, .rodape-linha { font-size: 14px; }
+  .pilula, .preco-rotulo, .rodape-linha { font-size: 14px; }
   .topo .link-verde, .hero-preco, .nota { font-size: 15px; }
   .hero-linha { padding-top: 40px; padding-bottom: 88px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 56px; }
   .hero-texto { flex: 1 1 440px; }
   .hero-celular { flex: 0 1 300px; }
   .hero-acao { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .botao { width: auto; display: inline-flex; }
   .final-acao { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; width: auto; }
-  .selo-app-store, .selo-forest { align-self: center; }
   .bloco { padding-top: 88px; padding-bottom: 88px; gap: 40px; }
   .grade-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   .grade-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }

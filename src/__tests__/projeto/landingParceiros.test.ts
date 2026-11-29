@@ -68,17 +68,24 @@ describe("landing dos parceiros — textos", () => {
     expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
   });
 
-  it("porta aberta (DEC-256): Android e navegador nos dois lugares; iPhone com o selo da App Store, sem link", () => {
+  it("porta aberta (DEC-256/266/267): Play e navegador nos dois lugares; sem App Store; navegador so em texto", () => {
     expect(html).not.toMatch(/só para Android/);
     // DEC-266: o download e so o selo do Google Play (o botao do APK saiu).
     expect(html).not.toMatch(/data-baixar|Baixar para Android/);
     expect(html.match(/data-play data-onde="(topo|final)" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.vupth\.partner">/g)).toHaveLength(2);
     expect(html.match(/data-web data-onde="(topo|final)" href="https:\/\/parceiro\.vupth\.com">Usar no navegador</g)).toHaveLength(2);
-    const selos = html.match(/<span class="selo-app-store[^"]*" hidden>App Store — em breve<\/span>/g) ?? [];
-    expect(selos).toHaveLength(2);
-    // No iPhone o selo do Google Play sai e o navegador vira o botao principal.
+    // DEC-267: de loja, so o selo do Google Play (nem no iPhone aparece App Store).
+    expect(html).not.toMatch(/App Store|selo-app-store/);
+    expect(css).not.toMatch(/selo-app-store|botao-contorno/);
+    // "Usar no navegador": so a frase, sublinhada, sem borda nem fundo, centralizada.
+    expect(html.match(/<a class="link-navegador" data-web data-onde="(topo|final)"/g)).toHaveLength(2);
+    const link = /\.link-navegador \{([^}]*)\}/.exec(css)![1];
+    expect(link).toMatch(/align-self: center/);
+    expect(link).toMatch(/text-decoration: underline/);
+    expect(link).not.toMatch(/border|background/);
+    // No iPhone o selo do Google Play sai (como antes); o link nao vira pilula.
     expect(css).toMatch(/\.iphone \.selo-google-play \{ display: none; \}/);
-    expect(css).toMatch(/\.iphone \.botao-contorno-verde \{ background: var\(--green\)/);
+    expect(css).not.toMatch(/\.iphone \.link-navegador/);
   });
 
   it("DEC-260: mora em apresentacao.vupth.com/parceiros; arquivos relativos; links do app absolutos; cliente em /clientes", () => {
@@ -136,16 +143,17 @@ describe("landing dos parceiros — cores, so do tokens.json (claro)", () => {
 describe("landing dos parceiros — mobile first e acessibilidade", () => {
   it("botoes e links de toque com altura minima de 48 px", () => {
     const alturas = [...css.matchAll(/min-height: (\d+)px/g)].map((m) => Number(m[1]));
-    expect(css).toMatch(/\.botao \{[^}]*min-height: 56px/);
+    expect(css).toMatch(/\.link-navegador \{[^}]*min-height: 48px/);
+    expect(css).toMatch(/\.selo-google-play \{[^}]*min-height: 48px/);
     expect(css).toMatch(/\.rodape a \{[^}]*min-height: 48px/);
     expect(css).toMatch(/\.topo \.link-verde \{[^}]*min-height: 48px/);
-    // O selo da App Store (32) nao e link, e o "Iniciar próximo" (46) e desenho, nao botao.
-    expect(alturas.filter((a) => a < 48)).toEqual([32, 46]);
+    // O "Iniciar próximo" (46) e desenho, nao botao.
+    expect(alturas.filter((a) => a < 48)).toEqual([46]);
   });
 
-  it("tela estreita: botao na largura toda; so a tela larga volta ao desenho de 1280", () => {
-    expect(css).toMatch(/\.botao \{[^}]*width: 100%/);
-    expect(css).toMatch(/@media \(min-width: 720px\)[\s\S]*\.botao \{ width: auto/);
+  it("tela estreita: selo e link do navegador centralizados, um embaixo do outro; a tela larga os poe lado a lado", () => {
+    expect(css).toMatch(/\.hero-acao \{[^}]*flex-direction: column; align-items: center/);
+    expect(css).toMatch(/@media \(min-width: 720px\)[\s\S]*\.hero-acao \{ flex-direction: row/);
   });
 
   it("links de verdade, imagem com texto alternativo e a ilustracao descrita", () => {
@@ -281,7 +289,7 @@ describe("DEC-258 — hierarquia, contraste e leitura", () => {
     expect(corpo.match(/<section\b/g)?.length).toBe(niveis.filter((n) => n <= 2).length);
   });
 
-  it("cada par texto/fundo da pagina tem contraste >= 4,5 (e o contorno dos botoes >= 3)", () => {
+  it("cada par texto/fundo da pagina tem contraste >= 4,5", () => {
     const texto: [string, string][] = [
       ["background", "forest"], // titulos e corpo sobre o forest
       ["green", "forest"], // destaque do h1, "Parceiros", rotulos verdes
@@ -290,8 +298,9 @@ describe("DEC-258 — hierarquia, contraste e leitura", () => {
       ["textSecondary", "background"], ["textSecondary", "surface"],
     ];
     for (const [t, f] of texto) expect([t, f, razao(hex(t), hex(f)) >= 4.5]).toEqual([t, f, true]);
-    // Contorno do "Usar no navegador": green sobre forest e forest sobre green.
-    expect(razao(hex("green"), hex("forest"))).toBeGreaterThanOrEqual(3);
+    // "Usar no navegador" (DEC-267): green sobre o forest do hero, forest sobre o green do final.
+    expect(css).toMatch(/\.link-navegador \{[^}]*color: var\(--green\)/);
+    expect(css).toMatch(/\.final \.link-navegador \{ color: var\(--forest\); \}/);
   });
 
   it("celular: texto >= 16 px fora da ilustracao; titulos na escala do tokens.json (h1 34, h2 28)", () => {

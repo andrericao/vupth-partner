@@ -76,11 +76,15 @@ describe("DEC-264 — selo do Google Play na landing dos parceiros", () => {
     expect(css).toMatch(/\.selo-google-play img \{ width: 207px; height: 80px; \}/);
   });
 
-  it("no iPhone o selo do Google Play nao aparece (o App Store em breve continua)", () => {
+  it("no iPhone o selo do Google Play nao aparece e nao ha App Store (DEC-267): fica o link do navegador", () => {
     const css = fs.readFileSync(path.join(PASTA, "landing.css"), "utf8");
     expect(css).toMatch(/\.iphone \.selo-google-play \{ display: none; \}/);
     abrir("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)");
     expect(document.body.classList.contains("iphone")).toBe(true);
-    expect([...document.querySelectorAll<HTMLElement>(".selo-app-store")].every((s) => !s.hidden)).toBe(true);
+    expect(document.querySelectorAll(".selo-app-store")).toHaveLength(0);
+    expect([...document.querySelectorAll<HTMLAnchorElement>("[data-web]")].map((a) => a.href)).toEqual([
+      "https://parceiro.vupth.com/",
+      "https://parceiro.vupth.com/",
+    ]);
   });
 });
