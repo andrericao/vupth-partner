@@ -4,9 +4,9 @@
 import fs from "fs";
 import path from "path";
 
-// DEC-264 (selo-do-google-play): com o link da loja na configuracao do landing.js, o selo
-// oficial "Disponivel no Google Play" entra no lugar do "Baixar para Android" (APK), nos dois
-// pontos da pagina. Sem o link (hoje), fica o botao do APK. O selo nunca aponta para o APK.
+// DEC-264/266 (so-o-selo-da-play): o download da landing e so o selo oficial "Disponivel no
+// Google Play", nos dois pontos da pagina, apontando para a loja. O botao do APK saiu; nunca
+// aparecem os dois juntos, nem para quem tem o landing.js antigo no cache.
 
 const ROOT = path.resolve(__dirname, "../../..");
 const PASTA = path.join(ROOT, "public/apresentacao/parceiros");
@@ -16,7 +16,7 @@ const corpo = /<body>([^]*)<\/body>/.exec(html)![1];
 type Landing = { CONFIG: Record<string, unknown>; iniciar: () => void };
 const PLAY = "https://play.google.com/store/apps/details?id=com.vupth.partner";
 
-function abrir(linkDoPlay: string, ua = "Mozilla/5.0 (Linux; Android 14)"): void {
+function abrir(ua = "Mozilla/5.0 (Linux; Android 14)"): Landing {
   jest.resetModules();
   Object.defineProperty(window.navigator, "userAgent", { value: ua, configurable: true });
   document.body.className = "";
@@ -24,53 +24,37 @@ function abrir(linkDoPlay: string, ua = "Mozilla/5.0 (Linux; Android 14)"): void
   // landing.js e um script de pagina (sem import): no jest ele se exporta pelo module.exports.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const landing = require(path.join(PASTA, "landing.js")) as Landing;
-  landing.CONFIG.linkDoPlay = linkDoPlay;
   landing.iniciar();
+  return landing;
 }
 
 const baixar = () => [...document.querySelectorAll<HTMLAnchorElement>("[data-baixar]")];
 const selos = () => [...document.querySelectorAll<HTMLAnchorElement>("[data-play]")];
 
 describe("DEC-264 — selo do Google Play na landing dos parceiros", () => {
-  it("o selo esta nos dois pontos da pagina (topo e final), escondido de saida", () => {
-    abrir("");
-    expect(selos().map((a) => a.dataset.onde)).toEqual(["topo", "final"]);
-  });
-
-  it("sem o link da loja (hoje): fica o botao do APK; o selo segue escondido e sem link", () => {
-    abrir("");
-    expect(baixar().map((a) => [a.hidden, a.href])).toEqual([
-      [false, "https://parceiro.vupth.com/baixar"],
-      [false, "https://parceiro.vupth.com/baixar"],
+  it("o selo esta nos dois pontos da pagina (topo e final), visivel e com o link da loja ja no HTML", () => {
+    abrir();
+    expect(selos().map((a) => [a.dataset.onde, a.hidden, a.href])).toEqual([
+      ["topo", false, PLAY],
+      ["final", false, PLAY],
     ]);
-    for (const a of selos()) {
-      expect(a.hidden).toBe(true);
-      expect(a.getAttribute("href")).toBeNull();
-    }
   });
 
-  it("com o link da loja: o selo aparece apontando para a loja e o botao do APK sai", () => {
-    abrir(PLAY);
-    for (const a of selos()) {
-      expect(a.hidden).toBe(false);
-      expect(a.href).toBe(PLAY);
-    }
-    for (const a of baixar()) expect(a.hidden).toBe(true);
+  it("nunca botao e selo juntos: nao ha botao do APK, com ou sem JS", () => {
+    expect(corpo).not.toMatch(/data-baixar|Baixar para Android|\/baixar"/);
+    abrir();
+    expect(baixar()).toEqual([]);
   });
 
-  it("o selo nunca aponta para o APK: link que nao e do Google Play nao liga o selo", () => {
-    abrir("https://parceiro.vupth.com/baixar");
-    for (const a of selos()) {
-      expect(a.hidden).toBe(true);
-      expect(a.getAttribute("href")).toBeNull();
-    }
-    for (const a of baixar()) expect(a.hidden).toBe(false);
+  it("o landing.js usa o mesmo link da loja do HTML", () => {
+    const landing = abrir();
+    expect(landing.CONFIG.linkDoPlay).toBe(PLAY);
   });
 
   it("o clique no selo vira o evento baixar_google_play, com a origem e o ponto", () => {
     window.history.replaceState(null, "", "/?origem=cartao-v2");
     (window as unknown as { vupthEventos?: unknown[] }).vupthEventos = [];
-    abrir(PLAY);
+    abrir();
     selos()[1].dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     const eventos = (window as unknown as { vupthEventos: { nome: string; dados: unknown }[] }).vupthEventos;
     expect(eventos.find((e) => e.nome === "baixar_google_play")?.dados).toEqual({ origem: "cartao-v2", onde: "final" });
@@ -95,7 +79,7 @@ describe("DEC-264 — selo do Google Play na landing dos parceiros", () => {
   it("no iPhone o selo do Google Play nao aparece (o App Store em breve continua)", () => {
     const css = fs.readFileSync(path.join(PASTA, "landing.css"), "utf8");
     expect(css).toMatch(/\.iphone \.selo-google-play \{ display: none; \}/);
-    abrir(PLAY, "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)");
+    abrir("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)");
     expect(document.body.classList.contains("iphone")).toBe(true);
     expect([...document.querySelectorAll<HTMLElement>(".selo-app-store")].every((s) => !s.hidden)).toBe(true);
   });

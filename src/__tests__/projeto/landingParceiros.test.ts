@@ -16,7 +16,7 @@ const headers = ler("public/_headers");
 const tokens = JSON.parse(ler("src/theme/tokens.json")) as { cor: Record<string, { claro: string }> };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const landing = require(path.join(ROOT, "public/apresentacao/parceiros/landing.js")) as {
-  CONFIG: { linkDoApp: string; linkDoWeb: string; linkDoCliente: string; promocaoPropria: boolean; tokenDoAnalytics: string };
+  CONFIG: { linkDoPlay: string; linkDoWeb: string; linkDoCliente: string; promocaoPropria: boolean; tokenDoAnalytics: string };
   lerOrigem: (b: string) => string;
   ehIphone: (ua: string) => boolean;
   registrar: (nome: string, dados?: object) => void;
@@ -70,18 +70,20 @@ describe("landing dos parceiros — textos", () => {
 
   it("porta aberta (DEC-256): Android e navegador nos dois lugares; iPhone com o selo da App Store, sem link", () => {
     expect(html).not.toMatch(/só para Android/);
-    expect(html.match(/data-baixar data-onde="(topo|final)" href="https:\/\/parceiro\.vupth\.com\/baixar">Baixar para Android</g)).toHaveLength(2);
+    // DEC-266: o download e so o selo do Google Play (o botao do APK saiu).
+    expect(html).not.toMatch(/data-baixar|Baixar para Android/);
+    expect(html.match(/data-play data-onde="(topo|final)" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.vupth\.partner">/g)).toHaveLength(2);
     expect(html.match(/data-web data-onde="(topo|final)" href="https:\/\/parceiro\.vupth\.com">Usar no navegador</g)).toHaveLength(2);
     const selos = html.match(/<span class="selo-app-store[^"]*" hidden>App Store — em breve<\/span>/g) ?? [];
     expect(selos).toHaveLength(2);
-    // No iPhone o Android sai e o navegador vira o botao principal.
-    expect(css).toMatch(/\.iphone \[data-baixar\] \{ display: none; \}/);
+    // No iPhone o selo do Google Play sai e o navegador vira o botao principal.
+    expect(css).toMatch(/\.iphone \.selo-google-play \{ display: none; \}/);
     expect(css).toMatch(/\.iphone \.botao-contorno-verde \{ background: var\(--green\)/);
   });
 
   it("DEC-260: mora em apresentacao.vupth.com/parceiros; arquivos relativos; links do app absolutos; cliente em /clientes", () => {
     expect(landing.CONFIG).toMatchObject({
-      linkDoApp: "https://parceiro.vupth.com/baixar",
+      linkDoPlay: "https://play.google.com/store/apps/details?id=com.vupth.partner",
       linkDoWeb: "https://parceiro.vupth.com",
       linkDoCliente: "https://apresentacao.vupth.com/clientes",
     });
@@ -147,7 +149,7 @@ describe("landing dos parceiros — mobile first e acessibilidade", () => {
   });
 
   it("links de verdade, imagem com texto alternativo e a ilustracao descrita", () => {
-    expect(html.match(/data-baixar/g)).toHaveLength(2);
+    expect(html.match(/data-play/g)).toHaveLength(2);
     expect(html.match(/data-web/g)).toHaveLength(2);
     expect(html).not.toMatch(/<div[^>]*onclick/i);
     for (const img of html.match(/<img [^>]*>/g) ?? []) expect(img).toMatch(/alt="/);
@@ -213,10 +215,12 @@ describe("landing dos parceiros — SEO e entrega", () => {
 });
 
 describe("landing dos parceiros — landing.js", () => {
-  it("o link do app e configuravel e, sem Play publico, vai ao /baixar do parceiro (APK)", () => {
-    expect(landing.CONFIG.linkDoApp).toBe("https://parceiro.vupth.com/baixar");
+  it("o link da loja e configuravel e e o mesmo do HTML (DEC-266); o /baixar segue entregando o APK", () => {
+    expect(landing.CONFIG.linkDoPlay).toBe("https://play.google.com/store/apps/details?id=com.vupth.partner");
+    expect(landing.CONFIG).not.toHaveProperty("linkDoApp");
     expect(ler("public/baixar.html")).toMatch(/http-equiv="refresh" content="0; url=https:\/\/\S+\/apk\/vupth-parceiro\.apk"/);
   });
+
 
   it("card da promocao propria fica 'Em breve' ate o Andre decidir", () => {
     expect(landing.CONFIG.promocaoPropria).toBe(false);
