@@ -73,13 +73,8 @@
     document.querySelectorAll('[data-link="cliente"]').forEach(function (a) {
       a.href = CONFIG.linkDoCliente;
     });
-    // iPhone (DEC-256): selo "App Store — em breve" e "Usar no navegador" em destaque.
-    if (iphone) {
-      document.body.classList.add("iphone");
-      document.querySelectorAll(".selo-app-store").forEach(function (p) {
-        p.hidden = false;
-      });
-    }
+    // iPhone (DEC-256/267): o selo do Google Play sai (CSS); fica o "Usar no navegador".
+    if (iphone) document.body.classList.add("iphone");
     if (!CONFIG.promocaoPropria) {
       document.querySelectorAll('[data-card="promocao"] .em-breve').forEach(function (p) {
         p.hidden = false;
