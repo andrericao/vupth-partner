@@ -71,7 +71,8 @@ img, svg { display: block; }
 .botao-contorno-verde:hover { background: var(--forest-soft); color: var(--green); }
 .botao-contorno-forest { border: 2px solid var(--forest); color: var(--forest); }
 .botao-contorno-forest:hover { background: var(--green-tint); color: var(--forest); }
-/* Selo oficial do Google Play (DEC-264), como o Google entrega: sem mudar cor nem elementos.
+/* Selo oficial do Google Play (DEC-264/266), como o Google entrega: sem mudar cor nem elementos.
+   E o unico download da pagina; no iPhone ele sai e o navegador vira o botao principal.
    O PNG ja traz a margem de respiro; 80 px de altura, toque bem acima de 48. */
 .selo-google-play { align-self: center; display: inline-flex; min-height: 48px; border-radius: 12px; }
 .selo-google-play img { width: 207px; height: 80px; }
@@ -80,7 +81,6 @@ img, svg { display: block; }
 .selo-forest { align-self: center; background: var(--forest); color: var(--green-tint); }
 .final-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
 /* iPhone: sem Android; "Usar no navegador" vira o botao principal, e o selo da App Store aparece. */
-.iphone [data-baixar] { display: none; }
 .iphone .botao-contorno-verde { background: var(--green); color: var(--forest); }
 .iphone .botao-contorno-forest { background: var(--forest); color: var(--green); }
 
