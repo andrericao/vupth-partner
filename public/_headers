@@ -47,6 +47,13 @@
 /index.html
   Cache-Control: no-cache
 
+# links-abrem-o-app (DEC-270): o Android so aceita o assetlinks.json como JSON (sem o
+# fallback de SPA do _redirects: o arquivo fisico vem antes). Gerado no build do Pages de
+# producao (tools/gerar-assetlinks.js, com a variavel ASSETLINKS_SHA256).
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+
 # Landing dos parceiros (landing-page, 28/11): pagina estatica em /apresentacao/parceiros, servida em
 # apresentacao.vupth.com/parceiros pela Pages Function do Client (DEC-260), sem
 # login e sem token. O CSP do /* (acima) bloqueia o beacon do Cloudflare Web Analytics: o "!" tira o de cima e este o substitui so aqui.

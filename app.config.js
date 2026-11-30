@@ -40,12 +40,35 @@ function commitDoCodigo() {
   }
 }
 
+// links-abrem-o-app (DEC-270, como o Client na DEC-161): um link https://parceiro.vupth.com abre o
+// app de PRODUCAO, se instalado; sem o app, o navegador abre o site. `autoVerify` faz o Android
+// conferir o /.well-known/assetlinks.json do dominio (tools/gerar-assetlinks.js).
+// - So os caminhos exatos que o app abre (o inicio e o acesso). Nunca /apresentacao nem /baixar,
+//   e nunca vupth.com (DEC-257): esses seguem no navegador. Caminho exato (path, nao pathPrefix):
+//   nenhum caminho que o app nao conhece chega a ele.
+// - So na producao (production e prod-apk), nunca no preview/dev (DEC-180). A regra e "sem
+//   variante de teste", e nao "EAS_BUILD_PROFILE=production": o `eas update` da main no CI nao
+//   tem perfil, e o fingerprint dele precisa sair igual ao do build (DEC-152).
+const DOMINIO_DO_APP = "parceiro.vupth.com";
+const CAMINHOS_DO_APP = ["/", "/login", "/register", "/forgot-password"];
+const APP_LINK = {
+  action: "VIEW",
+  autoVerify: true,
+  data: [{ scheme: "https", host: DOMINIO_DO_APP }, ...CAMINHOS_DO_APP.map((p) => ({ path: p }))],
+  category: ["BROWSABLE", "DEFAULT"],
+};
+
 module.exports = ({ config }) => {
   const commit = commitDoCodigo();
   if (commit) config = { ...config, extra: { ...config.extra, commit } };
 
   const variante = VARIANTES[process.env.APP_VARIANT ?? process.env.EAS_BUILD_PROFILE];
-  if (!variante) return config;
+  if (!variante) {
+    return {
+      ...config,
+      android: { ...config.android, intentFilters: [...(config.android?.intentFilters ?? []), APP_LINK] },
+    };
+  }
 
   return {
     ...config,
@@ -60,3 +83,6 @@ module.exports = ({ config }) => {
     },
   };
 };
+
+module.exports.APP_LINK = APP_LINK;
+module.exports.CAMINHOS_DO_APP = CAMINHOS_DO_APP;
