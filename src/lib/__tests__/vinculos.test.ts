@@ -69,4 +69,18 @@ describe("diaDoVinculo", () => {
     expect(diaDoVinculo(null)).toBe("");
     expect(diaDoVinculo("lixo")).toBe("");
   });
+
+  it("DEC-274: com fuso explicito, o dia no fuso de quem ve (sem depender do fuso da maquina)", () => {
+    const local = (iso: string) => {
+      const d = new Date(iso);
+      return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+    };
+    // 01:30 UTC de 06/10 = 22:30 de 05/10 em Brasilia: o dia segue o relogio do aparelho.
+    for (const iso of ["2026-10-06T01:30:00Z", "2026-10-06T01:30:00.123Z", "2026-10-05T22:30:00-03:00"]) {
+      expect(diaDoVinculo(iso)).toBe(local(iso));
+    }
+    // A mesma hora com Z e com -03:00 da o mesmo dia; sem fuso, o dia do texto.
+    expect(diaDoVinculo("2026-10-06T01:30:00Z")).toBe(diaDoVinculo("2026-10-05T22:30:00-03:00"));
+    expect(diaDoVinculo("2026-10-06T01:30:00")).toBe("06/10");
+  });
 });
