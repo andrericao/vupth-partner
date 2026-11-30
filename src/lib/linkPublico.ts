@@ -6,8 +6,10 @@ import type { ApiEnv } from "@lib/apiEnv";
 // os dois — a loja e os precos sao publicos. Abrir direto no app instalado
 // (app link) fica para depois: e configuracao de build.
 
+// links-compartilhados-app-vupth (Andre, 30/11): a producao usa o dominio do Client, app.vupth.com,
+// o unico que o App Link dele cobre (DEC-161) e onde a previa da loja roda. A dev segue no Pages.
 export function baseDoWebCliente(env: ApiEnv): string {
-  return env === "prod" ? "https://vupth.pages.dev" : "https://dev.vupth.pages.dev";
+  return env === "prod" ? "https://app.vupth.com" : "https://dev.vupth.pages.dev";
 }
 
 export function linkDaLoja(env: ApiEnv, establishmentId: string): string {
