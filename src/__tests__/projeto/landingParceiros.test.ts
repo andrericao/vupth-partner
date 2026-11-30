@@ -183,18 +183,57 @@ describe("landing dos parceiros — SEO e entrega", () => {
     expect(faces.map((m) => `${m[1]} ${m[2]}`)).toEqual(["Archivo 800", "Inter 400", "Inter 500", "Inter 600", "DM Mono 500"]);
     for (const m of faces) expect(fs.existsSync(path.join(ROOT, "public/apresentacao/parceiros", m[3]))).toBe(true);
     // O que pinta o hero chega junto com o HTML (CLS da medida do Andre: 0,266).
-    for (const f of ["archivo-800", "inter-400"]) {
+    for (const f of ["archivo-800", "inter-400", "inter-600"]) {
       expect(html).toContain(`<link rel="preload" href="fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`);
     }
     expect(html).not.toMatch(/<script>(?!<\/script>)/);
     expect(html).not.toMatch(/react|support\.js/i);
   });
 
-  it("lighthouse: landing.css e landing.js pedidos com ?v=<hash do conteudo> (cache de um dia sem servir velho)", () => {
-    for (const f of ["landing.css", "landing.js"]) {
+  it("speed-index: o landing.css vai inteiro num <style> do HTML (sem ida e volta pelo proxy) e o CSP libera so ele pelo sha256", () => {
+    // Falhou? Rode: node tools/landing-parceiros.js
+    const style = /<style>([^]*?)<\/style>/.exec(html);
+    expect(style).not.toBeNull();
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { semComentarios } = require(path.join(ROOT, "tools/landing-parceiros.js")) as { semComentarios: (c: string) => string };
+    expect(style![1]).toBe(`\n${semComentarios(css)}\n`);
+    expect(style![1]).not.toMatch(/\/\*/);
+    expect(html.match(/<style>/g)).toHaveLength(1);
+    expect(html).not.toMatch(/rel="stylesheet"/);
+    expect(html).not.toMatch(/ style="/);
+    // O <style> vem depois das pre-cargas das fontes e antes do script.
+    expect(html.indexOf("<style>")).toBeGreaterThan(html.lastIndexOf('rel="preload"'));
+    expect(html.indexOf("<style>")).toBeLessThan(html.indexOf("<script"));
+    const sha = `'sha256-${createHash("sha256").update(style![1], "utf8").digest("base64")}'`;
+    const csps = headers.match(/\/apresentacao\/parceiros(?:\/\*)?\n  ! Content-Security-Policy\n  Content-Security-Policy: [^\n]*/g) ?? [];
+    expect(csps).toHaveLength(2);
+    for (const c of csps) {
+      expect(c).toContain(`style-src 'self' ${sha};`);
+      expect(c).not.toMatch(/unsafe-inline/);
+    }
+  });
+
+  it("speed-index: o tools/landing-parceiros.js nao muda nada (HTML e _headers em dia) e se repete igual", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const tool = require(path.join(ROOT, "tools/landing-parceiros.js")) as {
+      montar: (h: string, c: string, hd: string, ler: (f: string) => Buffer) => { html: string; headers: string };
+    };
+    const lerArq = (f: string) => fs.readFileSync(path.join(ROOT, "public/apresentacao/parceiros", f));
+    const r = tool.montar(html, css, headers, lerArq);
+    expect(r.html).toBe(html);
+    expect(r.headers).toBe(headers);
+    // Do HTML antigo (com o <link>) chega no mesmo resultado.
+    const antigo = html.replace(/<style>[^]*?<\/style>/, '<link rel="stylesheet" href="landing.css?v=00000000">').replace(/\?v=[0-9a-f]+"/g, '"');
+    const semHash = headers.replace(/ 'sha256-[^']+'/g, "");
+    expect(tool.montar(antigo, css, semHash, lerArq)).toEqual(r);
+  });
+
+  it("lighthouse: landing.js, v.svg e o selo pedidos com ?v=<hash do conteudo> (cache de um ano sem servir velho)", () => {
+    for (const f of ["landing.js", "v.svg", "google-play-pt-br.webp"]) {
       const hash = createHash("sha256").update(fs.readFileSync(path.join(ROOT, "public/apresentacao/parceiros", f))).digest("hex").slice(0, 8);
-      // Falhou? Mudou o arquivo: troque o ?v= no index.html pelos 8 primeiros do sha256 (sha256sum).
+      // Falhou? Mudou o arquivo: rode node tools/landing-parceiros.js
       expect(html).toContain(`"${f}?v=${hash}"`);
+      expect(html).not.toMatch(new RegExp(`"${f.replace(".", "\\.")}"`));
     }
   });
 
@@ -202,17 +241,19 @@ describe("landing dos parceiros — SEO e entrega", () => {
     const bloco = headers.slice(headers.indexOf("\n/apresentacao/parceiros/*"));
     expect(bloco).toContain("! Content-Security-Policy");
     expect(bloco).toContain("font-src 'self';");
-    expect(bloco).toContain("style-src 'self';");
+    expect(bloco).toMatch(/style-src 'self' 'sha256-[A-Za-z0-9+/=]+';/);
     expect(bloco).not.toMatch(/googleapis|gstatic/);
     expect(bloco).toContain("script-src 'self' https://static.cloudflareinsights.com");
     expect(bloco).toContain("connect-src 'self' https://cloudflareinsights.com");
   });
 
-  it("_headers: cache — HTML revalida; fontes um ano; CSS, JS e imagens um dia", () => {
+  it("_headers: cache — HTML revalida; fontes e arquivos com ?v= um ano; icones um dia", () => {
     const regra = (r: string) => headers.split("\n\n").find((b) => b.split("\n").includes(r)) ?? "";
     expect(regra("/apresentacao/parceiros")).toContain("Cache-Control: no-cache");
-    expect(regra("/apresentacao/parceiros/fonts/*")).toMatch(/! Cache-Control\n\s+Cache-Control: public, max-age=31536000, immutable/);
-    for (const f of ["landing.css", "landing.js", "v.svg", "favicon.svg", "favicon-32.png", "apple-touch-icon.png"]) {
+    for (const f of ["fonts/*", "landing.js", "v.svg", "google-play-pt-br.webp"]) {
+      expect(regra(`/apresentacao/parceiros/${f}`)).toMatch(/! Cache-Control\n\s+Cache-Control: public, max-age=31536000, immutable/);
+    }
+    for (const f of ["landing.css", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "google-play-pt-br.png"]) {
       expect(regra(`/apresentacao/parceiros/${f}`)).toMatch(/! Cache-Control\n\s+Cache-Control: public, max-age=86400/);
     }
   });

@@ -64,10 +64,16 @@ describe("DEC-264 — selo do Google Play na landing dos parceiros", () => {
     const png = fs.readFileSync(path.join(PASTA, "google-play-pt-br.png"));
     // O PNG de play.google.com/intl/pt-BR/badges, sem mexer: 646 x 250.
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([646, 250]);
+    // speed-index-parceiros: a pagina usa o mesmo selo em WebP no dobro do tamanho mostrado (414 x 160).
+    const webp = fs.readFileSync(path.join(PASTA, "google-play-pt-br.webp"));
+    expect(webp.toString("ascii", 0, 4) + webp.toString("ascii", 8, 12)).toBe("RIFFWEBP");
+    expect(webp.length).toBeLessThan(png.length / 2);
+    expect(webp.toString("ascii", 12, 16)).toBe("VP8X");
+    expect([webp.readUIntLE(24, 3) + 1, webp.readUIntLE(27, 3) + 1]).toEqual([414, 160]);
     const imgs = [...html.matchAll(/<a class="selo-google-play"[^>]*><img ([^>]*)><\/a>/g)].map((m) => m[1]);
     expect(imgs).toHaveLength(2);
     for (const img of imgs) {
-      expect(img).toContain('src="google-play-pt-br.png"');
+      expect(img).toMatch(/src="google-play-pt-br\.webp\?v=[0-9a-f]{8}"/);
       expect(img).toContain('alt="Disponível no Google Play"');
       expect(img).toContain('height="80"');
     }
