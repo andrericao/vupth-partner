@@ -44,6 +44,9 @@ appId: ${APP_ID}
     text: "Reabrir fila"
     label: "05.36 · toca em Reabrir fila"
 - runFlow:
+    file: ../apoio/ciente_do_cpf.yaml
+    label: "05.36a · Ciente do CPF, se aparecer (DEC-273)"
+- runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "05.37 · roda fechar_aviso"
 - runFlow:

@@ -24,10 +24,12 @@ import { serviceTypeLabel } from "@lib/serviceTypes";
 import { ReadinessFaixa } from "@components/ReadinessFaixa";
 import { CarrosselDeCampanhas } from "@components/CarrosselDeCampanhas";
 import { AvisoLojaSemPonto } from "@components/AvisoLojaSemPonto";
+import { FaixaCpfPendente } from "@components/FaixaCpfPendente";
 import type { ProfessionalWithQueue } from "@lib/types";
 import { confirmar } from "@lib/confirmar";
 import { avisoDeAberturaSemProfissional } from "@lib/abertura";
 import { confirmarComArtigo } from "@lib/confirmarComArtigo";
+import { cienteDoCpf } from "@lib/cienteDoCpf";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
 import { linkDaLoja, mensagemDeDivulgacao } from "@lib/linkPublico";
 import { useTema } from "@hooks/useTema";
@@ -110,6 +112,8 @@ export default function OwnerDashboardScreen() {
     if (newStatus === "OPEN") {
       const aviso = avisoDeAberturaSemProfissional(professionals);
       if (aviso && !(await confirmarComArtigo({ ...aviso, artigo: "statusEFila" }))) return;
+      // aviso-cpf-ao-abrir (DEC-273): sem CPF, o aviso com o prazo; so abre com o "Ciente".
+      if (!(await cienteDoCpf())) return;
     }
 
     // A validacao de "estabelecimento pronto" (>=1 profissional com >=1 servico)
@@ -236,6 +240,8 @@ export default function OwnerDashboardScreen() {
           />
 
           <CarrosselDeCampanhas de="owner" />
+
+          <FaixaCpfPendente hiddenReason={establishment.hidden_reason} />
 
           <AvisoLojaSemPonto endereco={establishment.address} onReler={relerLoja} />
   

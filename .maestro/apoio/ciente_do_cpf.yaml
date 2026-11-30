@@ -1,0 +1,20 @@
+# aviso-cpf-ao-abrir (DEC-273): sem CPF, abrir a loja ou a fila mostra o aviso com o prazo
+# e so abre com o "Ciente" (dialogo-botao-1). Os usuarios da bateria nao tem CPF: com o
+# Asaas ligado no staging o aviso aparece; desligado, nao ha caixa e isto nao faz nada.
+# Rode ANTES do fechar_aviso: la o botao 0 e o "Agora nao", que nao abre.
+appId: ${APP_ID}
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "Ciente"
+    commands:
+      - assertVisible: "(Informe o seu CPF|CPF pendente)"
+      - runFlow:
+          file: para_o_andre.yaml
+          env:
+            NOME: CPF_aviso-ao-abrir
+            O_QUE: o aviso do CPF ao abrir a loja ou a fila (DEC-273), com o prazo
+      - tapOn:
+          text: "Ciente"

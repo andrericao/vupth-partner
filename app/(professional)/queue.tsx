@@ -45,6 +45,7 @@ import { CarrosselDeCampanhas } from "@components/CarrosselDeCampanhas";
 import { AvisoCienciaDePreco } from "@components/AvisoCienciaDePreco";
 import { AvisoDeAgenda } from "@components/AvisoDeAgenda";
 import { AvisoDeSeteDias } from "@components/AvisoDeSeteDias";
+import { FaixaCpfPendente } from "@components/FaixaCpfPendente";
 import { useAvisoDaVespera } from "@hooks/useAvisoDaVespera";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { useQuery } from "@tanstack/react-query";
@@ -65,6 +66,7 @@ import { escolherAtendimentoAtual } from "@lib/atendimentoAtual";
 import { finalizarAtendimento } from "@lib/finalizar";
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
 import { fechaFilaAoSair, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
+import { cienteDoCpf } from "@lib/cienteDoCpf";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
@@ -550,7 +552,8 @@ export default function ProfessionalQueueScreen() {
     // continua, mas ninguem novo entra — e pode fechar a loja junto.
     // (Confirmacao assimetrica: e a decisao da design no DS3, 31/08.)
     if (!aceitandoNovos) {
-      aplicarAceitando(true);
+      // aviso-cpf-ao-abrir (DEC-273): sem CPF, o aviso com o prazo; so abre com o "Ciente".
+      if (await cienteDoCpf()) aplicarAceitando(true);
       return;
     }
     // ⚠️ `confirmar()` e nao `Alert.alert` com botoes: o react-native-web nao
@@ -987,6 +990,7 @@ export default function ProfessionalQueueScreen() {
   
           <AvisoCienciaDePreco />
           <AvisoDeAgenda />
+          <FaixaCpfPendente />
           <AvisoDeSeteDias />
           <CarrosselDeCampanhas />
 

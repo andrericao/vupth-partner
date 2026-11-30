@@ -22,6 +22,9 @@ import { DesativarContaModal } from "@components/DesativarContaModal";
 import { mensagemDaExclusao, mensagemDaDesativacao } from "@lib/exclusaoDeConta";
 import { maskCPF, maskPhone } from "@lib/masks";
 import { cpfParaMostrar, erroDoCpf } from "@lib/cpf";
+import { useQueryClient } from "@tanstack/react-query";
+import { CHAVE_GATEWAY } from "@lib/gateway";
+import { useEstablishmentStore } from "@store/establishment.store";
 import { erroDoTelefoneDeContato, telefoneParaMostrar } from "@lib/telefoneDeContato";
 
 type Editing = null | "name" | "nickname" | "phone" | "cpf" | "email" | "password";
@@ -93,6 +96,7 @@ export default function SettingsAccountScreen() {
   const updateNickname = useProfessionalStore((s) => s.updateNickname);
   const setContactPhone = useProfessionalStore((s) => s.setContactPhone);
   const setCpf = useProfessionalStore((s) => s.setCpf);
+  const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const updateEmail = useAuthStore((s) => s.updateEmail);
   const updatePassword = useAuthStore((s) => s.updatePassword);
@@ -249,6 +253,11 @@ export default function SettingsAccountScreen() {
     try {
       await setCpf(cpf);
       setEditing(null);
+      // faixa-cpf-pendente (DEC-273): com o CPF salvo a faixa some sem esperar o cache.
+      void queryClient.invalidateQueries({ queryKey: CHAVE_GATEWAY });
+      if (useEstablishmentStore.getState().establishment) {
+        void useEstablishmentStore.getState().fetchMine().catch(() => undefined);
+      }
       Alert.alert("CPF", cpf.trim() ? "Seu CPF foi salvo." : "Seu CPF foi removido.");
     } catch (error: any) {
       const invalido = error?.response?.data?.code === "CPF_INVALID";

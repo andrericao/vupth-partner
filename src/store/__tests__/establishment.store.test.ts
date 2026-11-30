@@ -64,7 +64,7 @@ describe("establishment.store", () => {
 
       const state = useEstablishmentStore.getState();
       // normalizeEstablishment completa a foto da loja: ausente = null.
-      expect(state.establishment).toEqual({ ...ESTABLISHMENT_RESPONSE, url_image: null });
+      expect(state.establishment).toEqual({ ...ESTABLISHMENT_RESPONSE, url_image: null, available: undefined, hidden_reason: null });
       expect(state.error).toBeNull();
     });
 
@@ -286,6 +286,17 @@ describe("establishment.store", () => {
   });
 
   describe("fetchMine", () => {
+    it("faixa-cpf-pendente (DEC-273): guarda available e hidden_reason do /mine", async () => {
+      mock.onGet("/establishment/mine").reply(200, [{ ...ESTABLISHMENT_RESPONSE, available: false, hidden_reason: "CPF_PENDING" }]);
+      await useEstablishmentStore.getState().fetchMine();
+      expect(useEstablishmentStore.getState().establishment).toMatchObject({ available: false, hidden_reason: "CPF_PENDING" });
+      mock.reset();
+      mock.onGet("/establishment/mine").reply(200, [ESTABLISHMENT_RESPONSE]);
+      await useEstablishmentStore.getState().fetchMine();
+      expect(useEstablishmentStore.getState().establishment?.hidden_reason).toBeNull();
+      expect(useEstablishmentStore.getState().establishment?.available).toBeUndefined();
+    });
+
     it("calls GET /establishment/mine and stores the first establishment", async () => {
       mock.onGet("/establishment/mine").reply(200, [ESTABLISHMENT_RESPONSE]);
 

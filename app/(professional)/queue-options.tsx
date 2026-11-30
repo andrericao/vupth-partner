@@ -7,6 +7,7 @@ import { ModoDeFuncionamento, type Modo } from "@components/ModoDeFuncionamento"
 import { ExporPosicao } from "@components/ExporPosicao";
 import { useProfessionalStore } from "@store/professional.store";
 import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair } from "@lib/coerenciaFila";
+import { cienteDoCpf } from "@lib/cienteDoCpf";
 import { useIntervalStore, mealName } from "@store/interval.store";
 import { useProfessionalsWithQueueQuery } from "@hooks/useQueuePolling";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
@@ -167,8 +168,11 @@ export default function QueueOptionsScreen() {
         if (ok) runToggleQueue(false);
       });
     } else {
-      // Reabrir e imediato, sem confirmar (acao inofensiva).
-      runToggleQueue(true);
+      // Reabrir e imediato, sem confirmar (acao inofensiva). So o aviso do CPF
+      // (DEC-273) pede o "Ciente" antes.
+      cienteDoCpf().then((ok) => {
+        if (ok) runToggleQueue(true);
+      });
     }
   };
 

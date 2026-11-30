@@ -163,6 +163,9 @@ appId: ${APP_ID}
 - tapOn:
     text: "Abrir estabelecimento"
     label: "13.40 · tenta abrir a loja"
+- runFlow:
+    file: ../apoio/ciente_do_cpf.yaml
+    label: "13.40a · Ciente do CPF, se aparecer (DEC-273)"
 - extendedWaitUntil:
     visible: "Sua conta está desativada"
     timeout: 20000

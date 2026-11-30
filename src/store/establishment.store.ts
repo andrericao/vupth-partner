@@ -29,6 +29,10 @@ type Establishment = {
   address?: EstablishmentAddress | null;
   created_at?: string;
   message?: string;
+  /** faixa-cpf-pendente (DEC-273, BAK 94ba79d6): a loja aparece para os clientes? */
+  available?: boolean;
+  /** Por que nao aparece: hoje so "CPF_PENDING" (dono sem CPF depois do prazo). */
+  hidden_reason?: string | null;
 };
 
 // Campos editaveis via PATCH /establishment/{id}/general-infos.
@@ -168,6 +172,8 @@ function normalizeEstablishment(data: any): Establishment {
     address: normalizeAddress(data.address),
     created_at: data.created_at ?? data.createdAt,
     message: data.message,
+    available: typeof data.available === "boolean" ? data.available : undefined,
+    hidden_reason: data.hidden_reason ?? data.hiddenReason ?? null,
   };
 }
 
