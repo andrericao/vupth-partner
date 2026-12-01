@@ -49,7 +49,7 @@ describe("premiosPendentes e linhaDoPremio", () => {
       titulo: "Teste de Lançamento",
       valor: "R$ 5,00",
       estado: "a liberar pelo VUPTH",
-      detalhe: "Ana · corte em 05/11",
+      detalhe: "Ana · atendimento em 05/11",
     });
     expect(linhaDoPremio({ ...P, status: "TO_PAY", amount: "7.5" }).estado).toBe("a receber");
     expect(linhaDoPremio({ ...P, status: "OUTRO" }).estado).toBe("a receber");
@@ -57,7 +57,7 @@ describe("premiosPendentes e linhaDoPremio", () => {
   });
 
   it("sem cliente ou sem data, o detalhe encolhe; sem nenhum, some", () => {
-    expect(linhaDoPremio({ ...P, client_name: null }).detalhe).toBe("corte em 05/11");
+    expect(linhaDoPremio({ ...P, client_name: null }).detalhe).toBe("atendimento em 05/11");
     expect(linhaDoPremio({ ...P, finished_at: "lixo" }).detalhe).toBe("Ana");
     expect(linhaDoPremio({ ...P, client_name: " ", finished_at: null }).detalhe).toBeNull();
   });

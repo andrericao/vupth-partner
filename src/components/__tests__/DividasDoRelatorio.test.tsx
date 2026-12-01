@@ -34,10 +34,10 @@ describe("DividasDoRelatorio", () => {
     const abrir = jest.fn().mockResolvedValue(0);
     const { findByText, getByTestId, getAllByText } = comQuery(<DividasDoRelatorio abrir={abrir} />);
     await findByText("Você deve R$ 5,80 ao app");
-    expect(getAllByText("Corte recebido por fora")).toHaveLength(2);
+    expect(getAllByText("Atendimento recebido por fora")).toHaveLength(2);
     fireEvent.press(getByTestId("divida-a1"));
     await waitFor(() => expect(abrir).toHaveBeenCalled());
-    expect(abrir.mock.calls[0][0]).toMatchObject({ titulo: "Corte recebido por fora" });
+    expect(abrir.mock.calls[0][0]).toMatchObject({ titulo: "Atendimento recebido por fora" });
     expect(abrir.mock.calls[0][0].mensagem).toContain("dinheiro");
     expect(abrir.mock.calls[0][0].mensagem).toContain("R$ 2,90");
     fireEvent.press(getByTestId("divida-a2"));

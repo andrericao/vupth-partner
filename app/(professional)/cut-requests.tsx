@@ -134,8 +134,8 @@ export default function CutRequestsScreen() {
             {pending.length === 0 && encaixes.paraResponder.length === 0 ? (
               <EstadoVazio
                 doodle="tempo"
-                titulo="Nenhum pedido de corte"
-                texto="Quando alguém pedir um corte com a fila fechada, ele aparece aqui."
+                titulo="Nenhum pedido de atendimento"
+                texto="Quando alguém pedir um atendimento com a fila fechada, ele aparece aqui."
                 className="mt-2"
               />
             ) : (

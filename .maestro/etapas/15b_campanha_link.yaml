@@ -92,7 +92,7 @@ appId: ${APP_ID}
           label: "15b.13b · o botao vira Compartilhar link"
       # campanhas-visual (opcao A, 08/11): o andamento virou dois numeros lado a lado
       - assertVisible:
-          text: "Concluíram o corte"
+          text: "Concluíram o atendimento"
           label: "15b.13c · o andamento da campanha"
 # promocoes-em-secoes (Andre, 05/11): a campanha em que entrou fica em ATIVAS, com o
 # link, os numeros e o dinheiro num bloco so; o print das secoes vai para o Andre.
