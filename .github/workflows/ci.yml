@@ -12,9 +12,9 @@ on:
       - ".gitignore"
       - "docs/**"
       - "LICENSE"
-  # PR para dev tambem roda: sem isto o CI so acordava DEPOIS do merge (no push
-  # da dev), e quem descobria a quebra era o auto-rollback, com a dev ja
-  # vermelha. O client ja checa os dois destinos — os gemeos ficam iguais.
+  # PR para dev: e AQUI que o CI completo roda (DEC-276). A equipe so faz o merge
+  # (squash) com ele verde: `gh pr checks <n> --watch --fail-fast && gh pr merge
+  # <n> --squash --delete-branch`.
   pull_request:
     branches: [dev, main]
 
@@ -32,10 +32,13 @@ concurrency:
 
 jobs:
   lint-and-test:
-    # ci-mais-rapido (DEC-206, repositorio privado conta minutos): o PR dev -> main
-    # traz o mesmo codigo que o push da dev acabou de provar; ali o job e pulado
-    # (job pulado conta como verde no check exigido). Dependabot e outros PRs seguem.
-    if: github.event_name != 'pull_request' || github.head_ref != 'dev'
+    # fluxo-pr-por-item (DEC-276, 01/12): cada item vai por branch e PR para a dev;
+    # o CI completo roda NO PR. O push da dev (o squash do PR) nao repete o teste:
+    # so publica o OTA (job ota). O PR dev -> main tambem pula (o codigo ja passou
+    # no PR de cada item). O push da main segue com o teste completo.
+    if: >-
+      (github.event_name == 'pull_request' && github.head_ref != 'dev') ||
+      (github.event_name == 'push' && github.ref != 'refs/heads/dev')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -64,13 +67,10 @@ jobs:
           restore-keys: jest-${{ runner.os }}-${{ hashFiles('package-lock.json', 'babel.config.js') }}-
 
       # --bail: falha rapido no 1o teste quebrado (nao roda a suite inteira a toa).
-      # ci-mais-rapido: no push da dev o pre-push ja rodou o jest com cobertura e o
-      # piso (coverageThreshold); aqui o CI so confirma que os testes passam. A
-      # cobertura segue no push da main e nos PRs (Dependabot nao passa pelo pre-push).
+      # Com cobertura e o piso (coverageThreshold) no PR e no push da main
+      # (Dependabot nao passa pelo pre-push).
       - name: Testes (jest)
-        env:
-          COBERTURA: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/dev') && '--coverage' || '' }}
-        run: npm test -- --ci $COBERTURA --bail --passWithNoTests --cacheDirectory /tmp/jest-cache
+        run: npm test -- --ci --coverage --bail --passWithNoTests --cacheDirectory /tmp/jest-cache
 
       - name: Config / native sanity (expo-doctor)
         run: npx expo-doctor
@@ -83,7 +83,12 @@ jobs:
   # exigem um novo build (o runtimeVersion muda e o update deixa de casar).
   ota:
     needs: lint-and-test
-    if: github.event_name == 'push'
+    # No push da dev o lint-and-test e pulado (o PR ja provou): o OTA sai assim
+    # mesmo. Vermelho ou cancelado nunca publica.
+    if: >-
+      always() && github.event_name == 'push' &&
+      (needs.lint-and-test.result == 'success' ||
+      (needs.lint-and-test.result == 'skipped' && github.ref == 'refs/heads/dev'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
