@@ -93,7 +93,7 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   // desativar-conta, fatia 1 (Backend 6a5d3ab): a loja do dono desativado.
   ESTABLISHMENT_UNAVAILABLE:
     "Esta loja está desativada. Ela volta quando o dono reativar a conta.",
-  // mensagem-fechar-loja-com-fila (Andre, 01/12): a frase e esta.
+  // mensagem-fechar-loja-com-fila (Andre, 01/12): a frase e a do fecharComFila (o servidor manda a mesma).
   ESTABLISHMENT_HAS_ACTIVE_ATTENDANCES: MENSAGEM_FECHAR_COM_FILA,
   INTERVAL_INVALID_TIME:
     "Horário da refeição fora do horário de funcionamento do estabelecimento.",

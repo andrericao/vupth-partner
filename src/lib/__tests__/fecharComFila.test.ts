@@ -6,7 +6,7 @@ import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
 // mensagem-fechar-loja-com-fila (Andre, 01/12).
 describe("fechar a loja com cliente na fila", () => {
   it("a frase e a pedida", () => {
-    expect(MENSAGEM_FECHAR_COM_FILA).toBe("Conclua ou remova os clientes para poder fechar a loja.");
+    expect(MENSAGEM_FECHAR_COM_FILA).toBe("Não é possível fechar o estabelecimento com clientes na fila.");
   });
 
   it("o 409 do Backend vira a frase, mesmo com outra message", () => {
