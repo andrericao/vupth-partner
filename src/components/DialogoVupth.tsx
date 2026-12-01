@@ -180,22 +180,26 @@ export function DialogoVupth() {
           ) : (
             <CartaoSemTipo atual={mostrado} responder={responder} fs={fs} tema={tema} cores={cores} />
           )}
-          {/* DEC-283: o X fecha (o mesmo que o Voltar do Android). */}
-          {mostrado.fechar && (
-            <Pressable
-              testID="dialogo-fechar"
-              accessibilityRole="button"
-              accessibilityLabel="Fechar"
-              hitSlop={12}
-              onPress={() => responder(FECHADO_PELO_X)}
-              style={{ position: "absolute", top: 14, right: 14, padding: 4 }}
-            >
-              <X size={22} color={cores.textSecondary} />
-            </Pressable>
-          )}
         </Animated.View>
       </View>
     </Modal>
+  );
+}
+
+/** DEC-283: o X fecha (o mesmo que o Voltar do Android). Dentro do cartão: fora dele o leitor de tela não o alcança. */
+function BotaoFechar({ atual, responder, cores }: Pick<Cartao, "atual" | "responder" | "cores">) {
+  if (!atual.fechar) return null;
+  return (
+    <Pressable
+      testID="dialogo-fechar"
+      accessibilityRole="button"
+      accessibilityLabel="Fechar"
+      hitSlop={12}
+      onPress={() => responder(FECHADO_PELO_X)}
+      style={{ position: "absolute", top: 14, right: 14, padding: 4, zIndex: 1 }}
+    >
+      <X size={22} color={cores.textSecondary} />
+    </Pressable>
   );
 }
 
@@ -213,6 +217,7 @@ function CartaoSemTipo({ atual, responder, fs, cores }: Cartao) {
         maxWidth: 420,
       }}
     >
+      <BotaoFechar atual={atual} responder={responder} cores={cores} />
       <Text
         style={{
           fontFamily: "Archivo_800ExtraBold",
@@ -305,6 +310,7 @@ function CartaoComTipo({
       // mesma cor do fundo é o erro que a faixa veio substituir.
       style={{ backgroundColor: cores.painel, borderRadius: 20, padding: 16, width: "100%" }}
     >
+      <BotaoFechar atual={atual} responder={responder} cores={cores} />
       {aparencia.faixa && (
         // A faixa cresce da esquerda (scaleX); o View de fora segura os 6 px de
         // altura para o cartão não pular quando ela aparece.
