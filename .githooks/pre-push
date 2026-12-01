@@ -4,9 +4,13 @@
 # Gate, na ordem: lint -> typecheck -> testes (jest) -> config (expo-doctor).
 # Se qualquer passo falhar, o push e' ABORTADO.
 #
-# Bypass de emergencia (use com consciencia): git push --no-verify
+# Nunca use --no-verify (DEC-284): a main so recebe por PR do Andre.
 #
 set -e
+
+# DEC-284: push para a main e recusado aqui, antes de qualquer teste (le o
+# destino pela entrada padrao, que so pode ser lida uma vez: vem primeiro).
+"$(dirname "$0")/trava-main.sh"
 
 # Node >= 20.19.4 antes de tudo (o do sistema pode ser o 18). Ver o arquivo.
 . "$(dirname "$0")/node-certo.sh"
