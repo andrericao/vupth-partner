@@ -112,7 +112,7 @@ export default function OwnerDashboardScreen() {
     if (newStatus === "OPEN") {
       const aviso = avisoDeAberturaSemProfissional(professionals);
       if (aviso && !(await confirmarComArtigo({ ...aviso, artigo: "statusEFila" }))) return;
-      // aviso-cpf-ao-abrir (DEC-273): sem CPF, o aviso com o prazo; so abre com o "Ciente".
+      // aviso-cpf-ao-abrir (DEC-273/283): sem CPF, o aviso com o prazo; Atualizar e X abrem.
       if (!(await cienteDoCpf())) return;
     }
 

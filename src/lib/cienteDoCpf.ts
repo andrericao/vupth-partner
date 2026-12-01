@@ -1,10 +1,12 @@
-import { confirmar } from "@lib/confirmar";
+import { router } from "expo-router";
+import { avisoComFechar } from "@lib/confirmar";
+import { ROTA_CONTA_INCOMPLETA } from "@lib/contaIncompleta";
 import { buscarGateway, CHAVE_GATEWAY, TEXTO_CPF_PENDENTE, type Gateway } from "@lib/gateway";
 import { queryClient } from "@lib/queryClient";
 
 // aviso-cpf-ao-abrir (DEC-273 corrigida, BAK 825f7af5): quem recebe dinheiro e esta sem CPF
-// (cpf_pending) ve, ao tocar em abrir a loja ou a fila, o aviso com o prazo; so abre depois do
-// "Ciente". Nao e push. O "Ciente" fica so no app (aparece a cada abertura ate informar o CPF).
+// (cpf_pending) ve, ao tocar em abrir a loja ou a fila, o aviso com o prazo. Nao e push.
+// DEC-283: "Atualizar" e X (sairam "Ciente" e "Agora nao"); aparece a cada abertura ate informar.
 
 /**
  * O cpf_deadline e a 00:00 do dia da trava (ex.: 2026-12-07T03:00:00Z = 00:00 de 07/12 em
@@ -36,12 +38,21 @@ export function avisoCpfAoAbrir(gateway: Gateway | null | undefined): AvisoDoCpf
 
 type Deps = {
   gateway?: () => Promise<Gateway>;
-  confirmarImpl?: typeof confirmar;
+  avisoImpl?: typeof avisoComFechar;
+  irParaOCpf?: () => void;
 };
 
+/** O cadastro do CPF: Dados pessoais, com o campo do CPF aberto. */
+function irParaOCadastroDoCpf(): void {
+  router.push({ pathname: ROTA_CONTA_INCOMPLETA, params: { aviso: "cpf", editar: "cpf" } } as any);
+}
+
 /**
- * Antes de abrir a loja ou a fila: sem pendencia, true na hora; com pendencia, o aviso e
- * true so com o "Ciente". Sem resposta do gateway, nao trava (abre como sempre).
+ * aviso-cpf-atualizar-ou-fechar (DEC-283): antes de abrir a loja ou a fila, com
+ * pendencia, o aviso com o prazo, o botao "Atualizar" e um X. Os dois ABREM o
+ * que a pessoa tocou (true); o "Atualizar" ainda leva ao cadastro do CPF. O
+ * Voltar do Android e o X. Sem pendencia ou sem resposta do gateway, abre direto.
+ * Depois do prazo a trava segue no Backend, como esta.
  */
 export async function cienteDoCpf(deps: Deps = {}): Promise<boolean> {
   const ler = deps.gateway ?? (() => queryClient.fetchQuery({ queryKey: CHAVE_GATEWAY, queryFn: buscarGateway, staleTime: 60_000 }));
@@ -53,5 +64,7 @@ export async function cienteDoCpf(deps: Deps = {}): Promise<boolean> {
   }
   const aviso = avisoCpfAoAbrir(gateway);
   if (!aviso) return true;
-  return (deps.confirmarImpl ?? confirmar)({ ...aviso, confirmar: "Ciente", cancelar: "Agora não", tipo: "atencao" });
+  const escolha = await (deps.avisoImpl ?? avisoComFechar)({ ...aviso, acao: "Atualizar", tipo: "atencao" });
+  if (escolha === "acao") (deps.irParaOCpf ?? irParaOCadastroDoCpf)();
+  return true;
 }

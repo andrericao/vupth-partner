@@ -271,3 +271,48 @@ export function escolherOpcao<T>(
     ]);
   });
 }
+
+/**
+ * aviso-cpf-atualizar-ou-fechar (DEC-283): um aviso com UM botao de acao e um X
+ * no canto (o Voltar do Android faz o mesmo que o X). Resolve "acao" ou
+ * "fechar". Sem o DialogoVupth (web, sem host), a caixa do sistema leva
+ * "Fechar" no lugar do X.
+ */
+export function avisoComFechar(
+  texto: { titulo: string; mensagem: string; acao: string; tipo?: TipoDeDialogo },
+  deps: Deps = {}
+): Promise<"acao" | "fechar"> {
+  const plataforma = deps.plataforma ?? Platform.OS;
+  if (plataforma === "web" && !alertWebInstalado()) {
+    const confirmImpl =
+      deps.confirmImpl ?? ((t: string) => (typeof window !== "undefined" ? window.confirm(t) : false));
+    try {
+      return Promise.resolve(confirmImpl(`${texto.titulo}\n\n${texto.mensagem}`) === true ? "acao" : "fechar");
+    } catch {
+      return Promise.resolve("fechar");
+    }
+  }
+  const hostMontado = deps.hostMontado ?? (() => useDialogoStore.getState().hostMontado);
+  if (plataforma !== "web" && hostMontado()) {
+    const abrir = deps.dialogoImpl ?? abrirDialogo;
+    return abrir({
+      titulo: texto.titulo,
+      mensagem: texto.mensagem,
+      tipo: texto.tipo,
+      botoes: [{ texto: texto.acao }],
+      fechar: true,
+    }).then((i) => (i === 0 ? "acao" : "fechar"));
+  }
+  const alertImpl = deps.alertImpl ?? Alert.alert;
+  return new Promise((resolve) => {
+    alertImpl(
+      texto.titulo,
+      texto.mensagem,
+      [
+        { text: "Fechar", style: "cancel", onPress: () => resolve("fechar") },
+        { text: texto.acao, onPress: () => resolve("acao") },
+      ],
+      { cancelable: true, onDismiss: () => resolve("fechar") }
+    );
+  });
+}

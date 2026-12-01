@@ -145,7 +145,8 @@ export default function SettingsAccountScreen() {
   const [editing, setEditing] = useState<Editing>(
     // apelido-no-link-das-configuracoes: a linha "Apelido" do card de perfil
     // chega com ?editar=nickname e ja abre o campo para digitar.
-    editar === "nickname" && professional ? "nickname" : null
+    // aviso-cpf-atualizar-ou-fechar (DEC-283): o "Atualizar" chega com ?editar=cpf.
+    editar === "nickname" && professional ? "nickname" : editar === "cpf" ? "cpf" : null
   );
   const [isSaving, setIsSaving] = useState(false);
 
