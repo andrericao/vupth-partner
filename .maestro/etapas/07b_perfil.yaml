@@ -142,8 +142,49 @@ appId: ${APP_ID}
       id: "abrir-agenda"
     timeout: 20000
     label: "07.64a · abrir-agenda · o cartao com os dias aparece"
+# calendario-abrir-agenda (Andre, 01/12): um mes inteiro, seta para trocar,
+# tocar de novo desmarca, cores com legenda. Marca e desmarca sem abrir nada.
 - assertVisible:
-    text: "Repetir a minha agenda padrão"
+    text: "(Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro) de \\d{4}"
+    label: "07.64c · calendario · um mes so no titulo (sem 'e')"
+- assertVisible:
+    id: "agenda-mes-seguinte"
+    label: "07.64d · calendario · a seta do proximo mes aparece"
+- runFlow:
+    when:
+      visible: "Dia \\d+, para abrir"
+    commands:
+      - tapOn:
+          text: "Dia \\d+, para abrir"
+          index: 0
+          label: "07.64e · calendario · marca um dia para abrir"
+      - assertVisible:
+          text: "Abrir 1 dia"
+          label: "07.64f · calendario · botao diz Abrir 1 dia"
+      - tapOn:
+          text: "Dia \\d+, selecionado para abrir"
+          label: "07.64g · calendario · toca de novo no mesmo dia"
+      - assertVisible:
+          text: "Abrir os dias marcados"
+          label: "07.64h · calendario · desmarcou (nenhum dia marcado)"
+- scrollUntilVisible:
+    element:
+      id: "agenda-legenda"
+    direction: DOWN
+    visibilityPercentage: 100
+    timeout: 20000
+    label: "07.64i · calendario · rola ate a legenda"
+- assertVisible:
+    text: "Selecionado para abrir.*"
+    label: "07.64j · calendario · legenda do selecionado"
+- assertVisible:
+    text: "Hoje.*"
+    label: "07.64k · calendario · legenda do dia de hoje"
+- scrollUntilVisible:
+    element: "Repetir a minha agenda padrão"
+    direction: DOWN
+    visibilityPercentage: 100
+    timeout: 20000
     label: "07.64b · abrir-agenda · confere Repetir a minha agenda padrão"
 - runFlow:
     file: ../apoio/para_o_andre.yaml

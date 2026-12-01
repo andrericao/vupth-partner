@@ -2,6 +2,7 @@ import { api } from "@lib/api";
 import {
   abrirDias,
   buscarAgendaAberta,
+  estadoDoDia,
   faltaAbrirProximaSemana,
   janelaDeAbertura,
   podeAbrir,
@@ -84,5 +85,23 @@ describe("agendaAberta — regras", () => {
     expect(faltaAbrirProximaSemana(domingo, [dia("2026-11-03", { openedByMe: true })])).toBe(false);
     expect(faltaAbrirProximaSemana(domingo, [dia("2026-11-09", { openedByMe: true })])).toBe(true);
     expect(faltaAbrirProximaSemana(new Date(2026, 10, 2), [])).toBe(false); // segunda
+  });
+});
+
+describe("estadoDoDia (calendario-abrir-agenda)", () => {
+  const d = (extra: Partial<DiaDaAgenda> = {}): DiaDaAgenda => ({
+    date: "2026-11-10", closed: false, opens: "09:00", closes: "18:00", storeOpen: true, openedByMe: false, agendaReleased: true, ...extra,
+  });
+  it("passado antes de tudo", () => {
+    expect(estadoDoDia("2026-11-09", "2026-11-10", d({ openedByMe: true }), false)).toBe("passado");
+  });
+  it("fora da janela e loja fechada: indisponivel", () => {
+    expect(estadoDoDia("2026-11-10", "2026-11-10", undefined, false)).toBe("indisponivel");
+    expect(estadoDoDia("2026-11-10", "2026-11-10", d({ storeOpen: false }), false)).toBe("indisponivel");
+  });
+  it("aberto, selecionado e livre", () => {
+    expect(estadoDoDia("2026-11-10", "2026-11-10", d({ openedByMe: true }), true)).toBe("aberto");
+    expect(estadoDoDia("2026-11-11", "2026-11-10", d(), true)).toBe("selecionado");
+    expect(estadoDoDia("2026-11-11", "2026-11-10", d(), false)).toBe("livre");
   });
 });
