@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { View, Text, Switch } from "react-native";
+import { useState, type Ref } from "react";
+import { View, Text, Switch, type TextInput } from "react-native";
 
 import { NwInput } from "@components/nw/Input";
 import { NwButton } from "@components/nw/Button";
@@ -8,6 +8,8 @@ import { maskDate } from "@lib/masks";
 import {
   nomeDoDia,
   erroDoDia,
+  emBranco,
+  malDigitado,
   descreverHorario,
   dataBrParaIso,
   isoParaBr,
@@ -21,37 +23,64 @@ import { useTema } from "@hooks/useTema";
 // componentes que o app ja usa (NwInput, NwButton, o Switch do "aceitando
 // novos"). A tela em si mora em app/(owner)/(tabs)/establishment-hours.tsx.
 
+const DICA_HHMM = "Use HH:MM, ex.: 08:00";
+
+/**
+ * Mensagem de HH:MM so quando o horario foi digitado errado (DEC-280): completo
+ * e invalido ("25:00"), ou incompleto depois de tentar salvar ("8").
+ */
+function dicaDoCampo(v: string, tentou: boolean): string {
+  if (!malDigitado(v)) return "";
+  return v.length >= 5 || tentou ? DICA_HHMM : "";
+}
+
 function Horarios({
   rotulo,
   opens,
   closes,
   onChange,
+  tentou = false,
+  primeiroRef,
 }: {
   rotulo: string;
   opens: string;
   closes: string;
   onChange: (campo: "opens" | "closes", valor: string) => void;
+  /** Depois de tentar salvar: campo vazio fica destacado. */
+  tentou?: boolean;
+  /** Recebe o campo vazio (abertura, senao fechamento) para a tela focar nele. */
+  primeiroRef?: Ref<TextInput>;
 }) {
+  const refAbre = primeiroRef && emBranco(opens) ? primeiroRef : undefined;
+  const refFecha = primeiroRef && !emBranco(opens) && emBranco(closes) ? primeiroRef : undefined;
   return (
     <View className="flex-row gap-3">
       <View className="flex-1">
         <NwInput
+          ref={refAbre}
           label="Abre"
           placeholder="08:00"
           value={opens}
           onChangeText={(t) => onChange("opens", maskTime(t))}
           keyboardType="number-pad"
+          maxLength={5}
           accessibilityLabel={`${rotulo} abre`}
+          destacado={tentou && emBranco(opens)}
+          error={dicaDoCampo(opens, tentou)}
         />
       </View>
       <View className="flex-1">
         <NwInput
+          ref={refFecha}
           label="Fecha"
           placeholder="18:00"
           value={closes}
           onChangeText={(t) => onChange("closes", maskTime(t))}
           keyboardType="number-pad"
+          maxLength={5}
           accessibilityLabel={`${rotulo} fecha`}
+          destacado={tentou && emBranco(closes)}
+          error={dicaDoCampo(closes, tentou)}
         />
       </View>
     </View>
@@ -62,9 +91,13 @@ function Horarios({
 export function DiaDaSemanaLinha({
   dia,
   onChange,
+  tentou = false,
+  primeiroRef,
 }: {
   dia: DiaSemanal;
   onChange: (dia: DiaSemanal) => void;
+  tentou?: boolean;
+  primeiroRef?: Ref<TextInput>;
 }) {
   const { interruptor } = useTema();
   const nome = nomeDoDia(dia.day);
@@ -90,6 +123,8 @@ export function DiaDaSemanaLinha({
           opens={dia.opens ?? ""}
           closes={dia.closes ?? ""}
           onChange={(campo, valor) => onChange({ ...dia, [campo]: valor })}
+          tentou={tentou}
+          primeiroRef={primeiroRef}
         />
       )}
     </View>
