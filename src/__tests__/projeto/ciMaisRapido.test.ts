@@ -22,14 +22,16 @@ describe("ci-mais-rapido", () => {
     expect(ci).toContain("(needs.lint-and-test.result == 'skipped' && github.ref == 'refs/heads/dev'))");
   });
 
-  it("o jest do CI roda com cobertura e o pre-push tambem", () => {
-    expect(ci).toContain("npm test -- --ci --coverage --bail");
+  it("o jest roda com cobertura, no CI e no pre-push, pelo mesmo script (DEC-286)", () => {
+    const script = fs.readFileSync(path.resolve(__dirname, "../../../tools/testes-ci.sh"), "utf8");
+    expect(script).toContain("npx jest --ci --coverage --bail");
+    expect(ci).toContain("run: bash tools/testes-ci.sh");
     const prePush = fs.readFileSync(path.resolve(__dirname, "../../../.githooks/pre-push"), "utf8");
-    expect(prePush).toContain("npm test -- --ci --coverage");
+    expect(prePush).toContain("bash tools/testes-ci.sh");
   });
 
   it("o cache do jest passa de um run para o outro", () => {
-    expect(ci).toContain("--cacheDirectory /tmp/jest-cache");
+    expect(fs.readFileSync(path.resolve(__dirname, "../../../tools/testes-ci.sh"), "utf8")).toContain("--cacheDirectory /tmp/jest-cache");
     expect(ci).toMatch(/uses: actions\/cache@v\d+\n\s+with:\n\s+path: \/tmp\/jest-cache/);
   });
 

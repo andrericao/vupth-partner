@@ -51,11 +51,6 @@ jobs:
 
       - run: npm ci
 
-      - name: Lint (eslint --max-warnings 0)
-        run: npx eslint . --max-warnings 0
-
-      - run: npx tsc --noEmit
-
       # ci-mais-rapido: o cache de transformacao do jest (babel do jest-expo) passa
       # de um run para o outro; so o primeiro depois de mudar dependencia paga.
       # Fora do repositorio (/tmp): uma linha a mais no .gitignore muda o fingerprint
@@ -66,14 +61,10 @@ jobs:
           key: jest-${{ runner.os }}-${{ hashFiles('package-lock.json', 'babel.config.js') }}-${{ github.sha }}
           restore-keys: jest-${{ runner.os }}-${{ hashFiles('package-lock.json', 'babel.config.js') }}-
 
-      # --bail: falha rapido no 1o teste quebrado (nao roda a suite inteira a toa).
-      # Com cobertura e o piso (coverageThreshold) no PR e no push da main
-      # (Dependabot nao passa pelo pre-push).
-      - name: Testes (jest)
-        run: npm test -- --ci --coverage --bail --passWithNoTests --cacheDirectory /tmp/jest-cache
-
-      - name: Config / native sanity (expo-doctor)
-        run: npx expo-doctor
+      # teste-igual-ao-github (DEC-286): os mesmos passos do pre-push, num arquivo so
+      # (lint, typecheck, jest com cobertura e --bail, expo-doctor; TZ=UTC, sem .env).
+      - name: Testes (tools/testes-ci.sh)
+        run: bash tools/testes-ci.sh
 
   # EAS Update (OTA): publica a camada JavaScript (telas/logica/fixes) pela
   # internet, sem rebuild de loja.
