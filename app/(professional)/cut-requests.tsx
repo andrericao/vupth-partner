@@ -135,7 +135,7 @@ export default function CutRequestsScreen() {
               <EstadoVazio
                 doodle="tempo"
                 titulo="Nenhum pedido de atendimento"
-                texto="Quando alguém pedir um atendimento com a fila fechada, ele aparece aqui."
+                texto="Quem pedir um atendimento com a fila fechada aparece aqui."
                 className="mt-2"
               />
             ) : (
