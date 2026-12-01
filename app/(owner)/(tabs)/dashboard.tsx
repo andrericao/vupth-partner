@@ -30,6 +30,7 @@ import { confirmar } from "@lib/confirmar";
 import { avisoDeAberturaSemProfissional } from "@lib/abertura";
 import { confirmarComArtigo } from "@lib/confirmarComArtigo";
 import { cienteDoCpf } from "@lib/cienteDoCpf";
+import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
 import { linkDaLoja, mensagemDeDivulgacao } from "@lib/linkPublico";
 import { useTema } from "@hooks/useTema";
@@ -144,13 +145,17 @@ export default function OwnerDashboardScreen() {
           if (ok) router.push("/(owner)/establishment-hours" as any);
         });
       } else if (code === "ESTABLISHMENT_HAS_ACTIVE_ATTENDANCES") {
-        Alert.alert(
-          "Há atendimentos em andamento",
-          getApiErrorMessage(
-            error,
-            "Não é possível fechar enquanto há clientes em atendimento ou na fila. Conclua a fila antes de fechar."
-          )
-        );
+        // mensagem-fechar-loja-com-fila (01/12): aviso de atencao, a frase pedida e
+        // o atalho para a fila (onde se conclui ou remove o cliente).
+        confirmar({
+          titulo: "Ainda há clientes na fila",
+          mensagem: MENSAGEM_FECHAR_COM_FILA,
+          confirmar: "Ver a fila",
+          cancelar: "Agora não",
+          tipo: "atencao",
+        }).then((ok) => {
+          if (ok) router.push("/(owner)/queues" as any);
+        });
       } else {
         Alert.alert(
           "Erro",
