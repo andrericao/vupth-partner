@@ -58,12 +58,18 @@ const APP_LINK = {
   category: ["BROWSABLE", "DEFAULT"],
 };
 
+// reverter-filtro-de-links (DEC-295, Andre 02/12): DESLIGADO ate o AAB novo do acesso a
+// producao. O filtro muda o runtime da producao (b987de64 -> 177d4fc2) e os testadores do
+// teste fechado deixariam de receber OTA. Religar (true) so junto com o AAB novo.
+const APP_LINK_LIGADO = false;
+
 module.exports = ({ config }) => {
   const commit = commitDoCodigo();
   if (commit) config = { ...config, extra: { ...config.extra, commit } };
 
   const variante = VARIANTES[process.env.APP_VARIANT ?? process.env.EAS_BUILD_PROFILE];
   if (!variante) {
+    if (!APP_LINK_LIGADO) return config;
     return {
       ...config,
       android: { ...config.android, intentFilters: [...(config.android?.intentFilters ?? []), APP_LINK] },
@@ -85,4 +91,5 @@ module.exports = ({ config }) => {
 };
 
 module.exports.APP_LINK = APP_LINK;
+module.exports.APP_LINK_LIGADO = APP_LINK_LIGADO;
 module.exports.CAMINHOS_DO_APP = CAMINHOS_DO_APP;

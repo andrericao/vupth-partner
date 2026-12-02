@@ -10,6 +10,7 @@ const raiz = path.resolve(__dirname, "../../..");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const appConfig = require(path.join(raiz, "app.config.js")) as ((a: { config: any }) => any) & {
   APP_LINK: { action: string; autoVerify: boolean; data: Record<string, string>[]; category: string[] };
+  APP_LINK_LIGADO: boolean;
   CAMINHOS_DO_APP: string[];
 };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -43,7 +44,15 @@ describe("app.config.js: App Link de parceiro.vupth.com", () => {
   };
   const appLinks = (c: any) => (c.android.intentFilters ?? []).filter((f: any) => f.autoVerify);
 
-  it("production e prod-apk tem o App Link verificado (https, BROWSABLE e DEFAULT)", () => {
+  // reverter-filtro-de-links (DEC-295): desligado ate o AAB novo; a producao segue no runtime b987de64.
+  it("DEC-295: desligado, a producao nao ganha intent filter (o runtime do teste fechado nao muda)", () => {
+    expect(appConfig.APP_LINK_LIGADO).toBe(false);
+    for (const env of [{}, { EAS_BUILD_PROFILE: "production" }, { EAS_BUILD_PROFILE: "prod-apk" }]) {
+      expect(rodar(env).android.intentFilters).toBeUndefined();
+    }
+  });
+
+  (appConfig.APP_LINK_LIGADO ? it : it.skip)("production e prod-apk tem o App Link verificado (https, BROWSABLE e DEFAULT)", () => {
     for (const perfil of ["production", "prod-apk"]) {
       const [f, ...resto] = appLinks(rodar({ EAS_BUILD_PROFILE: perfil }));
       expect(resto).toEqual([]);
