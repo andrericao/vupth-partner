@@ -104,7 +104,7 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   PROFESSIONAL_HAS_NO_SERVICE:
     "Cadastre pelo menos um serviço antes de entrar em expediente.",
   PROFESSIONAL_HAS_ACTIVE_ATTENDANCES:
-    "Não da para ficar indisponível com cliente em atendimento ou na fila. Termine a fila primeiro.",
+    "Não dá para ficar indisponível com cliente em atendimento ou na fila. Termine a fila primeiro.",
   // Esqueci minha senha (S7). O backend nao distingue "e-mail desconhecido" de
   // "codigo errado" de proposito (anti-enumeracao) — a mensagem cobre os dois.
   RESET_CODE_INVALID:
