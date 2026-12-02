@@ -36,13 +36,19 @@ jobs:
     # o CI completo roda NO PR. O push da dev (o squash do PR) nao repete o teste:
     # so publica o OTA (job ota). O PR dev -> main tambem pula (o codigo ja passou
     # no PR de cada item). O push da main segue com o teste completo.
+    # testes-da-noite (DEC-293, 02/12): o PR dev -> main volta a rodar TUDO (com o
+    # piso de cobertura); o PR de item para a dev roda so o afetado; a suite
+    # completa da dev roda toda noite (noite.yml).
     if: >-
-      (github.event_name == 'pull_request' && github.head_ref != 'dev') ||
+      github.event_name == 'pull_request' ||
       (github.event_name == 'push' && github.ref != 'refs/heads/dev')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # o --changedSince precisa da base do PR no historico
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -63,8 +69,11 @@ jobs:
 
       # teste-igual-ao-github (DEC-286): os mesmos passos do pre-push, num arquivo so
       # (lint, typecheck, jest com cobertura e --bail, expo-doctor; TZ=UTC, sem .env).
+      # testes-da-noite (DEC-293): PR para a dev -> so o afetado; o resto -> completo.
       - name: Testes (tools/testes-ci.sh)
-        run: bash tools/testes-ci.sh
+        env:
+          AFETADOS: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' && '--afetados origin/dev' || '' }}
+        run: bash tools/testes-ci.sh $AFETADOS
 
   # EAS Update (OTA): publica a camada JavaScript (telas/logica/fixes) pela
   # internet, sem rebuild de loja.

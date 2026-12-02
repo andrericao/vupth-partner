@@ -10,8 +10,8 @@ describe("ci-mais-rapido", () => {
     expect(ci).toContain("cancel-in-progress: true");
   });
 
-  it("fluxo-pr-por-item (DEC-276): o teste roda no PR para a dev e no push da main; nao no push da dev nem no PR dev -> main", () => {
-    expect(ci).toContain("(github.event_name == 'pull_request' && github.head_ref != 'dev') ||");
+  it("fluxo-pr-por-item (DEC-276) e testes-da-noite (DEC-293): o teste roda em todo PR e no push da main; nao no push da dev", () => {
+    expect(ci).toContain("github.event_name == 'pull_request' ||");
     expect(ci).toContain("(github.event_name == 'push' && github.ref != 'refs/heads/dev')");
     expect(ci).toMatch(/pull_request:\n\s+branches: \[dev, main\]/);
   });

@@ -30,8 +30,8 @@ describe("tools/testes-ci.sh", () => {
   });
 
   it("o CI e o pre-push chamam o script; nenhum deles roda os passos por fora", () => {
-    expect(ci).toContain("run: bash tools/testes-ci.sh");
-    expect(prePush).toContain("bash tools/testes-ci.sh");
+    expect(ci).toContain("run: bash tools/testes-ci.sh $AFETADOS");
+    expect(prePush).toContain("bash tools/testes-ci.sh --afetados origin/dev");
     for (const arquivo of [ci, prePush]) {
       expect(arquivo).not.toMatch(/^\s*(run: )?npx (eslint|tsc|expo-doctor)/m);
       expect(arquivo).not.toMatch(/^\s*(run: )?npm (test|run --silent (lint|typecheck))/m);
@@ -56,5 +56,37 @@ describe("tools/testes-ci.sh", () => {
     };
     pastas.forEach((d) => varrer(path.join(raiz, d)));
     expect(achados).toEqual([]);
+  });
+});
+
+// testes-da-noite (DEC-293, 02/12): completo a noite e no dev -> main; so o afetado no PR.
+const noite = ler(".github/workflows/noite.yml");
+
+describe("testes-da-noite", () => {
+  it("o modo afetados: jest --changedSince sem o piso; lint e typecheck completos", () => {
+    expect(script).toContain('npx jest --ci --bail --passWithNoTests --cacheDirectory /tmp/jest-cache --changedSince "$BASE"');
+    const afetados = script.slice(script.indexOf("else\n  passo \"3/4  testes afetados"));
+    expect(afetados).toContain("--changedSince");
+    expect(afetados).not.toContain("--coverage");
+    expect(script.indexOf("npx eslint . --max-warnings 0")).toBeLessThan(script.indexOf('if [[ -z "$BASE" ]]'));
+    expect(script.indexOf("npx tsc --noEmit")).toBeLessThan(script.indexOf('if [[ -z "$BASE" ]]'));
+  });
+
+  it("base que nao existe cai no completo (nunca testa menos sem saber)", () => {
+    expect(script).toContain("roda o completo");
+  });
+
+  it("o PR para a dev roda o afetado; o resto (dev -> main, push da main) o completo", () => {
+    expect(ci).toContain("github.event_name == 'pull_request' && github.base_ref == 'dev' && '--afetados origin/dev' || ''");
+    expect(ci).toContain("fetch-depth: 0");
+    expect(ci).not.toContain("github.head_ref != 'dev'");
+  });
+
+  it("a noite roda o completo na dev, as 03h de Brasilia", () => {
+    expect(noite).toContain('cron: "0 6 * * *"');
+    expect(noite).toContain("ref: dev");
+    expect(noite).toContain("bash tools/testes-ci.sh 2>&1");
+    expect(noite).not.toContain("--afetados");
+    expect(noite).toContain("workflow_dispatch");
   });
 });
