@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { getApiErrorMessage } from "@lib/api";
-import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
+import { MENSAGEM_FECHAR_COM_FILA, MENSAGEM_FORA_COM_FILA } from "@lib/fecharComFila";
 
 // mensagem-fechar-loja-com-fila (Andre, 01/12).
 describe("fechar a loja com cliente na fila", () => {
@@ -21,5 +21,17 @@ describe("fechar a loja com cliente na fila", () => {
     expect(trecho).toContain('confirmar: "Ver a fila"');
     expect(trecho).toContain('tipo: "atencao"');
     expect(trecho).toContain('router.push("/(owner)/queues"');
+  });
+});
+
+// frase-fora-com-fila (DEC-290, Andre 02/12).
+describe("ficar Fora com cliente na fila", () => {
+  it("a frase e a pedida", () => {
+    expect(MENSAGEM_FORA_COM_FILA).toBe("Não é possível ficar indisponível com clientes na fila.");
+  });
+
+  it("o 409 do Backend vira a frase, mesmo com outra message", () => {
+    const erro = { response: { status: 409, data: { code: "PROFESSIONAL_HAS_ACTIVE_ATTENDANCES", message: "x" } } };
+    expect(getApiErrorMessage(erro, "fallback")).toBe(MENSAGEM_FORA_COM_FILA);
   });
 });

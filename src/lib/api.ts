@@ -4,7 +4,7 @@ import * as Updates from "expo-updates";
 
 import { resolveApiEnv } from "@lib/apiEnv";
 import { cookiesDoNavegador, modoCookieLigado, prepararPedidoCookie } from "@lib/modoCookieWeb";
-import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
+import { MENSAGEM_FECHAR_COM_FILA, MENSAGEM_FORA_COM_FILA } from "@lib/fecharComFila";
 
 // Render = ambiente de TESTE; PRODUCAO = api.vupth.com (DEC-180). Quem testa bate no Render:
 // o app via Expo/APK de `preview` e a web pelo link `dev*` (Andre 2026-09-06).
@@ -103,8 +103,8 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   // S1 — status do profissional (fatia 1).
   PROFESSIONAL_HAS_NO_SERVICE:
     "Cadastre pelo menos um serviço antes de entrar em expediente.",
-  PROFESSIONAL_HAS_ACTIVE_ATTENDANCES:
-    "Não dá para ficar indisponível com cliente em atendimento ou na fila. Termine a fila primeiro.",
+  // frase-fora-com-fila (DEC-290): a frase e a do fecharComFila.
+  PROFESSIONAL_HAS_ACTIVE_ATTENDANCES: MENSAGEM_FORA_COM_FILA,
   // Esqueci minha senha (S7). O backend nao distingue "e-mail desconhecido" de
   // "codigo errado" de proposito (anti-enumeracao) — a mensagem cobre os dois.
   RESET_CODE_INVALID:
