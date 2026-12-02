@@ -6,6 +6,12 @@
 #   2. typecheck (tsc --noEmit)          4. expo-doctor
 # Iguais ao GitHub: TZ=UTC e sem o .env do PC (EXPO_PUBLIC_API_ENV e
 # EXPO_PUBLIC_API_LOCAL_IP so existem no PC; os testes nao podem depender deles).
+# testes-da-noite (DEC-293, 02/12): dois modos.
+#   bash tools/testes-ci.sh                     completo (noite, dev -> main, push da main)
+#   bash tools/testes-ci.sh --afetados <base>   PR para a dev, pre-push e teste do PC:
+#     lint e typecheck completos; jest so dos testes afetados (--changedSince <base>),
+#     sem o piso de cobertura (o piso e global e nao fecha num recorte);
+#     expo-doctor so se mudou dependencia ou config do app.
 # Travado em src/__tests__/projeto/testesCi.test.ts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,6 +19,15 @@ cd "$(dirname "$0")/.."
 export TZ=UTC
 export EXPO_NO_DOTENV=1
 unset EXPO_PUBLIC_API_ENV EXPO_PUBLIC_API_LOCAL_IP
+
+BASE=""
+if [[ "${1:-}" == "--afetados" ]]; then
+  BASE="${2:?uso: testes-ci.sh --afetados <base>}"
+  git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null || {
+    echo "[testes-ci] base $BASE nao existe aqui: roda o completo"
+    BASE=""
+  }
+fi
 
 passo() {
   echo "──────────────────────────────────────────────"
@@ -26,10 +41,22 @@ npx eslint . --max-warnings 0
 passo "2/4  typecheck (tsc --noEmit)"
 npx tsc --noEmit
 
-passo "3/4  testes + cobertura (jest)"
-npx jest --ci --coverage --bail --passWithNoTests --cacheDirectory /tmp/jest-cache
+if [[ -z "$BASE" ]]; then
+  passo "3/4  testes + cobertura (jest, completo)"
+  npx jest --ci --coverage --bail --passWithNoTests --cacheDirectory /tmp/jest-cache
 
-passo "4/4  config (expo-doctor)"
-npx expo-doctor
+  passo "4/4  config (expo-doctor)"
+  npx expo-doctor
+else
+  passo "3/4  testes afetados desde $BASE (jest --changedSince)"
+  npx jest --ci --bail --passWithNoTests --cacheDirectory /tmp/jest-cache --changedSince "$BASE"
+
+  if git diff --name-only "$BASE"...HEAD | grep -qE '^(package(-lock)?\.json|app\.(json|config\.(js|ts))|eas\.json)$'; then
+    passo "4/4  config (expo-doctor): dependencia ou config mudou"
+    npx expo-doctor
+  else
+    passo "4/4  config (expo-doctor): pulado, nada de dependencia ou config mudou"
+  fi
+fi
 
 passo "OK - tudo verde"

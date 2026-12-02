@@ -1,0 +1,47 @@
+name: Noite
+
+# testes-da-noite (DEC-293, Andre 02/12): a suite COMPLETA (lint, typecheck, jest
+# com cobertura e piso, expo-doctor) roda na dev toda noite, as 03h de Brasilia
+# (06:00 UTC). O PR de item roda so o afetado; aqui se pega o que o recorte
+# deixou passar. A falha chega as equipes pelo vupth-docs
+# (../vupth-docs/tools/resultado-da-noite.sh le esta rodada com gh run list).
+# O schedule do GitHub so dispara com este arquivo na branch padrao (main).
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: noite
+  cancel-in-progress: false
+
+jobs:
+  suite-completa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Suite completa (tools/testes-ci.sh)
+        shell: bash
+        run: |
+          echo "dev em $(git rev-parse --short HEAD)"
+          bash tools/testes-ci.sh 2>&1 | tee noite.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Log da noite
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: noite-${{ github.run_id }}
+          path: noite.log
+          retention-days: 14

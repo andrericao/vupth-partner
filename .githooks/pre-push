@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 #
 # Anti-quebra (pre-push): bloqueia o push se algo estiver quebrado.
-# Gate: tools/testes-ci.sh (lint -> typecheck -> jest -> expo-doctor), o mesmo do CI.
+# Gate: tools/testes-ci.sh --afetados origin/dev, o mesmo do PR para a dev no CI.
 # Se qualquer passo falhar, o push e' ABORTADO.
 #
 # Bypass de emergencia (use com consciencia): git push --no-verify
@@ -24,7 +24,10 @@ CODIGO=$(mktemp)
 # DEC-33 (11/10): pesado — espera a vez na trava da bateria (flock sem -n), um
 # pesado por vez na maquina. Dentro da bateria (VUPTH_TRAVA) a trava ja e' nossa.
 if [ -z "$VUPTH_TRAVA" ]; then TRAVA="flock /tmp/vupth-maestro.lock"; else TRAVA=""; fi
-{ $TRAVA bash tools/testes-ci.sh 2>&1; echo $? > "$CODIGO"; } | tee "$SAIDA"
+# testes-da-noite (DEC-293): o mesmo modo do PR para a dev (so o afetado desde a
+# origin/dev); a suite completa roda a noite e no dev -> main.
+git fetch -q origin dev 2>/dev/null || true
+{ $TRAVA bash tools/testes-ci.sh --afetados origin/dev 2>&1; echo $? > "$CODIGO"; } | tee "$SAIDA"
 RC=$(cat "$CODIGO" 2>/dev/null)
 rm -f "$CODIGO"
 # 25/11: o arquivo do codigo veio vazio e o `exit ""` quebrou o hook ("Illegal number").
