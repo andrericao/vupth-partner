@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 #
 # Anti-quebra (pre-push): bloqueia o push se algo estiver quebrado.
-# Gate, na ordem: lint -> typecheck -> testes (jest) -> config (expo-doctor).
+# Gate: tools/testes-ci.sh (lint -> typecheck -> jest -> expo-doctor), o mesmo do CI.
 # Se qualquer passo falhar, o push e' ABORTADO.
 #
 # Bypass de emergencia (use com consciencia): git push --no-verify
@@ -11,52 +11,30 @@ set -e
 # Node >= 20.19.4 antes de tudo (o do sistema pode ser o 18). Ver o arquivo.
 . "$(dirname "$0")/node-certo.sh"
 
-echo "──────────────────────────────────────────────"
-echo "[pre-push] 1/4  lint (eslint --max-warnings 0)"
-echo "──────────────────────────────────────────────"
-npm run --silent lint
-
-echo "──────────────────────────────────────────────"
-echo "[pre-push] 2/4  typecheck (tsc --noEmit)"
-echo "──────────────────────────────────────────────"
-npm run --silent typecheck
-
-echo "──────────────────────────────────────────────"
-echo "[pre-push] 3/4  testes + cobertura (jest --coverage)"
-echo "──────────────────────────────────────────────"
-# --coverage p/ aplicar o mesmo gate de cobertura que o CI (coverageThreshold no
-# package.json). Sem isso, uma regressao de cobertura passava aqui e so estourava
-# no CI, disparando o auto-rollback. (2026-07-17)
-# DEC-22: a falha do jest fica em .logs-teste/<data>_jest_FALHA.txt (o hook do
-# vupth-docs acorda a equipe com ela); verde apaga as falhas antigas do jest. O
-# codigo de saida do jest sai por arquivo: o pipe com tee o esconderia.
+# teste-igual-ao-github (DEC-286): os passos moram em tools/testes-ci.sh, o MESMO
+# que o ci.yml roda (lint, typecheck, jest --ci --coverage --bail, expo-doctor;
+# TZ=UTC e sem o .env do PC). Aqui so a trava e o log da falha.
+# DEC-22: a falha fica em .logs-teste/<data>_testes_FALHA.txt (o hook do
+# vupth-docs acorda a equipe com ela); verde apaga as falhas antigas. O codigo
+# de saida sai por arquivo: o pipe com tee o esconderia.
 LOGS=.logs-teste
 mkdir -p "$LOGS"
 SAIDA=$(mktemp)
 CODIGO=$(mktemp)
-# DEC-33 (11/10): o jest e' pesado — espera a vez na trava da bateria
-# (flock sem -n), um pesado por vez na maquina. Dentro da bateria
-# (VUPTH_TRAVA) a trava ja e' nossa.
+# DEC-33 (11/10): pesado — espera a vez na trava da bateria (flock sem -n), um
+# pesado por vez na maquina. Dentro da bateria (VUPTH_TRAVA) a trava ja e' nossa.
 if [ -z "$VUPTH_TRAVA" ]; then TRAVA="flock /tmp/vupth-maestro.lock"; else TRAVA=""; fi
-{ $TRAVA npm test -- --ci --coverage 2>&1; echo $? > "$CODIGO"; } | tee "$SAIDA"
+{ $TRAVA bash tools/testes-ci.sh 2>&1; echo $? > "$CODIGO"; } | tee "$SAIDA"
 RC=$(cat "$CODIGO" 2>/dev/null)
 rm -f "$CODIGO"
 # 25/11: o arquivo do codigo veio vazio e o `exit ""` quebrou o hook ("Illegal number").
 # Sem codigo, conta como falha (nunca deixa passar sem saber).
 [ -n "$RC" ] || RC=1
 if [ "$RC" != "0" ]; then
-  LOG="$LOGS/$(date +%Y-%m-%d_%H%M%S)_jest_FALHA.txt"
+  LOG="$LOGS/$(date +%Y-%m-%d_%H%M%S)_testes_FALHA.txt"
   mv "$SAIDA" "$LOG"
-  echo "[pre-push] jest falhou - log em $LOG"
+  echo "[pre-push] testes falharam - log em $LOG"
   exit "$RC"
 fi
-rm -f "$SAIDA" "$LOGS"/*_jest_FALHA.txt
-
-echo "──────────────────────────────────────────────"
-echo "[pre-push] 4/4  config (expo-doctor)"
-echo "──────────────────────────────────────────────"
-npx expo-doctor
-
-echo "──────────────────────────────────────────────"
+rm -f "$SAIDA" "$LOGS"/*_jest_FALHA.txt "$LOGS"/*_testes_FALHA.txt
 echo "[pre-push] OK - tudo verde, push liberado"
-echo "──────────────────────────────────────────────"
