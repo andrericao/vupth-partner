@@ -135,6 +135,11 @@ appId: ${APP_ID}
     visible: "Os dias e horários em que você atende.*"
     timeout: 20000
     label: "07.64 · agenda · confere o titulo"
+# horario-dias-em-branco (DEC-280): com a agenda preenchida, nenhuma mensagem de
+# HH:MM (ela so aparece no horario digitado errado) e nenhum aviso de dia em branco.
+- assertNotVisible:
+    text: "Use HH:MM.*"
+    label: "07.64l · horario · sem a dica de HH:MM sem erro de digitacao"
 # abrir-agenda (DEC-130): os dots para abrir os dias vem acima do editor da semana.
 # So confere (nao abre dia: isso mudaria a agenda que outras etapas usam).
 - extendedWaitUntil:
