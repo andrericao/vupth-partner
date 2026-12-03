@@ -1,9 +1,9 @@
 import { Animated, Modal, View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
-import { CircleDollarSign, CircleX, Info, TriangleAlert, type LucideIcon } from "lucide-react-native";
+import { CircleDollarSign, CircleX, Info, TriangleAlert, X, type LucideIcon } from "lucide-react-native";
 import { useFs } from "@store/fonte.store";
 import { useEffect } from "react";
 
-import { useDialogoStore, type DialogoNaTela } from "@store/dialogo.store";
+import { FECHADO_PELO_X, useDialogoStore, type DialogoNaTela } from "@store/dialogo.store";
 import { pesoDoBotao } from "@lib/pesoDoBotao";
 import {
   aparenciaDoBotao,
@@ -140,7 +140,9 @@ export function DialogoVupth() {
       animationType="none"
       // Voltar (Android) equivale ao cancelar; sem ele, o único jeito de sair de
       // um aviso seria acertar o botão.
-      onRequestClose={() => responder(indiceCancelar >= 0 ? indiceCancelar : 0)}
+      onRequestClose={() =>
+        responder(mostrado.fechar ? FECHADO_PELO_X : indiceCancelar >= 0 ? indiceCancelar : 0)
+      }
     >
       <View
         style={{
@@ -184,6 +186,23 @@ export function DialogoVupth() {
   );
 }
 
+/** DEC-283: o X fecha (o mesmo que o Voltar do Android). Dentro do cartão: fora dele o leitor de tela não o alcança. */
+function BotaoFechar({ atual, responder, cores }: Pick<Cartao, "atual" | "responder" | "cores">) {
+  if (!atual.fechar) return null;
+  return (
+    <Pressable
+      testID="dialogo-fechar"
+      accessibilityRole="button"
+      accessibilityLabel="Fechar"
+      hitSlop={12}
+      onPress={() => responder(FECHADO_PELO_X)}
+      style={{ position: "absolute", top: 14, right: 14, padding: 4, zIndex: 1 }}
+    >
+      <X size={22} color={cores.textSecondary} />
+    </Pressable>
+  );
+}
+
 function CartaoSemTipo({ atual, responder, fs, cores }: Cartao) {
   return (
     <View
@@ -198,6 +217,7 @@ function CartaoSemTipo({ atual, responder, fs, cores }: Cartao) {
         maxWidth: 420,
       }}
     >
+      <BotaoFechar atual={atual} responder={responder} cores={cores} />
       <Text
         style={{
           fontFamily: "Archivo_800ExtraBold",
@@ -290,6 +310,7 @@ function CartaoComTipo({
       // mesma cor do fundo é o erro que a faixa veio substituir.
       style={{ backgroundColor: cores.painel, borderRadius: 20, padding: 16, width: "100%" }}
     >
+      <BotaoFechar atual={atual} responder={responder} cores={cores} />
       {aparencia.faixa && (
         // A faixa cresce da esquerda (scaleX); o View de fora segura os 6 px de
         // altura para o cartão não pular quando ela aparece.
