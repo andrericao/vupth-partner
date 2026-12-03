@@ -45,7 +45,7 @@ describe("PromocoesEmSecoes", () => {
       expect((await r.findByTestId("link-indicacao-link")).props.children).toBe(MEU.link);
       expect(r.getByText("SEU LINK")).toBeTruthy();
       expect(r.getByTestId("link-indicacao-clientes").props.children).toBe("1 cliente chegou pelo seu link.");
-      expect(r.getByTestId("link-indicacao-receber").props.children).toBe("1 concluiu o corte · R$ 5,00 a receber");
+      expect(r.getByTestId("link-indicacao-receber").props.children).toBe("1 concluiu o atendimento · R$ 5,00 a receber");
     });
 
     it("Compartilhar manda o link", async () => {
@@ -80,9 +80,9 @@ describe("PromocoesEmSecoes", () => {
       const cartao = within(ativas).getByTestId("link-indicacao-campanha");
       // campanhas-visual (opcao A): os numeros lado a lado; o leitor de tela ouve a frase inteira
       const numeros = within(cartao).getByTestId("link-indicacao-numeros-c1");
-      expect(numeros.props.accessibilityLabel).toBe("1 chegou · 1 concluiu o corte");
+      expect(numeros.props.accessibilityLabel).toBe("1 chegou · 1 concluiu o atendimento");
       expect(within(numeros).getByText("Chegaram")).toBeTruthy();
-      expect(within(numeros).getByText("Concluíram o corte")).toBeTruthy();
+      expect(within(numeros).getByText("Concluíram o atendimento")).toBeTruthy();
       // campanhas-abas-no-topo (proposta B): o titulo e o contador moram na aba, que abre selecionada
       expect(r.getByTestId("aba-promocoes-ativas").props.accessibilityState).toMatchObject({ selected: true });
       expect(r.getByTestId("promocoes-ativas-contador").props.children).toBe(1);
@@ -139,7 +139,7 @@ describe("PromocoesEmSecoes", () => {
       fireEvent.press(r.getByTestId("aba-promocoes-passadas"));
       const passada = r.getByTestId("link-indicacao-passada");
       expect(
-        within(passada).getByText("0 chegaram · 0 concluíram o corte · R$ 5,00 a receber · R$ 30,00 recebido")
+        within(passada).getByText("0 chegaram · 0 concluíram o atendimento · R$ 5,00 a receber · R$ 30,00 recebido")
       ).toBeTruthy();
       expect(r.queryByTestId("link-indicacao-link-c3")).toBeNull();
     });

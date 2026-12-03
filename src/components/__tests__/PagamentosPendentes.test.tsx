@@ -147,7 +147,7 @@ describe("PagamentosPendentes", () => {
       await waitFor(() => expect(abrir).toHaveBeenCalled());
       const mensagem: string = abrir.mock.calls[0][0].mensagem;
       expect(mensagem).toContain("PAGAMENTO COM DESCONTO");
-      expect(mensagem).toContain("Valor do corte: R$ 32,90");
+      expect(mensagem).toContain("Valor do atendimento: R$ 32,90");
       expect(mensagem).toContain("O app cobre: R$ 7,10");
     });
 

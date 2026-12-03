@@ -98,9 +98,9 @@ export function PremiosPendentes({ itens, onVerDia }: Props) {
                 {`Cliente: ${aberto.client_name.trim()}`}
               </Text>
             ) : null}
-            {linhaAberta.detalhe?.includes("corte em") ? (
+            {linhaAberta.detalhe?.includes("atendimento em") ? (
               <Text testID="premio-janela-dia" className="font-body text-sm text-vupth-textSecondary">
-                {`Corte em ${linhaAberta.detalhe.split("corte em ")[1]}`}
+                {`Atendimento em ${linhaAberta.detalhe.split("atendimento em ")[1]}`}
               </Text>
             ) : null}
             <Text testID="premio-janela-valor" className="font-body text-sm text-vupth-textSecondary">

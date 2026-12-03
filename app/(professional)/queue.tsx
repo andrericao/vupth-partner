@@ -684,7 +684,7 @@ export default function ProfessionalQueueScreen() {
       } catch (error: any) {
         Alert.alert(
           "Atendimento finalizado",
-          getApiErrorMessage(error, "O corte foi finalizado, mas não deu para registrar o recebimento. Marque em Relatórios.")
+          getApiErrorMessage(error, "O atendimento foi finalizado, mas não deu para registrar o recebimento. Marque em Relatórios.")
         );
         return;
       }
