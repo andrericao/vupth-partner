@@ -15,6 +15,7 @@ import { ScreenHeader } from "@components/ScreenHeader";
 import { NwInput } from "@components/nw/Input";
 import { NwButton } from "@components/nw/Button";
 import { ServiceTypeGrid } from "@components/ServiceTypeGrid";
+import { ValorAoVivo } from "@components/ValorAoVivo";
 import { useProfessionalStore } from "@store/professional.store";
 import { getApiErrorMessage } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
@@ -426,6 +427,7 @@ export default function MyServicesScreen() {
                       keyboardType="number-pad"
                       testID="edit-service-minutes"
                     />
+                    <ValorAoVivo pricing={editPricing} taxasAtivas={taxasAtivas} testID="edit-valor-ao-vivo" />
                     <NwInput
                       label={taxasAtivas ? "Seu preço — você recebe" : "Seu preço"}
                       placeholder="R$ 35,00"
@@ -544,6 +546,7 @@ export default function MyServicesScreen() {
                 testID="service-minutes"
               />
 
+              <ValorAoVivo pricing={pricing} taxasAtivas={taxasAtivas} />
               <NwInput
                 label={taxasAtivas ? "Seu preço — você recebe" : "Seu preço"}
                 placeholder="R$ 35,00"
