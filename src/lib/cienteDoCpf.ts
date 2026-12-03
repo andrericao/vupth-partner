@@ -1,6 +1,10 @@
 import { confirmar } from "@lib/confirmar";
 import { buscarGateway, CHAVE_GATEWAY, TEXTO_CPF_PENDENTE, type Gateway } from "@lib/gateway";
 import { queryClient } from "@lib/queryClient";
+import { capturarErro } from "@lib/sentry";
+
+/** aviso-cpf-sem-prazo (DEC-277): codigo fixo do erro, achavel com git log -S. */
+export const ERRO_CPF_SEM_PRAZO = "CPF_PENDING_WITHOUT_DEADLINE";
 
 // aviso-cpf-ao-abrir (DEC-273 corrigida, BAK 825f7af5): quem recebe dinheiro e esta sem CPF
 // (cpf_pending) ve, ao tocar em abrir a loja ou a fila, o aviso com o prazo; so abre depois do
@@ -20,23 +24,34 @@ export function ultimoDiaDoCpf(deadline: string | null | undefined): string | nu
 
 export type AvisoDoCpf = { titulo: string; mensagem: string };
 
-/** O texto do aviso ao abrir; null quando nao ha pendencia (abre direto). */
-export function avisoCpfAoAbrir(gateway: Gateway | null | undefined): AvisoDoCpf | null {
+/**
+ * O texto do aviso ao abrir; null quando nao ha pendencia (abre direto).
+ * aviso-cpf-sem-prazo (03/12): o aviso sempre mostra o prazo. Pendente sem cpf_deadline valido
+ * e erro do servidor: o aviso nao abre e o erro vai ao Sentry (reportar).
+ */
+export function avisoCpfAoAbrir(
+  gateway: Gateway | null | undefined,
+  reportar: (erro: unknown) => void = capturarErro
+): AvisoDoCpf | null {
   if (gateway?.cpf_pending !== true) return null;
   if (gateway.cpf_required === true) {
     return { titulo: "CPF pendente", mensagem: `${TEXTO_CPF_PENDENTE} Informe em Configurações.` };
   }
   const dia = ultimoDiaDoCpf(gateway.cpf_deadline);
-  const prazo = dia ? `Você tem até ${dia} para informar o seu CPF.` : "Informe o seu CPF em Configurações.";
+  if (!dia) {
+    reportar(new Error(`${ERRO_CPF_SEM_PRAZO}: cpf_pending sem cpf_deadline valido`));
+    return null;
+  }
   return {
     titulo: "Informe o seu CPF",
-    mensagem: `${prazo} Depois do prazo, ninguém mais entra na sua fila até você informar.`,
+    mensagem: `Você tem até ${dia} para informar o seu CPF. Depois do prazo, ninguém mais entra na sua fila até você informar.`,
   };
 }
 
 type Deps = {
   gateway?: () => Promise<Gateway>;
   confirmarImpl?: typeof confirmar;
+  reportar?: (erro: unknown) => void;
 };
 
 /**
@@ -51,7 +66,7 @@ export async function cienteDoCpf(deps: Deps = {}): Promise<boolean> {
   } catch {
     return true;
   }
-  const aviso = avisoCpfAoAbrir(gateway);
+  const aviso = avisoCpfAoAbrir(gateway, deps.reportar);
   if (!aviso) return true;
   return (deps.confirmarImpl ?? confirmar)({ ...aviso, confirmar: "Ciente", cancelar: "Agora não", tipo: "atencao" });
 }
