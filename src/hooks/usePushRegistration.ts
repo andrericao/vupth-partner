@@ -29,6 +29,7 @@ import {
   CANAL_ALERTAS,
 } from "@lib/push";
 import { resolverAcaoDoPush } from "@lib/pushDecisao";
+import { jaMostrado } from "@lib/alertasNoApp";
 import { emModoSeguro } from "@lib/aberturas";
 import { definirTarefaDoPush, TAREFA_DO_PUSH } from "@lib/pushBackground";
 import { useAuthStore } from "@store/auth.store";
@@ -72,12 +73,17 @@ try {
     // Com o app aberto, a de CIENCIA vira aviso com "OK" (listener abaixo) — o
     // banner diria a mesma coisa duas vezes. A de DECISAO segue com o banner:
     // a tela dela (modal do pedido de corte, "quer fechar?") ja abre sozinha.
-    handleNotification: async (notificacao) => ({
-      shouldShowBanner: ehDeDecisao(notificacao.request.content.data?.type),
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
+    // modal-antes-de-push (DEC-305): o push que repete um aviso ja mostrado
+    // em modal (o recibo atrasou) nao aparece de novo.
+    handleNotification: async (notificacao) => {
+      const repetido = jaMostrado(notificacao.request.content.data);
+      return {
+        shouldShowBanner: !repetido && ehDeDecisao(notificacao.request.content.data?.type),
+        shouldShowList: !repetido,
+        shouldPlaySound: !repetido,
+        shouldSetBadge: false,
+      };
+    },
   });
 } catch {
   // binario sem o modulo nativo de push — segue sem handler.
@@ -152,7 +158,7 @@ export function usePushRegistration() {
     try {
       const sub = Notifications.addNotificationReceivedListener((notificacao) => {
         const conteudo = notificacao.request.content;
-        if (ehDeDecisao(conteudo.data?.type)) return;
+        if (ehDeDecisao(conteudo.data?.type) || jaMostrado(conteudo.data)) return;
         const aviso = avisoDoPush(conteudo);
         if (aviso) Alert.alert(aviso.titulo, aviso.mensagem, [{ text: "OK" }]);
       });

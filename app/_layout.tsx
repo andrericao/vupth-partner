@@ -18,6 +18,7 @@ import * as NavigationBar from "expo-navigation-bar";
 import { useFonts } from "expo-font";
 import { Loading } from "@components/Loading";
 import { usePushRegistration } from "@hooks/usePushRegistration";
+import { useAlertasNoApp } from "@hooks/useAlertasNoApp";
 import { useContextoDoSentry } from "@hooks/useContextoDoSentry";
 import { instalarAlertWeb } from "../web-shims/alert";
 import { FaixaBaixarApp } from "@components/FaixaBaixarApp";
@@ -121,6 +122,8 @@ export default function RootLayout() {
 
   // Push: registra o device quando autenticado e trata o toque na notificacao.
   usePushRegistration();
+  // modal-antes-de-push (DEC-305): com o app aberto, o aviso vira modal e nao gasta push.
+  useAlertasNoApp();
   useContextoDoSentry();
   useEffect(() => {
     aoCienciaDePrecoExigida(() => router.push("/(professional)/ciencia-de-preco" as any));
