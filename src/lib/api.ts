@@ -180,6 +180,11 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   ADDRESS_INVALID_UF: "Estado inválido. Use a sigla, por exemplo SP.",
   GEOCODING_ADDRESS_NOT_FOUND: "Não encontramos esse endereço no mapa. Confira os dados.",
   ESTABLISHMENT_INVALID_FILTER: "Filtro inválido.",
+  // agenda-pelo-profissional (DEC-299); o AGENDA_CONFLICT a tela trata antes.
+  AGENDA_CONFLICT: "Há um conflito neste horário.",
+  BOOKING_CLIENT_NAME_REQUIRED: "Informe o nome do cliente.",
+  BOOKING_CLIENT_NOT_KNOWN: "Este cliente ainda não foi atendido por você. Marque pelo nome.",
+  BOOKING_NOT_CANCELLABLE: "Este horário não pode mais ser cancelado: o cliente já entrou na fila.",
   INTENTION_BEFORE_QUEUE_END: "Escolha um horário depois do fim da fila.",
   INTENTION_HORIZON_EXCEEDED: "Esse horário está longe demais. Escolha uma data mais próxima.",
   INTENTION_OUTSIDE_BUSINESS_HOURS: "Esse horário está fora do funcionamento da loja.",
