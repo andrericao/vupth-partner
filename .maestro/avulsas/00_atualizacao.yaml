@@ -53,6 +53,7 @@ env:
               id: "apresentacao-pular"
           commands:
             - tapOn:
+                waitToSettleTimeoutMs: 3000
                 id: "apresentacao-pular"
       - extendedWaitUntil:
           visible:

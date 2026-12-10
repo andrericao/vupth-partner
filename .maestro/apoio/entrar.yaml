@@ -2,8 +2,10 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "go-login"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "login-email"
 - inputText: ${EMAIL}
 # Log 2026-12-10_073554 (Xiaomi, Android 13): com o teclado aberto, o "notVisible"
@@ -16,6 +18,7 @@ appId: ${APP_ID}
       notVisible: ${EMAIL}
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "login-email"
       - eraseText
       - inputText: ${EMAIL}

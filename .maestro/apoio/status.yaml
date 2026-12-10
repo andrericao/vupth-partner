@@ -4,9 +4,11 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
 - tapOn: "(Você está: .*|Definir seu status)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "status-${STATUS}"
 - runFlow: fechar_aviso.yaml
 - runFlow: fechar_aviso.yaml

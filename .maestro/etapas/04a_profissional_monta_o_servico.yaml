@@ -16,6 +16,7 @@ appId: ${APP_ID}
 
 # Perfil: so o nome da loja, sem "NAIL_TECH"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "04.03 · toca em aba-perfil"
 - runFlow:
@@ -31,9 +32,11 @@ appId: ${APP_ID}
 
 # Servico: 45 min, R$ 30,00, depois editado para 60 min
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Meus serviços"
     label: "04.07 · toca em Meus serviços"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Adicionar serviço"
     label: "04.08 · toca em Adicionar serviço"
 # tipo-de-servico-sumiu (PAR-14): a grade de tipos aparece (a manicure ve os
@@ -42,6 +45,7 @@ appId: ${APP_ID}
     text: "Pedicure"
     label: "04.08a · tipos · a grade de tipos da manicure aparece"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "service-name"
     label: "04.09 · toca em service-name"
 - eraseText:
@@ -51,6 +55,7 @@ appId: ${APP_ID}
     text: "Manicure ${output.TAG}"
     label: "04.11 · digita Manicure ${output.TAG}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "service-minutes"
     label: "04.12 · toca em service-minutes"
 - extendedWaitUntil:
@@ -77,6 +82,7 @@ appId: ${APP_ID}
         focused: true
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "service-price"
       - waitForAnimationToEnd:
           timeout: 2000
@@ -108,6 +114,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "04.18 · rola ate Adicionar serviço"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Adicionar serviço"
     label: "04.19 · toca em Adicionar serviço"
 # O 1o servico fecha o cadastro: chegam DOIS avisos, um depois do outro —
@@ -130,9 +137,11 @@ appId: ${APP_ID}
     timeout: 20000
     label: "04.22 · espera …45min…"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Editar"
     label: "04.23 · toca em Editar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "edit-service-minutes"
     label: "04.24 · toca em edit-service-minutes"
 - eraseText:
@@ -148,6 +157,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "04.28 · rola ate Salvar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Salvar"
     label: "04.29 · toca em Salvar"
 - extendedWaitUntil:

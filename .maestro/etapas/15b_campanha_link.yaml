@@ -32,6 +32,7 @@ appId: ${APP_ID}
           label: "15b.03a · print do card da campanha na Fila"
     label: "15b.03a · card da campanha na Fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "15b.04 · abre o Perfil"
 - scrollUntilVisible:
@@ -39,11 +40,13 @@ appId: ${APP_ID}
     direction: DOWN
     label: "15b.05 · rola ate Promoções"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Promoções"
     label: "15b.06 · abre Promoções"
 # campanhas-abas-no-topo (PAR-9): com um cupom ativo (15a) a tela abre em Ativas; a campanha
 # de link ainda nao aceita mora na aba Disponiveis.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-promocoes-disponiveis"
     label: "15b.07 · aba Disponíveis"
 - scrollUntilVisible:
@@ -51,6 +54,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "15b.10 · a campanha aparece em Promoções"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: ${NOME_CAMPANHA}
     label: "15b.10a · toca no card: abre a explicacao"
 - assertVisible:
@@ -64,6 +68,7 @@ appId: ${APP_ID}
       O_QUE: "Promocoes: o Participar com o mesmo respiro embaixo que em cima e dos lados (sem encostar na borda)"
     label: "15b.10c · print do Participar no card"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Participar"
     label: "15b.11 · Participar"
 - runFlow:
@@ -114,6 +119,7 @@ appId: ${APP_ID}
           id: "promocoes-ativas-contador"
           label: "15b.14b2 · o contador das Ativas"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-promocoes-passadas"
           label: "15b.14b3 · toca na aba Passadas"
       - assertNotVisible:
@@ -126,6 +132,7 @@ appId: ${APP_ID}
             O_QUE: "Promocoes, proposta B: a aba Passadas (lista compacta; Carregar mais quando ha mais de 20)"
           label: "15b.14b5 · print da aba Passadas"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-promocoes-ativas"
           label: "15b.14b6 · volta para Ativas"
       - runFlow:

@@ -5,6 +5,7 @@ appId: ${APP_ID}
 ---
 # Cliente que chega andando: Adicionar cliente → nome + servico → na fila
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "09.01 · toca em aba-fila"
 - scrollUntilVisible:
@@ -12,9 +13,11 @@ appId: ${APP_ID}
     direction: DOWN
     label: "09.02 · rola ate Adicionar cliente"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Adicionar cliente"
     label: "09.03 · toca em Adicionar cliente"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "guest-name"
     label: "09.04 · toca no nome"
 - inputText:
@@ -23,6 +26,7 @@ appId: ${APP_ID}
 - hideKeyboard:
     label: "09.06 · fecha o teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Manicure.*"
     label: "09.07 · escolhe o servico"
 - scrollUntilVisible:
@@ -30,6 +34,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "09.08 · rola ate Adicionar na Fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Adicionar na Fila"
     label: "09.09 · toca em Adicionar na Fila"
 - runFlow:
@@ -41,9 +46,11 @@ appId: ${APP_ID}
     label: "09.11 · espera Avulso${output.TAG} na fila"
 # Tira da fila, para nao sobrar cliente na conta de teste
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções de Avulso${output.TAG}"
     label: "09.12 · abre as opcoes do avulso"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Remover"
     label: "09.13 · toca em Remover"
 - runFlow:
@@ -56,6 +63,7 @@ appId: ${APP_ID}
 
 # Vinculo: a loja de agora e a saida (sem desafiliar)
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "09.16 · toca em aba-perfil"
 - runFlow:
@@ -70,6 +78,7 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 30000
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Vínculo"
     label: "09.18 · toca em Vinculo"
 - extendedWaitUntil:
@@ -94,6 +103,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "09.21a · rola ate Minha agenda"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Minha agenda"
     label: "09.21b · toca em Minha agenda"
 # Logs 2026-11-07_044841 e _071747 (09.21c): no emulador sao 6 puxadas em 23 s, e o
@@ -104,6 +114,7 @@ appId: ${APP_ID}
     timeout: 60000
     label: "09.21c · rola ate Salvar semana"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Salvar semana"
     label: "09.21d · toca em Salvar semana"
 - extendedWaitUntil:
@@ -111,6 +122,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "09.21e · a agenda foi salva"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "OK"
     label: "09.21f · fecha o aviso"
 - back:
@@ -121,6 +133,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "09.21h · rola ate Dados cadastrais"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados cadastrais"
     label: "09.21i · toca em Dados cadastrais"
 - scrollUntilVisible:
@@ -135,6 +148,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "09.21l · rola ate Enviar feedback"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Enviar feedback"
     label: "09.21m · abre Enviar feedback"
 - extendedWaitUntil:
@@ -155,6 +169,7 @@ appId: ${APP_ID}
     id: "feedback-cancelar"
     label: "09.21p1 · Cancelar visivel sem teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "feedback-texto"
     label: "09.21p2 · abre o teclado"
 - inputText:
@@ -172,6 +187,7 @@ appId: ${APP_ID}
 - hideKeyboard:
     label: "09.21p6 · fecha o teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "feedback-cancelar"
     label: "09.21q · cancela"
 
@@ -180,12 +196,15 @@ appId: ${APP_ID}
     file: ../apoio/sair_profissional.yaml
     label: "09.22 · sai da conta"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "go-login"
     label: "09.23 · toca em Entrar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Esqueci minha senha"
     label: "09.24 · toca em Esqueci minha senha"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "forgot-email"
     label: "09.25 · toca no e-mail"
 - inputText:
@@ -194,6 +213,7 @@ appId: ${APP_ID}
 - hideKeyboard:
     label: "09.27 · fecha o teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Enviar código"
     label: "09.28 · toca em Enviar codigo"
 - extendedWaitUntil:
@@ -201,6 +221,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "09.29 · espera Codigo enviado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "OK"
     label: "09.30 · fecha o aviso"
 - assertVisible:

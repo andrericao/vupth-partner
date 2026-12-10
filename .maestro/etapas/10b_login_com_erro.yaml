@@ -16,6 +16,7 @@ appId: ${APP_ID}
     text: "Criar conta"
     label: "10.32 · confere Criar conta"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Corrigir e-mail"
     label: "10.33 · toca em Corrigir e-mail"
 - assertVisible:

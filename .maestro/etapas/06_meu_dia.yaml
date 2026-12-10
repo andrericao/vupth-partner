@@ -3,6 +3,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorios"
     label: "06.01 · toca em aba-relatorios"
 - extendedWaitUntil:
@@ -21,6 +22,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "06.03a · conta · o dropdown A conta do periodo aparece"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "conta-do-periodo-secao-titulo"
     label: "06.03a1 · conta · abre o dropdown"
 - scrollUntilVisible:
@@ -41,6 +43,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "06.03c · nao-realizados · o resumo traz Não realizados"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "nao-realizados-por-motivo-titulo"
     label: "06.03c1 · nao-realizados · abre o dropdown"
 # Log 2026-11-15_195146 (emulador): o dropdown abre, mas a linha do motivo fica abaixo da dobra,
@@ -58,6 +61,7 @@ appId: ${APP_ID}
     label: "06.05 · confere Finalizado"
 # explicar-o-relatorio (PAR-18): o toque no atendimento abre a conta.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: ${output.CLIENTE1}
     label: "06.05a · conta · toca no atendimento de ${output.CLIENTE1}"
 - scrollUntilVisible:
@@ -92,6 +96,7 @@ appId: ${APP_ID}
     direction: UP
     label: "06.06 · rola ate Retirados"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Retirados"
     label: "06.07 · toca em Retirados"
 - scrollUntilVisible:
@@ -102,6 +107,7 @@ appId: ${APP_ID}
     text: "Retirado"
     label: "06.09 · confere Retirado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "nao-realizados-por-motivo-titulo"
     label: "06.03c1 · nao-realizados · abre o dropdown"
 - assertVisible:

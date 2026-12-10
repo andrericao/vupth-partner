@@ -5,6 +5,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "PJ12.01 · toca em aba-fila"
 - extendedWaitUntil:

@@ -2,6 +2,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
 - scrollUntilVisible:
     element: "Sair da conta"
