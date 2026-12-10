@@ -513,7 +513,9 @@ fi
 MULT=1; [ "$EMULADOR" = "1" ] && MULT="${FATOR:-2}"
 ATUALIZACAO_MAX="${ATUALIZACAO_MAX:-$((600 * MULT))}"
 ETAPA_MAX="${ETAPA_MAX:-$((2400 * MULT))}"
-FUMACA_MAX="${FUMACA_MAX:-$((300 * MULT))}"
+# No Xiaomi a fumaca leva ~5 min so para abrir o app do zero e entrar (rodada 8):
+# 300 s cortava a etapa no meio, sem trava nenhuma.
+FUMACA_MAX="${FUMACA_MAX:-$((600 * MULT))}"
 
 # maestro-atualizacao-por-commit (Andre, 28/10): o commit ja verificado fica em
 # .maestro/.commit_verificado (no .gitignore), junto do aparelho e da hora da
