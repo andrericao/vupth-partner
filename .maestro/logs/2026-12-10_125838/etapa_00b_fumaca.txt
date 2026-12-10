@@ -97,4 +97,20 @@ Running on NVG685PVW8QKF6OZ
   Tap on id: login-password... COMPLETED
   Input text ${SENHA}... COMPLETED
   Hide Keyboard... COMPLETED
-  Tap on id: login-submit...TRAVOU: a etapa passou de 300s e foi encerrada
+  Tap on id: login-submit... COMPLETED
+00b.B1 · entra como o profissional... COMPLETED
+00b.B2 · espera aba-fila... COMPLETED
+00b.B3 · fecha avisos...
+  Wait for animation to end within 3000 ms... COMPLETED
+  Run fechar_anr.yaml...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+  Run fechar_anr.yaml... COMPLETED
+  Run flow when id: dialogo-botao-0 is visible...
+  Run flow when id: dialogo-botao-0 is visible... SKIPPED
+  Run flow when id: android:id/button1 is visible...
+  Run flow when id: android:id/button1 is visible... SKIPPED
+00b.B3 · fecha avisos... COMPLETED
+00b.00 · roda 00b_fumaca...
+  00b.01 · um cliente entra na fila pela API... COMPLETED
+  00b.02 · abre a fila...TRAVOU: a etapa passou de 300s e foi encerrada
