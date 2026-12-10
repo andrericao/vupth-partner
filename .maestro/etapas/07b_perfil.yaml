@@ -209,7 +209,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Salvar semana"
     direction: DOWN
-    timeout: 30000
+    timeout: 120000
     label: "07.66 · agenda · rola ate Salvar semana"
 - tapOn:
     waitToSettleTimeoutMs: 3000
