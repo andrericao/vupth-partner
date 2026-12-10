@@ -37,8 +37,7 @@ Running on NVG685PVW8QKF6OZ
         Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
       Run fechar_anr.yaml... COMPLETED
       Run flow when id: dialogo-botao-0 is visible...
-        Tap on id: dialogo-botao-0... COMPLETED
-      Run flow when id: dialogo-botao-0 is visible... COMPLETED
+      Run flow when id: dialogo-botao-0 is visible... SKIPPED
       Run flow when id: android:id/button1 is visible...
       Run flow when id: android:id/button1 is visible... SKIPPED
     Run fechar_aviso.yaml... COMPLETED
@@ -113,48 +112,9 @@ Running on NVG685PVW8QKF6OZ
   Run flow when id: android:id/button1 is visible... SKIPPED
 00b.B3 · fecha avisos... COMPLETED
 00b.00 · roda 00b_fumaca...
-  00b.01 · um cliente entra na fila pela API...Error: POST /auth/register -> 409 {"status":409,"message":"Email 'client_f133950_1@teste.com' is already registered","code":"EMAIL_NOT_AVAILABLE","timestamp":"2026-12-10T16:54:31.395548922Z"}
-	at <js> pedir(<eval>:14:830-893)
-	at <js> :program(<eval>:32:1580-1645)
-	at <js> :anonymous(/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/scripts/clientes_na_fila.js:1-44:20-2058)
-	at <js> :program(/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/scripts/clientes_na_fila.js:1-44:0-2063)
-	at org.graalvm.polyglot.Context.eval(Context.java:416)
-	at maestro.js.GraalJsEngine.evalWithIIFE(GraalJsEngine.kt:134)
-	at maestro.js.GraalJsEngine.evaluateScript(GraalJsEngine.kt:95)
-	at maestro.js.GraalJsEngine.evaluateScript(GraalJsEngine.kt:26)
-	at maestro.orchestra.Orchestra.runScriptCommand(Orchestra.kt:645)
-	at maestro.orchestra.Orchestra.executeCommand(Orchestra.kt:373)
-	at maestro.orchestra.Orchestra.executeSubflowCommands(Orchestra.kt:997)
-	at maestro.orchestra.Orchestra.access$executeSubflowCommands(Orchestra.kt:126)
-	at maestro.orchestra.Orchestra$executeSubflowCommands$1.invokeSuspend(Orchestra.kt)
-	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
-	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
-	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
-	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source)
-	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
-	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source)
-	at maestro.cli.runner.TestRunner.runSingle$lambda$0(TestRunner.kt:75)
-	at maestro.cli.runner.TestRunner.runCatching-ta8aW1Q(TestRunner.kt:204)
-	at maestro.cli.runner.TestRunner.runSingle(TestRunner.kt:66)
-	at maestro.cli.command.TestCommand.runSingleFlow(TestCommand.kt:561)
-	at maestro.cli.command.TestCommand.runShardSuite$lambda$10(TestCommand.kt:529)
-	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:132)
-	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:66)
-	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:476)
-	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:80)
-	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:435)
-	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
-	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
-
-
-==== Debug output (logs & screenshots) ====
-
-/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/logs/2026-12-10_133950/etapa_00b_fumaca
+  00b.01 · um cliente entra na fila pela API... COMPLETED
+  00b.02 · abre a fila... COMPLETED
+  00b.03 · a fila mostra o cliente... COMPLETED
+  00b.04 · inicia o atendimento... COMPLETED
+  00b.05 · espera Finalizar... COMPLETED
+  00b.06 · finaliza...TRAVOU: a etapa passou de 300s e foi encerrada
