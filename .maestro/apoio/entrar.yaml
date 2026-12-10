@@ -6,6 +6,9 @@ appId: ${APP_ID}
 - tapOn:
     id: "login-email"
 - inputText: ${EMAIL}
+# Log 2026-12-10_073554 (Xiaomi, Android 13): com o teclado aberto, o "notVisible"
+# abaixo travou 300 s. Fecha o teclado antes de conferir o texto.
+- hideKeyboard
 # Log 2026-11-07_095519 (00.06): o emulador perdeu uma letra ("vrsao") e a conta nao existia.
 - repeat:
     times: 2
@@ -16,6 +19,7 @@ appId: ${APP_ID}
           id: "login-email"
       - eraseText
       - inputText: ${EMAIL}
+      - hideKeyboard
 - tapOn:
     id: "login-password"
 - inputText: ${SENHA}
