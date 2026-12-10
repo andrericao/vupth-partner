@@ -10,6 +10,18 @@ if [ -f "$ARQ" ]; then
 else
   echo "Nada guardado do preenchimento automatico — ligue em Configuracoes > Senhas, se quiser."
 fi
+ANIM="$(dirname "$0")/.animacoes_antes"
+if [ -f "$ANIM" ]; then
+  while IFS='=' read -r CHAVE VALOR; do
+    if [ -z "$VALOR" ] || [ "$VALOR" = "null" ]; then
+      adb shell settings delete global "$CHAVE" >/dev/null
+    else
+      adb shell settings put global "$CHAVE" "$VALOR"
+    fi
+  done < "$ANIM"
+  rm -f "$ANIM"
+  echo "Animacoes restauradas."
+fi
 adb shell settings put secure spell_checker_enabled 1
 echo "Corretor religado."
 # A imagem de teste que o setup.sh pos na galeria (foto-pela-bateria)

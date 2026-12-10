@@ -129,6 +129,20 @@ if [ "$EMULADOR" = "1" ]; then
   done
   adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox >/dev/null 2>&1
   echo "Emulador: animacoes em 0, permissoes dadas, app Google desligado: OK"
+else
+  # Log 2026-12-10_132000 (Xiaomi): com o cronometro do card e as animacoes a 1x,
+  # a tela nunca assenta e o Maestro trava 300 s ao ler a hierarquia. No celular
+  # tambem vai a 0; os valores de antes ficam guardados e o restaurar.sh os devolve.
+  ANIM_ARQ="$(dirname "$0")/.animacoes_antes"
+  if [ ! -f "$ANIM_ARQ" ]; then
+    for CHAVE in window_animation_scale transition_animation_scale animator_duration_scale; do
+      echo "$CHAVE=$(adb shell settings get global "$CHAVE" | tr -d '\r')"
+    done > "$ANIM_ARQ"
+  fi
+  for CHAVE in window_animation_scale transition_animation_scale animator_duration_scale; do
+    adb shell settings put global "$CHAVE" 0
+  done
+  echo "Celular: animacoes em 0 (ao terminar: bash .maestro/restaurar.sh): OK"
 fi
 
 # 4b. A imagem de teste na galeria (foto-pela-bateria, Andre 03/10): as etapas
