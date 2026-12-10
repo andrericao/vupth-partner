@@ -38,6 +38,7 @@ Run flow when false is true... SKIPPED
   Tap on id: go-login... COMPLETED
   Tap on id: login-email... COMPLETED
   Input text ${EMAIL}... COMPLETED
+  Hide Keyboard... COMPLETED
   Repeat while "${EMAIL}" is not visible (up to 2 times)...
   Repeat while "${EMAIL}" is not visible (up to 2 times)... SKIPPED
   Tap on id: login-password... COMPLETED
@@ -95,25 +96,30 @@ Run flow when false is true... SKIPPED
       Run flow when id: android:id/button1 is visible... SKIPPED
     Run fechar_aviso.yaml... COMPLETED
     Tap on id: aba-perfil... COMPLETED
-    Scrolling DOWN until "Versão do app" is visible with speed 30, visibility percentage 60%, timeout 30000 ms, with centering enabled... COMPLETED
-    Tap on "Versão do app"... COMPLETED
-  Run flow when "(Atualização baixada|Tudo certo|Sem atualização|Não foi possível verificar)" is visible... COMPLETED
-  Run flow when "(Tudo certo|Sem atualização)" is visible...
-  Run flow when "(Tudo certo|Sem atualização)" is visible... SKIPPED
-  Run fechar_aviso.yaml...
-    Wait for animation to end within 3000 ms... COMPLETED
-    Run fechar_anr.yaml...
-      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
-      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
-    Run fechar_anr.yaml... COMPLETED
-    Run flow when id: dialogo-botao-0 is visible...
-    Run flow when id: dialogo-botao-0 is visible... SKIPPED
-    Run flow when id: android:id/button1 is visible...
-    Run flow when id: android:id/button1 is visible... SKIPPED
-  Run fechar_aviso.yaml... COMPLETED
-  espera a linha da versao (reprova se nao vier)... COMPLETED
-  Copy text from element with id: version-line... COMPLETED
-  Run ${output.INSTALADO = String(maestro.copiedText).split(' · ').pop().trim()}... COMPLETED
-  Run ${output.RUNTIME_INSTALADO = String(maestro.copiedText).split(' · ')[0].trim()}... COMPLETED
-00.08 · Perfil → Versão do app → Verificar atualização... COMPLETED
-00.12 · confere a versão: o commit instalado é o esperado?... COMPLETED
+    Scrolling DOWN until "Versão do app" is visible with speed 30, visibility percentage 60%, timeout 30000 ms, with centering enabled... FAILED
+  Run flow when "(Atualização baixada|Tudo certo|Sem atualização|Não foi possível verificar)" is visible... FAILED
+00.08 · Perfil → Versão do app → Verificar atualização... FAILED
+
+No visible element found: "Versão do app"
+
+Could not find a visible element matching selector: "Versão do app"
+Tip: Try adjusting the following settings to improve detection:
+- `timeout`: current = 30000ms → Increase if you need more time to find the element
+- `speed`: current = 30 (0-100 scale) → Increase for faster scrolling if element is far away
+- `waitToSettleTimeoutMs`: current = Not defined → Set this value (e.g., 500ms) if your UI updates frequently between scrolls
+- `visibilityPercentage`: current = 60% → Lower this value if you want to detect partially visible elements
+- `centerElement`: current = true → Disable if you don't need the element to be centered after finding it
+
+
+==== Debug output (logs & screenshots) ====
+
+/home/andre/Documentos/programacao/vupth-project/vupth-partner/.maestro/logs/2026-12-10_075306/00_atualizacao
+╭────────────────────────────────────────────────────────────────────────────────────────────────╮
+│                                                                                                │
+│   Debug tests faster by easy access to test recordings, maestro logs, screenshots, and more.   │
+│                                                                                                │
+│   Run your flows on Maestro Cloud:                                                             │
+│   maestro cloud app_file flows_folder/                                                         │
+│                                                                                                │
+╰────────────────────────────────────────────────────────────────────────────────────────────────╯
+
