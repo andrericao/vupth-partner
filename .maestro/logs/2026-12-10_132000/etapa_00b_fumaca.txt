@@ -113,4 +113,7 @@ Running on NVG685PVW8QKF6OZ
 00b.B3 · fecha avisos... COMPLETED
 00b.00 · roda 00b_fumaca...
   00b.01 · um cliente entra na fila pela API... COMPLETED
-  00b.02 · abre a fila...TRAVOU: a etapa passou de 300s e foi encerrada
+  00b.02 · abre a fila... COMPLETED
+  00b.03 · a fila mostra o cliente... COMPLETED
+  00b.04 · inicia o atendimento... COMPLETED
+  00b.05 · espera Finalizar...TRAVOU: a etapa passou de 300s e foi encerrada
