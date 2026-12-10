@@ -20,7 +20,8 @@ import {
   oQueAconteceAoAceitar,
   seloDoPrazo,
 } from "@lib/cutRequests";
-import { avisar } from "@lib/confirmar";
+import { avisar, confirmar, escolherOpcao } from "@lib/confirmar";
+import { aceitarComRecusas, buscarPreviaDoAceite, perguntarQuemEntra } from "@lib/agendaLiberada";
 import { hhmmFromIso } from "@lib/time";
 import { getApiErrorMessage } from "@lib/api";
 import { formatCurrency } from "@utils/summaryCalculations";
@@ -82,7 +83,13 @@ export default function CutRequestsScreen() {
     // na fila de hoje, entao o profissional nao vira Trabalhando por ele.
     const agendado = accept && !!pedido && ehDeOutroDia(pedido, nowMs);
     try {
-      if (accept) await acceptCutRequest(id);
+      if (accept && pedido?.agenda_requested) {
+        // DEC-302: aceitar libera o dia; antes, quem entra junto (e quem recusar).
+        const previa = await buscarPreviaDoAceite(id);
+        const recusar = await perguntarQuemEntra(id, previa, { escolher: escolherOpcao, confirmar });
+        if (recusar === null) return;
+        await aceitarComRecusas(id, recusar);
+      } else if (accept) await acceptCutRequest(id);
       else await refuseCutRequest(id);
       if (agendado) {
         await avisar({

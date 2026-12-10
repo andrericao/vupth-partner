@@ -7,11 +7,11 @@ import { isoDate } from "@lib/time";
 import { useTema } from "@hooks/useTema";
 import type { Cores } from "@theme/tema";
 import { mesesDaJanela, rotuloDeUmMes, semanasDoMes } from "@lib/mesDaAgenda";
+import { janelaDeLiberar, janelaDoMes } from "@lib/agendaLiberada";
 import {
   abrirDias,
   buscarAgendaAberta,
   estadoDoDia,
-  janelaDeAbertura,
   podeAbrir,
   repetirAgendaPadrao,
   type DiaDaAgenda,
@@ -63,7 +63,7 @@ const LEGENDA: { estado: EstadoDoDia | "hoje"; texto: string }[] = [
   { estado: "aberto", texto: "Dia aberto" },
   { estado: "selecionado", texto: "Selecionado para abrir (toque de novo para desmarcar)" },
   { estado: "livre", texto: "Dia para abrir" },
-  { estado: "indisponivel", texto: "Indisponível (loja fechada ou fora de 1 mês)" },
+  { estado: "indisponivel", texto: "Indisponível (loja fechada)" },
 ];
 
 /**
@@ -86,11 +86,14 @@ export function AbrirAgenda({
   const [marcados, setMarcados] = useState<string[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState<{ texto: string; erro: boolean } | null>(null);
-  const { from, to } = janelaDeAbertura(hoje);
   const { cores } = useTema();
-  const meses = mesesDaJanela(from, to);
+  // agenda-liberada-e-solicitacao (DEC-302): sem o limite de 1 mes. O calendario
+  // vai ate um ano a frente e busca so o mes que mostra.
+  const janela = janelaDeLiberar(hoje);
+  const meses = mesesDaJanela(janela.from, janela.to);
   const [indiceDoMes, setIndiceDoMes] = useState(0);
   const mesAtual = meses[Math.min(indiceDoMes, meses.length - 1)];
+  const { from, to } = janelaDoMes(mesAtual, hoje);
   const hojeIso = isoDate(hoje);
 
   // `versao` sobe depois de abrir: o efeito busca de novo (sem setState no corpo).
@@ -141,8 +144,8 @@ export function AbrirAgenda({
       <Text className="font-heading text-base text-vupth-textPrimary">Abrir a agenda</Text>
       <Text className="font-body text-xs text-vupth-textSecondary">
         {abertos === 0
-          ? "Você ainda não abriu nenhum dia. Toque nos dias que quer abrir (até 1 mês) ou repita a sua agenda padrão."
-          : `Você abriu ${abertos} ${abertos === 1 ? "dia" : "dias"}. Toque nos vazios para abrir mais.`}
+          ? "Você ainda não abriu nenhum dia neste mês. Toque nos dias que quer abrir ou repita a sua agenda padrão."
+          : `Você abriu ${abertos} ${abertos === 1 ? "dia" : "dias"} neste mês. Toque nos vazios para abrir mais.`}
       </Text>
       {soSolicitacoes && (
         <Text testID="agenda-so-solicitacoes" className="font-body text-xs text-vupth-textSecondary">
@@ -155,7 +158,10 @@ export function AbrirAgenda({
           accessibilityRole="button"
           accessibilityLabel="Mês anterior"
           disabled={indiceDoMes === 0}
-          onPress={() => setIndiceDoMes((i) => Math.max(0, i - 1))}
+          onPress={() => {
+            setMarcados([]);
+            setIndiceDoMes((i) => Math.max(0, i - 1));
+          }}
           hitSlop={8}
           style={{ opacity: indiceDoMes === 0 ? 0.3 : 1 }}
         >
@@ -169,7 +175,10 @@ export function AbrirAgenda({
           accessibilityRole="button"
           accessibilityLabel="Próximo mês"
           disabled={indiceDoMes >= meses.length - 1}
-          onPress={() => setIndiceDoMes((i) => Math.min(meses.length - 1, i + 1))}
+          onPress={() => {
+            setMarcados([]);
+            setIndiceDoMes((i) => Math.min(meses.length - 1, i + 1));
+          }}
           hitSlop={8}
           style={{ opacity: indiceDoMes >= meses.length - 1 ? 0.3 : 1 }}
         >
