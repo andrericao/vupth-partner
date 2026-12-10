@@ -68,6 +68,16 @@ describe("MarcarHorario", () => {
     fireEvent.press(screen.getByText("Marcar"));
     await waitFor(() => expect(router.navigate).toHaveBeenCalledWith("/(professional)/agendados"));
     expect(avisar).toHaveBeenCalled();
+    expect(post.mock.calls[0][1].tolerance_minutes).toBe(30);
+  });
+
+  it("a tolerancia escolhida vai junto (DEC-313)", async () => {
+    abrir();
+    preencher();
+    fireEvent.press(screen.getByTestId("marcar-tolerancia-15"));
+    fireEvent.press(screen.getByText("Marcar"));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].tolerance_minutes).toBe(15);
   });
 
   it("conflito: pergunta e so remarca com o sim", async () => {

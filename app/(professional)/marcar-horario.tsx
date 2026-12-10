@@ -20,6 +20,8 @@ import {
   conflitosDoErro,
   textoDoConflito,
   type Marcacao,
+  TOLERANCIAS,
+  TOLERANCIA_PADRAO,
 } from "@lib/marcarHorario";
 
 // agenda-pelo-profissional (DEC-299): marcar um horario para um cliente, com ou
@@ -38,6 +40,7 @@ export default function MarcarHorarioScreen() {
   const [hora, setHora] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [tolerancia, setTolerancia] = useState<number>(TOLERANCIA_PADRAO);
 
   useEffect(() => {
     fetchMyServices();
@@ -87,7 +90,7 @@ export default function MarcarHorarioScreen() {
     setErro("");
     setSalvando(true);
     try {
-      const marcou = await enviar({ clientId, nome, telefone, serviceItemIds: servicos, desiredTime: quando.iso });
+      const marcou = await enviar({ clientId, nome, telefone, serviceItemIds: servicos, desiredTime: quando.iso, toleranciaMin: tolerancia });
       if (!marcou) return;
       queryClient.invalidateQueries({ queryKey: ["agendados"] });
       queryClient.invalidateQueries({ queryKey: ["clientes-conhecidos"] });
@@ -173,6 +176,30 @@ export default function MarcarHorarioScreen() {
               onChangeText={(t) => setHora(maskTime(t))}
               testID="marcar-hora"
             />
+
+            {/* DEC-313: quem e da fila so passa na frente se o agendado ainda comecar ate hora + tolerancia. */}
+            <Text className="font-body text-vupth-textSecondary mb-1">Tolerância de atraso</Text>
+            <View className="flex-row flex-wrap gap-2 mb-1">
+              {TOLERANCIAS.map((t) => (
+                <Pressable
+                  key={t}
+                  testID={`marcar-tolerancia-${t}`}
+                  onPress={() => setTolerancia(t)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: tolerancia === t }}
+                  className={`py-2 px-4 rounded-full active:opacity-70 ${tolerancia === t ? "bg-vupth-selecionado" : "bg-vupth-surface"}`}
+                >
+                  <Text
+                    className={`font-body text-sm ${tolerancia === t ? "text-vupth-onSelecionado" : "text-vupth-textSecondary"}`}
+                  >
+                    {t === 0 ? "Sem tolerância" : `${t} min`}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text className="font-body text-xs text-vupth-textSecondary mb-4">
+              Até quanto tempo depois da hora a fila espera este cliente.
+            </Text>
 
             <SeletorDeServicos servicos={myServices} escolhidos={servicos} onAlternar={alternar} />
 

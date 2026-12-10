@@ -51,11 +51,12 @@ describe("chamadas", () => {
       serviceItemIds: ["s1"],
       desiredTime: base.desiredTime,
     });
-    await marcarHorario({ ...base, clientId: "c1", confirmarConflito: true });
+    await marcarHorario({ ...base, clientId: "c1", confirmarConflito: true, toleranciaMin: 0 });
     expect(post).toHaveBeenLastCalledWith("/attendances/intentions/professional/me", {
       client_id: "c1",
       serviceItemIds: ["s1"],
       desiredTime: base.desiredTime,
+      tolerance_minutes: 0,
       confirm_conflict: true,
     });
   });

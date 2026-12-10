@@ -20,8 +20,14 @@ export type Marcacao = {
   telefone?: string;
   serviceItemIds: string[];
   desiredTime: string;
+  /** DEC-313: quanto a fila espera o agendado depois da hora (0 a 180; o Backend usa 30 sem o campo). */
+  toleranciaMin?: number;
   confirmarConflito?: boolean;
 };
+
+/** DEC-313: as tolerancias que o profissional escolhe ao marcar. */
+export const TOLERANCIAS = [0, 15, 30, 60] as const;
+export const TOLERANCIA_PADRAO = 30;
 
 /** Mascara "DD/MM". */
 export function maskDiaMes(valor: string): string {
@@ -62,6 +68,7 @@ export async function marcarHorario(m: Marcacao): Promise<void> {
       : { client_name: m.nome.trim(), ...(telefone ? { client_phone: telefone } : {}) }),
     serviceItemIds: m.serviceItemIds,
     desiredTime: m.desiredTime,
+    ...(m.toleranciaMin != null ? { tolerance_minutes: m.toleranciaMin } : {}),
     ...(m.confirmarConflito ? { confirm_conflict: true } : {}),
   });
 }
