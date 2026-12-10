@@ -3,6 +3,13 @@ appId: ${APP_ID}
 ---
 - tapOn:
     id: "aba-perfil"
+# Log 2026-12-10_075306: o aviso do CPF (DEC-283: "Atualizar" e X abrem a Conta)
+# deixou a pilha do Perfil na tela Conta; a aba nao volta sozinha ao topo.
+- runFlow:
+    when:
+      visible: "Desativar conta"
+    commands:
+      - back
 # bateria 05/11 16:39: o item estava na tela, mas a rolagem (100% visivel, sem
 # centralizar) dava "No visible element" com a pilula "Voltar ao topo" surgindo.
 # Agora centraliza, aceita 60% visivel, rola mais devagar e confere depois.
