@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { CorpoDoInicio } from "@lib/codigoDeInicio";
 import { PAGINA_DO_HISTORICO } from "@lib/tetoDeBusca";
 import { api } from "@lib/api";
 import { normalizarAtendimento } from "@lib/atendimentoAtual";
@@ -43,7 +44,7 @@ type AttendanceState = {
    * que o proprio servidor deu ao dizer "comecou".
    */
   atendimentoIniciado: AttendanceInProgress | null;
-  startAttendance: (attendanceId: string) => Promise<AttendanceInProgress>;
+  startAttendance: (attendanceId: string, corpo?: CorpoDoInicio) => Promise<AttendanceInProgress>;
   /**
    * pagamento-pix (adendo 1a0616c): `pagamentoRecebido` e a resposta do "O
    * pagamento foi efetuado?". Sem ela, finaliza como antes (sem corpo).
@@ -119,8 +120,11 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
     return { hasNext };
   },
 
-  startAttendance: async (attendanceId) => {
-    const { data } = await api.patch(`/attendances/${attendanceId}/start`);
+  startAttendance: async (attendanceId, corpo) => {
+    // codigo-de-inicio (DEC-303): sem corpo = cliente sem app, como antes.
+    const { data } = corpo
+      ? await api.patch(`/attendances/${attendanceId}/start`, corpo)
+      : await api.patch(`/attendances/${attendanceId}/start`);
     // NORMALIZA antes de guardar: este payload vai alimentar o card, e o card
     // fala a lingua do snapshot da fila. Guardar cru foi o que deu tela branca.
     set({ atendimentoIniciado: normalizarAtendimento({ ...data, id: data?.id ?? attendanceId }) as any });

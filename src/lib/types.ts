@@ -77,6 +77,8 @@ export type AttendanceInQueue = {
   durationInMinutes: number | null;
   /** foto-do-cliente-no-card (DEC-218/220, Backend 0f12cfc2): URL publica; so vem do GET para o profissional da fila e o dono; nunca no WebSocket. */
   client_photo_url?: string | null;
+  /** codigo-de-inicio (DEC-303/313): false = convidado ou agendado pelo nome; o Iniciar pula o codigo. */
+  has_app?: boolean | null;
 };
 
 export type AttendanceInProgress = AttendanceInQueue & {
