@@ -22,7 +22,11 @@ appId: ${APP_ID}
       - hideKeyboard
 - tapOn:
     id: "login-password"
+    waitToSettleTimeoutMs: 1000
 - inputText: ${SENHA}
 - hideKeyboard
+# Log 2026-12-10_081220 (Xiaomi): com o campo ainda focado, o cursor piscando nao
+# deixa a tela "assentar" e o tap esperou 300 s. Limita a espera.
 - tapOn:
     id: "login-submit"
+    waitToSettleTimeoutMs: 1000
