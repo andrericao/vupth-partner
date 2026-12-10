@@ -79,7 +79,7 @@ tags:
     label: "00b.12 · a agenda mostra mes e ano"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    text: "Dia .*, fechado, toque para abrir"
+    text: "Dia [0-9]+(, hoje)?, para abrir"
     label: "00b.13 · marca o primeiro dia livre"
 - tapOn:
     waitToSettleTimeoutMs: 3000
