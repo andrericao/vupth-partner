@@ -1,0 +1,185 @@
+Running on NVG685PVW8QKF6OZ
+ > Flow 07c
+07.A1 · etiqueta da rodada (TAG)... COMPLETED
+07.A2 · e-mail do dono... COMPLETED
+07.A3 · e-mail do profissional... COMPLETED
+07.A4 · nome da loja... COMPLETED
+07.A5 · nome do profissional... COMPLETED
+07.A6 · preparo pela API (o que as etapas anteriores deixariam)... COMPLETED
+07.A7 · abre o app do zero, ja com o OTA...
+  Run fechar_cortina.yaml...
+    Run fechar_anr.yaml...
+      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+    Run fechar_anr.yaml... COMPLETED
+    Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible...
+    Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible... SKIPPED
+  Run fechar_cortina.yaml... COMPLETED
+  Launch app "${APP_ID}"... COMPLETED
+  Assert that (Optional) id: (aba-perfil|aba-menu) is visible... COMPLETED
+  Run fechar_aviso.yaml...
+    Wait for animation to end within 3000 ms... COMPLETED
+    Run fechar_anr.yaml...
+      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+    Run fechar_anr.yaml... COMPLETED
+    Run flow when id: dialogo-botao-0 is visible...
+    Run flow when id: dialogo-botao-0 is visible... SKIPPED
+    Run flow when id: android:id/button1 is visible...
+    Run flow when id: android:id/button1 is visible... SKIPPED
+  Run fechar_aviso.yaml... COMPLETED
+  Run sair_profissional.yaml when id: aba-perfil is visible...
+    Tap on id: aba-perfil... COMPLETED
+    Run fechar_aviso.yaml...
+      Wait for animation to end within 3000 ms... COMPLETED
+      Run fechar_anr.yaml...
+        Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+        Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+      Run fechar_anr.yaml... COMPLETED
+      Run flow when id: dialogo-botao-0 is visible...
+      Run flow when id: dialogo-botao-0 is visible... SKIPPED
+      Run flow when id: android:id/button1 is visible...
+      Run flow when id: android:id/button1 is visible... SKIPPED
+    Run fechar_aviso.yaml... COMPLETED
+    Scrolling DOWN until "Sair da conta" is visible with speed 40, visibility percentage 50%, timeout 45000 ms, with centering disabled... COMPLETED
+    Tap on "Sair da conta"... COMPLETED
+    Run flow when id: dialogo-botao-1 is not visible...
+    Run flow when id: dialogo-botao-1 is not visible... SKIPPED
+    Run flow when id: dialogo-botao-1 is not visible...
+    Run flow when id: dialogo-botao-1 is not visible... SKIPPED
+    Run confirmar.yaml...
+      Assert that id: dialogo-botao-1 is visible... COMPLETED
+      Tap on id: dialogo-botao-1... COMPLETED
+    Run confirmar.yaml... COMPLETED
+    Assert that id: entrada-titulo is visible... COMPLETED
+  Run sair_profissional.yaml when id: aba-perfil is visible... COMPLETED
+  Run sair_dono.yaml when id: aba-menu is visible...
+  Run sair_dono.yaml when id: aba-menu is visible... SKIPPED
+  Run ${output.COMMIT_ESPERADO = (typeof COMMIT !== 'undefined' && COMMIT) ? '.*(' + String(COMMIT).split(',').map(function (c) { return c.trim(); }).filter(function (c) { return c; }).join('|') + ').*' : '.+'}... COMPLETED
+  Launch app "${APP_ID}" with clear state... COMPLETED
+  chega na entrada, passando pela apresentação se ela vier...
+    Repeat while id: entrada-titulo is not visible (up to 60 times)...
+      Run flow when id: apresentacao-pular is visible...
+      Run flow when id: apresentacao-pular is visible... SKIPPED
+      Wait for animation to end within 2000 ms... COMPLETED
+        Tap on id: apresentacao-pular... COMPLETED
+    Repeat while id: entrada-titulo is not visible (up to 60 times)... COMPLETED
+  chega na entrada, passando pela apresentação se ela vier... COMPLETED
+  Repeat while "${output.COMMIT_ESPERADO}", id: app-commit is not visible (up to 4 times)...
+  Repeat while "${output.COMMIT_ESPERADO}", id: app-commit is not visible (up to 4 times)... SKIPPED
+  reprova se o OTA nao chegou (sem o commit esperado no rodape da entrada)... COMPLETED
+  Run fechar_cortina.yaml...
+    Run fechar_anr.yaml...
+      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+    Run fechar_anr.yaml... COMPLETED
+    Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible...
+    Run flow when "(Clear all|Limpar tudo|Manage|Gerenciar|Bluetooth)" is visible... SKIPPED
+  Run fechar_cortina.yaml... COMPLETED
+07.A7 · abre o app do zero, ja com o OTA... COMPLETED
+07.B3 · entra como o profissional...
+  Tap on id: go-login... COMPLETED
+  Tap on id: login-email... COMPLETED
+  Input text ${EMAIL}... COMPLETED
+  Hide Keyboard... COMPLETED
+  Repeat while "${EMAIL}" is not visible (up to 2 times)...
+  Repeat while "${EMAIL}" is not visible (up to 2 times)... SKIPPED
+  Tap on id: login-password... COMPLETED
+  Input text ${SENHA}... COMPLETED
+  Hide Keyboard... COMPLETED
+  Tap on id: login-submit... COMPLETED
+07.B3 · entra como o profissional... COMPLETED
+07.B4 · espera aba-fila... COMPLETED
+07.B5 · roda fechar_aviso...
+  Wait for animation to end within 3000 ms... COMPLETED
+  Run fechar_anr.yaml...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+    Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+  Run fechar_anr.yaml... COMPLETED
+  Run flow when id: dialogo-botao-0 is visible...
+  Run flow when id: dialogo-botao-0 is visible... SKIPPED
+  Run flow when id: android:id/button1 is visible...
+  Run flow when id: android:id/button1 is visible... SKIPPED
+07.B5 · roda fechar_aviso... COMPLETED
+07.00 · roda 07c_perfil_sistema...
+  07.31 · aparencia · toca em aba-perfil... COMPLETED
+  07.32 · roda fechar_aviso...
+    Wait for animation to end within 3000 ms... COMPLETED
+    Run fechar_anr.yaml...
+      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+      Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+    Run fechar_anr.yaml... COMPLETED
+    Run flow when id: dialogo-botao-0 is visible...
+      Tap on id: dialogo-botao-0... COMPLETED
+    Run flow when id: dialogo-botao-0 is visible... COMPLETED
+    Run flow when id: android:id/button1 is visible...
+    Run flow when id: android:id/button1 is visible... SKIPPED
+  07.32 · roda fechar_aviso... COMPLETED
+  07.33 · aparencia · rola ate Aparência... COMPLETED
+  07.34 · aparencia · toca em Aparência... COMPLETED
+  07.35 · aparencia · toca em Tamanho da fonte... COMPLETED
+  07.36 · aparencia · escolhe +2... COMPLETED
+  07.37 · aparencia · toca em Salvar... COMPLETED
+  07.38 · aparencia · continua na tela Aparência... COMPLETED
+  07.39 · aparencia · confere +2... COMPLETED
+  07.40 · aparencia · toca em Tamanho da fonte... COMPLETED
+  07.41 · aparencia · escolhe Normal... COMPLETED
+  07.42 · aparencia · toca em Salvar... COMPLETED
+  07.43 · aparencia · confere Normal... COMPLETED
+  07.43.1 · tema · toca em Tema... COMPLETED
+  07.43.2 · tema · escolhe Escuro... COMPLETED
+  07.43.3 · tema · toca em Salvar... COMPLETED
+  07.43.4 · tema · confere Escuro... COMPLETED
+  07.43.5 · tema · print da Aparência no escuro...
+    Take screenshot para-o-andre_${NOME}... COMPLETED
+    Run ${console.log('PARA-O-ANDRE: ' + NOME + ' — ' + O_QUE)}... COMPLETED
+  07.43.5 · tema · print da Aparência no escuro... COMPLETED
+  07.43.6 · tema · toca em Tema... COMPLETED
+  07.43.7 · tema · escolhe Automático... COMPLETED
+  07.43.8 · tema · toca em Salvar... COMPLETED
+  07.43.9 · tema · confere Automático... COMPLETED
+  07.43a · suporte · volta para o Perfil... COMPLETED
+  07.43b · suporte · rola ate Suporte... COMPLETED
+  07.43c · suporte · o botao Suporte esta no Perfil... COMPLETED
+  07.43d · cupom · rola ate Promoções... COMPLETED
+  07.43e · cupom · toca em Promoções... COMPLETED
+  07.43e1 · indicacao · o bloco Seu link aparece... COMPLETED
+  07.43e2 · indicacao · conta nova: nenhum cliente ainda... COMPLETED
+  07.43e3 · indicacao · conta nova: R$ 0,00 a receber... COMPLETED
+  07.43f · cupom · toca no campo Cupom... COMPLETED
+  07.43g · cupom · digita um cupom que nao existe... COMPLETED
+  Hide Keyboard... COMPLETED
+  07.43h · cupom · toca em Ativar... COMPLETED
+  07.43i · cupom · Cupom não encontrado.... COMPLETED
+  07.43j · cupom · volta ao Perfil... COMPLETED
+  07.43k · agendamentos · rola ate Agendamentos... COMPLETED
+  07.43l · agendamentos · toca em Agendamentos... COMPLETED
+  07.43m · agendamentos · conta nova: nenhum agendamento... COMPLETED
+  07.43m2 · agendamentos · sem etiqueta de pagamento adiantado... COMPLETED
+  07.43n · agendamentos · volta ao Perfil... COMPLETED
+  07.44 · roda sair_profissional...
+    Tap on id: aba-perfil... COMPLETED
+    Run fechar_aviso.yaml...
+      Wait for animation to end within 3000 ms... COMPLETED
+      Run fechar_anr.yaml...
+        Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible...
+        Run flow when ".*(isn't responding|não está respondendo|nao esta respondendo).*" is visible... SKIPPED
+      Run fechar_anr.yaml... COMPLETED
+      Run flow when id: dialogo-botao-0 is visible...
+      Run flow when id: dialogo-botao-0 is visible... SKIPPED
+      Run flow when id: android:id/button1 is visible...
+      Run flow when id: android:id/button1 is visible... SKIPPED
+    Run fechar_aviso.yaml... COMPLETED
+    Scrolling DOWN until "Sair da conta" is visible with speed 40, visibility percentage 50%, timeout 45000 ms, with centering disabled... COMPLETED
+    Tap on "Sair da conta"... COMPLETED
+    Run flow when id: dialogo-botao-1 is not visible...
+    Run flow when id: dialogo-botao-1 is not visible... SKIPPED
+    Run flow when id: dialogo-botao-1 is not visible...
+    Run flow when id: dialogo-botao-1 is not visible... SKIPPED
+    Run confirmar.yaml...
+      Assert that id: dialogo-botao-1 is visible... COMPLETED
+      Tap on id: dialogo-botao-1... COMPLETED
+    Run confirmar.yaml... COMPLETED
+    Assert that id: entrada-titulo is visible... COMPLETED
+  07.44 · roda sair_profissional... COMPLETED
+07.00 · roda 07c_perfil_sistema... COMPLETED

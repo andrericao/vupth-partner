@@ -1,0 +1,11 @@
+agenda-so-solicitacoes — Minha agenda: dia aberto sem a semana montada, com o aviso de que so chegam solicitacoes
+05-vao-entre-atendimento-e-proximo — Fila: o card verde do atendimento e o card do proximo cliente com o vao de 12 px
+fila-compartilhar — o icone de compartilhar no canto direito do cabecalho da Fila, ao lado do status e das opcoes
+06-conta-do-atendimento — a conta do atendimento: Cliente pagou, Voce recebe, Empresa de pagamento, App Vupth
+07.21b_card_expediente — o que o card Expediente diz (a faixa HH:MM–HH:MM)
+07.26_expediente-semana — o card Expediente na Semana (total trabalhado)
+07.28_expediente-mes — o card Expediente no Mes (total trabalhado)
+07.65_agenda-antes — Minha agenda antes de salvar (agenda-do-profissional)
+07-aparencia-no-escuro — a tela Aparencia no escuro grafite: fundo, cartoes e textos legiveis, sem verde de fundo
+estrela-no-card — o card de ${output.PROF} em Filas, com a estrela e a media (nota 5 do cliente 1; avaliou=${output.AVALIOU}). Diga onde quer a estrela e a media no card
+inicio-compartilhar — o icone de compartilhar ao lado da pilula Aberta/Fechada, no topo do Inicio do dono
