@@ -1,4 +1,0 @@
-Rodada 2026-12-10_075306 · TAG 075306 · commit esperado 4b239d2,d1eb996,19fb7f3
-❌ 00_atualizacao — parou em 00.08 · Perfil → Versão do app → Verificar atualização
-   print: .maestro/logs/2026-12-10_075306/FALHA_00.08_perfil-versao-do-app-verificar-atualizacao.png
-   (as etapas nao rodaram: com a versao errada o teste nao serve)
