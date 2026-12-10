@@ -1,0 +1,7 @@
+07.65_agenda-antes — Minha agenda antes de salvar (agenda-do-profissional)
+09-feedback-caixa-maior — Enviar feedback: titulo Queremos ouvir voce e a caixa grande de texto
+09-feedback-com-teclado — Enviar feedback com o teclado aberto: Enviar e Cancelar inteiros
+09-vinculo-botao-no-card — o botao Sair da loja inteiro dentro do card cinza, sem cortar a borda de baixo
+10.09c_bordas-do-card — a caixa pessego com borda e o botao Buscar estabelecimento com folga embaixo
+PJ7.11b_onde-voce-vai-atender — a tela Onde voce vai atender? (abrir-meu-estabelecimento)
+12-push-com-botao — a notificacao Pedido de vinculo mostra o botao OK
