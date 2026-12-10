@@ -209,7 +209,6 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Salvar semana"
     direction: DOWN
-    centerElement: true
     timeout: 30000
     label: "07.66 · agenda · rola ate Salvar semana"
 - tapOn:
