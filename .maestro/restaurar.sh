@@ -14,9 +14,9 @@ ANIM="$(dirname "$0")/.animacoes_antes"
 if [ -f "$ANIM" ]; then
   while IFS='=' read -r CHAVE VALOR; do
     if [ -z "$VALOR" ] || [ "$VALOR" = "null" ]; then
-      adb shell settings delete global "$CHAVE" >/dev/null
+      adb shell settings delete global "$CHAVE" </dev/null >/dev/null
     else
-      adb shell settings put global "$CHAVE" "$VALOR"
+      adb shell settings put global "$CHAVE" "$VALOR" </dev/null
     fi
   done < "$ANIM"
   rm -f "$ANIM"
