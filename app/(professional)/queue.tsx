@@ -552,7 +552,7 @@ export default function ProfessionalQueueScreen() {
     // continua, mas ninguem novo entra — e pode fechar a loja junto.
     // (Confirmacao assimetrica: e a decisao da design no DS3, 31/08.)
     if (!aceitandoNovos) {
-      // aviso-cpf-ao-abrir (DEC-273): sem CPF, o aviso com o prazo; so abre com o "Ciente".
+      // aviso-cpf-ao-abrir (DEC-273/283): sem CPF, o aviso com o prazo; Atualizar e X abrem.
       if (await cienteDoCpf()) aplicarAceitando(true);
       return;
     }

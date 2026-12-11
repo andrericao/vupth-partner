@@ -169,7 +169,7 @@ export default function QueueOptionsScreen() {
       });
     } else {
       // Reabrir e imediato, sem confirmar (acao inofensiva). So o aviso do CPF
-      // (DEC-273) pede o "Ciente" antes.
+      // (DEC-273/283) mostra o aviso do CPF antes; Atualizar e X abrem.
       cienteDoCpf().then((ok) => {
         if (ok) runToggleQueue(true);
       });

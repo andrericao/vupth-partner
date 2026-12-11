@@ -1,6 +1,8 @@
 import { avisoCpfAoAbrir, cienteDoCpf, ERRO_CPF_SEM_PRAZO, ultimoDiaDoCpf } from "@lib/cienteDoCpf";
 import { TEXTO_CPF_PENDENTE } from "@lib/gateway";
 
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+
 // O dia esperado e calculado no fuso da maquina, como o app faz no do aparelho (DEC-274).
 const vespera = (iso: string) => {
   const d = new Date(new Date(iso).getTime() - 1);
@@ -54,31 +56,45 @@ describe("avisoCpfAoAbrir", () => {
   });
 });
 
-describe("cienteDoCpf", () => {
+describe("cienteDoCpf (DEC-283: Atualizar e X)", () => {
+  const gateway = async () => ({ connected: true, cpf_pending: true, cpf_deadline: "2026-12-07T03:00:00Z" });
   it("sem pendencia: abre direto, sem caixa", async () => {
-    const confirmarImpl = jest.fn();
-    await expect(cienteDoCpf({ gateway: async () => ({ connected: true, cpf_pending: false }), confirmarImpl })).resolves.toBe(true);
-    expect(confirmarImpl).not.toHaveBeenCalled();
+    const avisoImpl = jest.fn();
+    await expect(cienteDoCpf({ gateway: async () => ({ connected: true, cpf_pending: false }), avisoImpl })).resolves.toBe(true);
+    expect(avisoImpl).not.toHaveBeenCalled();
   });
-  it("com pendencia: so abre com o Ciente", async () => {
-    const gateway = async () => ({ connected: true, cpf_pending: true, cpf_deadline: "2026-12-07T03:00:00Z" });
-    const sim = jest.fn().mockResolvedValue(true);
-    await expect(cienteDoCpf({ gateway, confirmarImpl: sim })).resolves.toBe(true);
-    expect(sim).toHaveBeenCalledWith(expect.objectContaining({ confirmar: "Ciente", cancelar: "Agora não", tipo: "atencao", titulo: "Informe o seu CPF" }));
-    const nao = jest.fn().mockResolvedValue(false);
-    await expect(cienteDoCpf({ gateway, confirmarImpl: nao })).resolves.toBe(false);
+  it("Atualizar: abre e leva ao cadastro do CPF", async () => {
+    const avisoImpl = jest.fn().mockResolvedValue("acao");
+    const irParaOCpf = jest.fn();
+    await expect(cienteDoCpf({ gateway, avisoImpl, irParaOCpf })).resolves.toBe(true);
+    expect(avisoImpl).toHaveBeenCalledWith(expect.objectContaining({ acao: "Atualizar", tipo: "atencao", titulo: "Informe o seu CPF" }));
+    expect(avisoImpl.mock.calls[0][0]).not.toHaveProperty("confirmar");
+    expect(irParaOCpf).toHaveBeenCalledTimes(1);
+  });
+  it("X (ou Voltar): abre, sem ir ao cadastro", async () => {
+    const irParaOCpf = jest.fn();
+    await expect(cienteDoCpf({ gateway, avisoImpl: jest.fn().mockResolvedValue("fechar"), irParaOCpf })).resolves.toBe(true);
+    expect(irParaOCpf).not.toHaveBeenCalled();
+  });
+  it("Atualizar sem deps de rota: empurra Dados pessoais com o campo do CPF aberto", async () => {
+    const { router } = jest.requireMock("expo-router");
+    router.push.mockClear?.();
+    await cienteDoCpf({ gateway, avisoImpl: jest.fn().mockResolvedValue("acao") });
+    expect(router.push).toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: "/(professional)/settings-account", params: { aviso: "cpf", editar: "cpf" } })
+    );
   });
   it("pendente sem prazo: abre direto, sem caixa, e reporta", async () => {
-    const confirmarImpl = jest.fn();
+    const avisoImpl = jest.fn();
     const reportar = jest.fn();
-    await expect(cienteDoCpf({ gateway: async () => ({ connected: true, cpf_pending: true, cpf_deadline: null }), confirmarImpl, reportar })).resolves.toBe(true);
-    expect(confirmarImpl).not.toHaveBeenCalled();
+    await expect(cienteDoCpf({ gateway: async () => ({ connected: true, cpf_pending: true, cpf_deadline: null }), avisoImpl, reportar })).resolves.toBe(true);
+    expect(avisoImpl).not.toHaveBeenCalled();
     expect(reportar).toHaveBeenCalledTimes(1);
   });
   it("gateway falhou: nao trava a abertura", async () => {
-    const confirmarImpl = jest.fn();
-    await expect(cienteDoCpf({ gateway: () => Promise.reject(new Error("x")), confirmarImpl })).resolves.toBe(true);
-    expect(confirmarImpl).not.toHaveBeenCalled();
+    const avisoImpl = jest.fn();
+    await expect(cienteDoCpf({ gateway: () => Promise.reject(new Error("x")), avisoImpl })).resolves.toBe(true);
+    expect(avisoImpl).not.toHaveBeenCalled();
   });
   it("sem deps: le o gateway pelo cache do react-query", async () => {
     const { queryClient } = jest.requireActual("@lib/queryClient");
