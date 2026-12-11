@@ -103,4 +103,35 @@ describe("EditorDeHorarios sem cadastro", () => {
     expect(semanaSemCadastro).toHaveBeenCalled();
     expect(screen.getAllByDisplayValue("09:00").length).toBeGreaterThan(0);
   });
+
+  it("horario-dias-em-branco (DEC-280): dia vazio nao salva, uma frase so, destaca e foca o primeiro vazio", async () => {
+    const alerta = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const c = chamadas({
+      buscar: jest.fn(async () => ({
+        ...CADASTRADA,
+        weekly: CADASTRADA.weekly.map((d) => (d.day === "WEDNESDAY" ? { ...d, opens: "", closes: "" } : d)),
+      })),
+    });
+    render(<EditorDeHorarios chave="p1" chamadas={c} {...textos} />);
+    fireEvent.press(await screen.findByText("Salvar semana"));
+    expect(alerta).toHaveBeenCalledWith("Dias em branco", "Existem dias em branco. Preencha ou marque como fechado.");
+    expect(c.salvarSemana).not.toHaveBeenCalled();
+    expect(screen.queryByText(/HH:MM/)).toBeNull();
+    alerta.mockRestore();
+  });
+
+  it("HH:MM so aparece para o horario digitado errado", async () => {
+    render(<EditorDeHorarios chave="p1" chamadas={chamadas({ buscar: jest.fn(async () => CADASTRADA) })} {...textos} />);
+    const abre = await screen.findByLabelText("Segunda abre");
+    fireEvent.changeText(abre, "2500");
+    expect(screen.getByText("Use HH:MM, ex.: 08:00")).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("Segunda abre"), "0800");
+    expect(screen.queryByText("Use HH:MM, ex.: 08:00")).toBeNull();
+  });
+
+  it("os dois-pontos entram sozinhos", async () => {
+    render(<EditorDeHorarios chave="p1" chamadas={chamadas({ buscar: jest.fn(async () => CADASTRADA) })} {...textos} />);
+    fireEvent.changeText(await screen.findByLabelText("Segunda fecha"), "1930");
+    expect(screen.getByLabelText("Segunda fecha").props.value).toBe("19:30");
+  });
 });

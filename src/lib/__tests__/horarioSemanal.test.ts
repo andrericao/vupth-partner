@@ -4,6 +4,10 @@ import {
   normalizarHorarios,
   semanaInicial,
   erroDoDia,
+  diasEmBranco,
+  emBranco,
+  malDigitado,
+  MENSAGEM_DIAS_EM_BRANCO,
   validarSemana,
   descreverHorario,
   aplicarATodos,
@@ -92,13 +96,51 @@ describe("semanaInicial", () => {
   });
 });
 
+describe("horario-dias-em-branco (DEC-280)", () => {
+  it("dia aberto vazio = em branco: uma frase so, sem listar os dias", () => {
+    const semana = DIAS.map((d) => aberto(d.day));
+    semana[1] = { day: semana[1].day, closed: false, opens: "", closes: "" };
+    semana[4] = { day: semana[4].day, closed: false, opens: "08:00", closes: "" };
+    expect(validarSemana(semana)).toBe("Existem dias em branco. Preencha ou marque como fechado.");
+    expect(MENSAGEM_DIAS_EM_BRANCO).not.toMatch(/HH:MM/);
+    expect(diasEmBranco(semana).map((d) => d.day)).toEqual([semana[1].day, semana[4].day]);
+  });
+
+  it("dia fechado nao conta como em branco", () => {
+    const semana = DIAS.map((d) => aberto(d.day));
+    semana[6] = { day: semana[6].day, closed: true, opens: null, closes: null };
+    expect(diasEmBranco(semana)).toEqual([]);
+    expect(validarSemana(semana)).toBeNull();
+  });
+
+  it("em branco vem antes do HH:MM errado de outro dia", () => {
+    const semana = DIAS.map((d) => aberto(d.day));
+    semana[0] = { day: semana[0].day, closed: false, opens: "25:00", closes: "18:00" };
+    semana[3] = { day: semana[3].day, closed: false, opens: "", closes: "18:00" };
+    expect(validarSemana(semana)).toBe(MENSAGEM_DIAS_EM_BRANCO);
+  });
+
+  it("emBranco e malDigitado", () => {
+    expect(emBranco("")).toBe(true);
+    expect(emBranco("  ")).toBe(true);
+    expect(emBranco(null)).toBe(true);
+    expect(emBranco("08:00")).toBe(false);
+    expect(malDigitado("")).toBe(false);
+    expect(malDigitado("08:00")).toBe(false);
+    expect(malDigitado("25:00")).toBe(true);
+    expect(malDigitado("8")).toBe(true);
+  });
+});
+
 describe("erroDoDia / validarSemana", () => {
   it("fechado nao precisa de horario", () => {
     expect(erroDoDia({ closed: true })).toBeNull();
   });
 
   it("aberto exige os dois horarios validos", () => {
-    expect(erroDoDia({ closed: false, opens: "", closes: "18:00" })).toMatch(/abertura/);
+    expect(erroDoDia({ closed: false, opens: "", closes: "18:00" })).toBe("preencha a abertura ou marque como fechado.");
+    expect(erroDoDia({ closed: false, opens: "08:00", closes: "" })).toBe("preencha o fechamento ou marque como fechado.");
+    expect(erroDoDia({ closed: false, opens: "8", closes: "18:00" })).toMatch(/abertura no formato HH:MM/);
     expect(erroDoDia({ closed: false, opens: "08:00", closes: "25:00" })).toMatch(/fechamento/);
   });
 
