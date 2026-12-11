@@ -2,6 +2,7 @@
 # e so abre com o "Ciente" (dialogo-botao-1). Os usuarios da bateria nao tem CPF: com o
 # Asaas ligado no staging o aviso aparece; desligado, nao ha caixa e isto nao faz nada.
 # Rode ANTES do fechar_aviso: la o botao 0 e o "Agora nao", que nao abre.
+# aviso-cpf-sem-prazo (03/12): o aviso "Informe o seu CPF" sempre traz a data (DD/MM).
 appId: ${APP_ID}
 ---
 - waitForAnimationToEnd:
@@ -11,6 +12,11 @@ appId: ${APP_ID}
       visible: "Ciente"
     commands:
       - assertVisible: "(Informe o seu CPF|CPF pendente)"
+      - runFlow:
+          when:
+            visible: "Informe o seu CPF"
+          commands:
+            - assertVisible: "Você tem até \\d{2}/\\d{2} para informar o seu CPF.*"
       - runFlow:
           file: para_o_andre.yaml
           env:
