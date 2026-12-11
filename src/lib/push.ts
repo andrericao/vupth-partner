@@ -246,7 +246,16 @@ export const ACAO_CONFIRMAR = "CONFIRMAR";
 export const BOTAO_CONFIRMAR_PAGAMENTO = "Confirmar";
 export const BOTAO_NAO_RECEBI = "Não recebi";
 
-export type AcaoDoPush = "ok" | "fechar-agora" | "continuar" | "aceitar" | "recusar" | "abrir";
+/**
+ * botoes-na-notificacao (DEC-321, Andre 11/12): o lembrete de liberar a agenda
+ * (AGENDA_RELEASE_PROMPT) ganha o botao "Liberar", que abre a agenda. Vinculo,
+ * encaixe e politica de precos ficam sem botao (pedem analise).
+ */
+export const CATEGORIA_LIBERAR_AGENDA = "LIBERAR_AGENDA";
+export const ACAO_LIBERAR = "LIBERAR";
+export const BOTAO_LIBERAR = "Liberar";
+
+export type AcaoDoPush = "ok" | "fechar-agora" | "continuar" | "aceitar" | "recusar" | "liberar" | "abrir";
 
 /** O que fazer com o toque: um dos botoes, ou o corpo da notificacao (abrir). */
 export function acaoDoPush(resposta: { actionIdentifier: string }): AcaoDoPush {
@@ -255,6 +264,7 @@ export function acaoDoPush(resposta: { actionIdentifier: string }): AcaoDoPush {
   if (resposta.actionIdentifier === ACAO_CONTINUAR) return "continuar";
   if (resposta.actionIdentifier === ACAO_ACEITAR || resposta.actionIdentifier === ACAO_CONFIRMAR) return "aceitar";
   if (resposta.actionIdentifier === ACAO_RECUSAR) return "recusar";
+  if (resposta.actionIdentifier === ACAO_LIBERAR) return "liberar";
   return "abrir";
 }
 
