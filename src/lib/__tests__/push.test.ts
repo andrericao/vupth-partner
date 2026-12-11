@@ -27,6 +27,9 @@ import {
   BOTAO_CONFIRMAR_PAGAMENTO,
   BOTAO_NAO_RECEBI,
   CANAL_ALERTAS,
+  CATEGORIA_LIBERAR_AGENDA,
+  ACAO_LIBERAR,
+  BOTAO_LIBERAR,
 } from "../push";
 
 jest.mock("expo-secure-store", () => ({
@@ -388,6 +391,14 @@ describe("notificacao-com-botao", () => {
     // push-confirmar-pagamento-textos: os rotulos do push do "ja paguei".
     expect(BOTAO_CONFIRMAR_PAGAMENTO).toBe("Confirmar");
     expect(BOTAO_NAO_RECEBI).toBe("Não recebi");
+  });
+
+  // botoes-na-notificacao (DEC-321): so o lembrete da agenda ganha botao novo.
+  it("o lembrete da agenda tem o Liberar, que abre a agenda", () => {
+    expect(CATEGORIA_LIBERAR_AGENDA).toBe("LIBERAR_AGENDA");
+    expect(BOTAO_LIBERAR).toBe("Liberar");
+    expect(acaoDoPush({ actionIdentifier: ACAO_LIBERAR })).toBe("liberar");
+    expect(notificationRoute({ type: "AGENDA_RELEASE_PROMPT" })).toBe("/(professional)/agenda");
   });
 
   it("o Hora de fechar? traz a carencia; os outros nao", () => {

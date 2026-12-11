@@ -21,6 +21,9 @@ import {
   CATEGORIA_CONFIRMAR_RECUSAR,
   ACAO_CONFIRMAR,
   BOTAO_CONFIRMAR_PAGAMENTO,
+  CATEGORIA_LIBERAR_AGENDA,
+  ACAO_LIBERAR,
+  BOTAO_LIBERAR,
   BOTAO_NAO_RECEBI,
   ACAO_RECUSAR,
   ACAO_OK,
@@ -139,6 +142,10 @@ export function usePushRegistration() {
       Notifications.setNotificationCategoryAsync(CATEGORIA_CONFIRMAR_RECUSAR, [
         { identifier: ACAO_CONFIRMAR, buttonTitle: BOTAO_CONFIRMAR_PAGAMENTO, options: { opensAppToForeground: false } },
         { identifier: ACAO_RECUSAR, buttonTitle: BOTAO_NAO_RECEBI, options: { opensAppToForeground: false } },
+      ]).catch(() => {});
+      // botoes-na-notificacao (DEC-321): "Liberar" no lembrete da agenda abre a agenda.
+      Notifications.setNotificationCategoryAsync(CATEGORIA_LIBERAR_AGENDA, [
+        { identifier: ACAO_LIBERAR, buttonTitle: BOTAO_LIBERAR, options: { opensAppToForeground: true } },
       ]).catch(() => {});
     } catch {
       // binario sem o modulo nativo de push.

@@ -87,4 +87,12 @@ describe("fechamento: Fechar / Continuar, no aviso e na notificação", () => {
     expect(codigo).toContain('buttonTitle: "Continuar"');
     expect(codigo).not.toMatch(/Fechar agora|Continuar atendendo/);
   });
+
+  // botoes-na-notificacao (DEC-321): o Liberar e registrado e abre o app; vinculo,
+  // encaixe e politica de precos seguem sem categoria de botao.
+  it("o lembrete da agenda registra o Liberar, que abre o app", () => {
+    const codigo = ler("src/hooks/usePushRegistration.ts");
+    expect(codigo).toMatch(/CATEGORIA_LIBERAR_AGENDA, \[\s*\{ identifier: ACAO_LIBERAR, buttonTitle: BOTAO_LIBERAR, options: \{ opensAppToForeground: true \} \}/);
+    expect(codigo).not.toMatch(/AFFILIATION|FIT_IN|PRICE_POLICY/);
+  });
 });
