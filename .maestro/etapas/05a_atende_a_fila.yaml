@@ -12,6 +12,7 @@ appId: ${APP_ID}
       PELO_ANDRE: "${typeof SUPERVISAO !== 'undefined' && SUPERVISAO == '2' ? '1' : '0'}"
     label: "05.01 · script clientes_na_fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "05.02 · toca em aba-fila"
 # logo-no-menu (DEC-42): o V estilizado no topo da Fila.
@@ -62,6 +63,7 @@ appId: ${APP_ID}
 # o POST /attendances nao grava o horario agendado (desiredTime), entao o CLIENTE1 e
 # walk-in e o "Nao chegou" vale na hora. So o agendamento promovido tem a tolerancia.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "05.05 · toca em Iniciar próximo"
 - extendedWaitUntil:
@@ -84,9 +86,11 @@ appId: ${APP_ID}
 
 # Pausar e retomar pelo menu do card verde (um toque abre)
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções de ${output.CLIENTE1}"
     label: "05.07 · toca em Opções de ${output.CLIENTE1}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Pausar atendimento"
     label: "05.08 · toca em Pausar atendimento"
 - extendedWaitUntil:
@@ -115,6 +119,7 @@ appId: ${APP_ID}
     text: ${output.PAUSADO}
     label: "05.13 · cronometro-pausado · o cronometro nao andou"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Retomar"
     label: "05.14 · toca em Retomar"
 - extendedWaitUntil:
@@ -136,6 +141,7 @@ appId: ${APP_ID}
     condition: ${(function (a, b) { var s = function (t) { var p = String(t).split(':'); return Number(p[0]) * 60 + Number(p[1]); }; return s(a) >= s(b); })(maestro.copiedText, output.PAUSADO)}
     label: "05.18 · cronometro-pausado · segue de onde parou"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Finalizar"
     label: "05.19 · toca em Finalizar"
 - runFlow:
@@ -151,6 +157,7 @@ appId: ${APP_ID}
 # tirar-nao-compareceu (Andre, 24/10): o profissional tem so "Nao chegou"; o
 # "Nao compareceu" saiu do menu em qualquer momento.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções de ${output.CLIENTE2}"
     label: "05.20a · falta · toca em Opções de ${output.CLIENTE2}"
 - assertVisible:
@@ -160,14 +167,17 @@ appId: ${APP_ID}
     text: "Não compareceu"
     label: "05.20c · falta · o Não compareceu não existe mais"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Cancelar"
     label: "05.20e · falta · fecha o menu (o CLIENTE2 continua na fila)"
 
 # O segundo sai pela loja: Remover
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções de ${output.CLIENTE2}"
     label: "05.21 · toca em Opções de ${output.CLIENTE2}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Remover"
     label: "05.22 · toca em Remover"
 - runFlow:

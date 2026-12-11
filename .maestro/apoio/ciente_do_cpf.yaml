@@ -17,4 +17,5 @@ appId: ${APP_ID}
             NOME: CPF_aviso-ao-abrir
             O_QUE: o aviso do CPF ao abrir a loja ou a fila (DEC-273), com o prazo
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Ciente"

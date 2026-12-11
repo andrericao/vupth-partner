@@ -15,6 +15,17 @@ function pedir(metodo, url, corpo, token) {
   return r.body ? json(r.body) : null;
 }
 
+// Log 2026-12-10_133950: a etapa repetida (conexao perdida) cadastrava o mesmo
+// e-mail de novo e o 409 parava a fumaca. O que ja existe nao e erro.
+function pedirSeNaoHouver(metodo, url, corpo, token, codigos) {
+  try {
+    return pedir(metodo, url, corpo, token);
+  } catch (e) {
+    for (var c = 0; c < codigos.length; c++) if (String(e.message).indexOf(codigos[c]) >= 0) return null;
+    throw e;
+  }
+}
+
 function entrar(email) {
   return pedir("POST", "/auth/login", { email: email, password: SENHA }).tokens.access_token;
 }
@@ -29,15 +40,15 @@ var peloAndre = typeof PELO_ANDRE === "undefined" ? "" : String(PELO_ANDRE);
 for (var i = 1; i <= qtd; i++) {
   var nome = "Cliente" + i + "x" + TAG;
   var email = "client_" + TAG + "_" + i + "@teste.com";
-  pedir("POST", "/auth/register", { email: email, password: SENHA });
+  pedirSeNaoHouver("POST", "/auth/register", { email: email, password: SENHA }, null, ["EMAIL_NOT_AVAILABLE"]);
   var token = entrar(email);
   pedir("PATCH", "/profile/general-infos", { first_name: nome }, token);
   output["CLIENTE" + i] = nome;
   if (i === qtd && peloAndre === "1") break;
-  pedir("POST", "/attendances", {
+  pedirSeNaoHouver("POST", "/attendances", {
     professionalId: prof.id,
     establishmentId: prof.establishment_id,
     serviceItemIds: [servicos[0].id],
     scheduledTime: new Date().toISOString()
-  }, token);
+  }, token, ["CLIENT_ALREADY_IN_QUEUE"]);
 }

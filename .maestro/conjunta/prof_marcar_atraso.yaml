@@ -3,6 +3,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "PJ2.01 · toca em aba-fila"
 - extendedWaitUntil:
@@ -10,9 +11,11 @@ appId: ${APP_ID}
     timeout: 20000
     label: "PJ2.02 · espera ${CLIENTE} na fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções de ${CLIENTE}"
     label: "PJ2.03 · abre as opcoes de ${CLIENTE}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Não chegou"
     label: "PJ2.04 · toca em Nao chegou"
 - runFlow:

@@ -22,6 +22,7 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "13.03 · roda fechar_aviso"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "13.04 · toca em aba-menu"
 - scrollUntilVisible:
@@ -29,6 +30,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "13.05 · rola ate Dados do estabelecimento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados do estabelecimento"
     label: "13.06 · toca em Dados do estabelecimento"
 - scrollUntilVisible:
@@ -36,6 +38,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "13.07 · rola ate Passar a posse"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Passar a posse"
     label: "13.08 · toca em Passar a posse"
 - extendedWaitUntil:
@@ -43,6 +46,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "13.09 · a equipe mostra ${output.HERDEIRO}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: ${output.HERDEIRO}
     label: "13.10 · pede a posse para ${output.HERDEIRO}"
 - extendedWaitUntil:
@@ -50,6 +54,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "13.11 · ve o pendente"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Cancelar pedido"
     label: "13.12 · cancela o pedido"
 - extendedWaitUntil:
@@ -57,6 +62,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "13.13 · a equipe volta (sem pendente)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: ${output.HERDEIRO}
     label: "13.14 · pede de novo, para o herdeiro recusar"
 - extendedWaitUntil:
@@ -77,6 +83,7 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "13.18 · roda fechar_aviso"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "13.19 · toca em aba-perfil"
 - scrollUntilVisible:
@@ -84,6 +91,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "13.20 · rola ate Vínculo"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Vínculo"
     label: "13.21 · toca em Vínculo"
 - extendedWaitUntil:
@@ -91,6 +99,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "13.22 · o convite de posse aparece"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Recusar"
     index: 0
     label: "13.23 · recusa"
@@ -112,6 +121,7 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "13.27 · roda fechar_aviso"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "13.28 · toca em aba-menu"
 - scrollUntilVisible:
@@ -119,6 +129,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "13.29 · rola ate Dados pessoais"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados pessoais"
     label: "13.30 · toca em Dados pessoais"
 - scrollUntilVisible:
@@ -127,14 +138,17 @@ appId: ${APP_ID}
     direction: DOWN
     label: "13.31 · rola ate o menu Conta"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "deactivate-account"
     label: "13.32 · toca em Desativar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "deactivate-account-password"
     label: "13.33 · toca na senha"
 - inputText: ${SENHA}
 - hideKeyboard
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "deactivate-account-confirm"
     label: "13.34 · confirma a desativacao"
 - extendedWaitUntil:
@@ -154,6 +168,7 @@ appId: ${APP_ID}
     timeout: 30000
     label: "13.37 · Bem-vindo de volta"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Só consultar"
     label: "13.38 · toca em Só consultar"
 - extendedWaitUntil:
@@ -161,6 +176,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "13.39 · o inicio do dono, sem reativar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Abrir estabelecimento"
     label: "13.40 · tenta abrir a loja"
 - runFlow:
@@ -171,6 +187,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "13.41 · o 403 oferece Reativar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "reactivate-account"
     label: "13.42 · toca em Reativar"
 - extendedWaitUntil:
@@ -183,6 +200,7 @@ appId: ${APP_ID}
 
 # ── apagar a loja ──
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "13.45 · toca em aba-menu"
 - scrollUntilVisible:
@@ -190,6 +208,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "13.46 · rola ate Dados do estabelecimento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados do estabelecimento"
     label: "13.47 · toca em Dados do estabelecimento"
 - scrollUntilVisible:
@@ -198,14 +217,17 @@ appId: ${APP_ID}
     direction: DOWN
     label: "13.48 · rola ate Excluir loja"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-store"
     label: "13.49 · toca em Excluir loja"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-store-password"
     label: "13.50 · toca na senha"
 - inputText: ${SENHA}
 - hideKeyboard
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-store-confirm"
     label: "13.51 · confirma"
 - assertNotVisible:

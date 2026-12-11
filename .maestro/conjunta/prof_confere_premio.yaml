@@ -16,6 +16,7 @@ appId: ${APP_ID}
     condition: ${Number(output.PREMIO) >= 5}
     label: "PJ15.02 · a API ja tem os R$ 5 (premio = ${output.PREMIO})"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "PJ15.03 · abre o Perfil"
 - scrollUntilVisible:
@@ -23,6 +24,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "PJ15.04 · rola ate Promoções"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Promoções"
     label: "PJ15.05 · abre Promoções"
 - extendedWaitUntil:
@@ -40,15 +42,18 @@ appId: ${APP_ID}
 # so aparece com o GET /referrals/me/credits do Backend no ar; sem ele, o print mostra
 # a aba como esta (o Andre ve que falta) e o fluxo nao falha por isso.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorios"
     label: "PJ15.08 · abre Seu dia"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-pendentes"
     label: "PJ15.09 · aba Pendentes"
 - assertVisible:
     id: "pendentes-filtros"
     label: "PJ15.09a · os filtros de Pendentes (tipo e periodo)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "pendentes-tipo-BONIFICACAO"
     label: "PJ15.09b · filtro Bonificação"
 - runFlow:
@@ -80,6 +85,7 @@ appId: ${APP_ID}
             O_QUE: "Seu dia → Pendentes, filtro Bonificação: o resumo por campanha e a linha do premio (campanha, R$ 5,00, estado, cliente e data)"
           label: "PJ15.11 · print para o Andre (premio-em-pendentes)"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "premio-pendente"
           index: 0
           label: "PJ15.12 · toca no premio: abre a janela"
@@ -93,6 +99,7 @@ appId: ${APP_ID}
             O_QUE: "a janela do premio: resumo no topo, cliente, dia do corte, campanha, valor e Ver o dia"
           label: "PJ15.14 · print para o Andre (premio-janela)"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "premio-janela-ver-dia"
           label: "PJ15.15 · Ver o dia"
       - assertVisible:

@@ -5,6 +5,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "PJ11.01 · toca em aba-fila"
 # O rotulo agora e "Iniciar" (era "Iniciar agora"), igual ao botao "Iniciar" do
@@ -16,6 +17,7 @@ appId: ${APP_ID}
     timeout: 60000
     label: "PJ11.02 · espera a pergunta Hora do ${NOME}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "dialogo-botao-3"
     label: "PJ11.03 · toca em Iniciar"
 - extendedWaitUntil:

@@ -40,6 +40,7 @@ yarn-error.*
 # test coverage
 /coverage
 .maestro/.autofill_antes
+.maestro/.animacoes_antes
 
 # DEC-22: log de falha do jest, so neste PC (DEC-28 ajustada: fora do repositorio)
 /.logs-teste/
