@@ -34,6 +34,8 @@ import {
   type PeriodoDePendente,
 } from "@lib/filtrosDePendentes";
 import { AbasDoRelatorio, type AbaDoRelatorio } from "@components/AbasDoRelatorio";
+import { DadosDaFilaCard } from "@components/DadosDaFilaCard";
+import { buscarDadosDaFila } from "@lib/dadosDaFila";
 import { DividasDoRelatorio } from "@components/DividasDoRelatorio";
 import { buscarDivida, CHAVE_DIVIDA } from "@lib/dividaPorFora";
 import { buscarAvisoDeTaxas, CHAVE_AVISO_DE_TAXAS } from "@lib/avisoDeTaxas";
@@ -322,6 +324,8 @@ export default function MyDayScreen() {
     carregando: reportLoading,
     recarregar: loadReport,
   } = useRelatorioDoPeriodo("profissional", professional?.id, period, fetchMyReport, diaEscolhido);
+  // dados-da-fila-no-relatorio (DEC-310): rota separada, mesmo periodo.
+  const { dados: dadosDaFila } = useRelatorioDoPeriodo("fila", professional?.id, period, buscarDadosDaFila, diaEscolhido);
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -591,6 +595,7 @@ export default function MyDayScreen() {
                 <ComposicaoDosCortes report={report} />
                 <SaldosComOApp report={report} taxasAtivas={taxasAtivas} />
                 <NaoRealizadosCard naoRealizados={report?.notRealized} concluidosComAtraso={report?.finishedLate} />
+                <DadosDaFilaCard dados={dadosDaFila} />
                 {avisoDoPrecoAntigo(precoAntigo) && (
                   <View className="bg-vupth-warning p-3 rounded-card">
                     <Text className="font-body text-xs text-vupth-onAccentPeach">{avisoDoPrecoAntigo(precoAntigo)}</Text>
