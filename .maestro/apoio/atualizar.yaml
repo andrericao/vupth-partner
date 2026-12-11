@@ -2,7 +2,15 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
+# Log 2026-12-10_075306: o aviso do CPF (DEC-283: "Atualizar" e X abrem a Conta)
+# deixou a pilha do Perfil na tela Conta; a aba nao volta sozinha ao topo.
+- runFlow:
+    when:
+      visible: "Desativar conta"
+    commands:
+      - back
 # bateria 05/11 16:39: o item estava na tela, mas a rolagem (100% visivel, sem
 # centralizar) dava "No visible element" com a pilula "Voltar ao topo" surgindo.
 # Agora centraliza, aceita 60% visivel, rola mais devagar e confere depois.
@@ -18,8 +26,10 @@ appId: ${APP_ID}
     visible: "Versão do app"
     timeout: 5000
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Versão do app"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "check-update"
 
 - extendedWaitUntil:
@@ -39,6 +49,7 @@ appId: ${APP_ID}
               id: "android:id/button1"
           commands:
             - tapOn:
+                waitToSettleTimeoutMs: 3000
                 id: "android:id/button1"
       - runFlow:
           when:
@@ -46,6 +57,7 @@ appId: ${APP_ID}
               id: "dialogo-botao-0"
           commands:
             - tapOn:
+                waitToSettleTimeoutMs: 3000
                 id: "dialogo-botao-0"
       - extendedWaitUntil:
           visible:
@@ -54,6 +66,7 @@ appId: ${APP_ID}
       - runFlow:
           file: fechar_aviso.yaml
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-perfil"
       - scrollUntilVisible:
           element:
@@ -64,6 +77,7 @@ appId: ${APP_ID}
           centerElement: true
           timeout: 30000
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Versão do app"
 
 # "Tudo certo" / "Sem atualizacao" vem no Alert do sistema (botao OK).
@@ -72,6 +86,7 @@ appId: ${APP_ID}
       visible: "(Tudo certo|Sem atualização)"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "android:id/button1"
 
 # Fechar qualquer aviso restante do app

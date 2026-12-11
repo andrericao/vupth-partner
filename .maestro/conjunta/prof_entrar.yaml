@@ -24,6 +24,7 @@ appId: ${APP_ID}
         id: "aba-fila"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-menu"
       - tapOn: "Atender como profissional"
     label: "PJ1.02b · na visao de dono, troca para a de profissional"

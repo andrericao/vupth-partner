@@ -13,12 +13,14 @@ appId: ${APP_ID}
     timeout: 30000
     label: "01.02 · espera Dados da loja"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Ex: João Silva"
     label: "01.03 · toca em Ex: João Silva"
 - inputText:
     text: "Dono ${output.TAG}"
     label: "01.04 · digita Dono ${output.TAG}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Rei do Corte LTDA"
     label: "01.05 · toca em Rei do Corte LTDA"
 - inputText:
@@ -27,9 +29,11 @@ appId: ${APP_ID}
 - hideKeyboard:
     label: "01.07 · fecha o teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Barbearia"
     label: "01.08 · toca em Barbearia"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Criar estabelecimento"
     label: "01.09 · toca em Criar estabelecimento"
 - extendedWaitUntil:
@@ -41,6 +45,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "01.11 · rola ate Só dono"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Só dono"
     label: "01.12 · toca em Só dono"
 - extendedWaitUntil:

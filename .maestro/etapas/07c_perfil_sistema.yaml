@@ -5,6 +5,7 @@ appId: ${APP_ID}
 # aparencia (7834bec): Perfil → Aparência → fonte +2 → Salvar continua na mesma
 # tela e mostra +2; volta para Normal no fim (a rodada nao deixa sujeira).
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "07.31 · aparencia · toca em aba-perfil"
 - runFlow:
@@ -15,15 +16,19 @@ appId: ${APP_ID}
     direction: DOWN
     label: "07.33 · aparencia · rola ate Aparência"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Aparência"
     label: "07.34 · aparencia · toca em Aparência"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aparencia-fonte"
     label: "07.35 · aparencia · toca em Tamanho da fonte"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "fonte-2"
     label: "07.36 · aparencia · escolhe +2"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "salvar-fonte"
     label: "07.37 · aparencia · toca em Salvar"
 - extendedWaitUntil:
@@ -34,12 +39,15 @@ appId: ${APP_ID}
     text: "+2"
     label: "07.39 · aparencia · confere +2"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aparencia-fonte"
     label: "07.40 · aparencia · toca em Tamanho da fonte"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "fonte-0"
     label: "07.41 · aparencia · escolhe Normal"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "salvar-fonte"
     label: "07.42 · aparencia · toca em Salvar"
 - extendedWaitUntil:
@@ -50,12 +58,15 @@ appId: ${APP_ID}
 # tema-escuro-liberado (DEC-241): a linha Tema voltou. Escolhe Escuro, salva e confere;
 # volta para Automático (o padrao: segue o aparelho), para a rodada nao deixar sujeira.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aparencia-tema"
     label: "07.43.1 · tema · toca em Tema"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "tema-escuro"
     label: "07.43.2 · tema · escolhe Escuro"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "salvar-tema"
     label: "07.43.3 · tema · toca em Salvar"
 - extendedWaitUntil:
@@ -69,12 +80,15 @@ appId: ${APP_ID}
       O_QUE: "a tela Aparencia no escuro grafite: fundo, cartoes e textos legiveis, sem verde de fundo"
     label: "07.43.5 · tema · print da Aparência no escuro"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aparencia-tema"
     label: "07.43.6 · tema · toca em Tema"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "tema-automatico"
     label: "07.43.7 · tema · escolhe Automático"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "salvar-tema"
     label: "07.43.8 · tema · toca em Salvar"
 - extendedWaitUntil:
@@ -104,6 +118,7 @@ appId: ${APP_ID}
     direction: UP
     label: "07.43d · cupom · rola ate Promoções"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Promoções"
     label: "07.43e · cupom · toca em Promoções"
 # link-de-indicacao (DEC-70, Backend 3fdcec1): o link do profissional em cima.
@@ -120,6 +135,7 @@ appId: ${APP_ID}
     text: "0 concluíram o corte · R\\$ 0,00 a receber"
     label: "07.43e3 · indicacao · conta nova: R$ 0,00 a receber"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "cupom-codigo"
     label: "07.43f · cupom · toca no campo Cupom"
 - inputText:
@@ -127,6 +143,7 @@ appId: ${APP_ID}
     label: "07.43g · cupom · digita um cupom que nao existe"
 - hideKeyboard
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "cupom-usar"
     label: "07.43h · cupom · toca em Ativar"
 - extendedWaitUntil:
@@ -146,6 +163,7 @@ appId: ${APP_ID}
     timeout: 30000
     label: "07.43k · agendamentos · rola ate Agendamentos"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Agendamentos"
     label: "07.43l · agendamentos · toca em Agendamentos"
 - extendedWaitUntil:

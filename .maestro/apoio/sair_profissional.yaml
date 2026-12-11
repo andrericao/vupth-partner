@@ -2,6 +2,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
 - runFlow: fechar_aviso.yaml
 # Log 2026-10-11_231425 (07.A7): com a Chave Pix o Perfil cresceu e o "Sair da

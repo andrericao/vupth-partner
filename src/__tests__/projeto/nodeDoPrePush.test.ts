@@ -93,6 +93,6 @@ describe("versao do Node declarada no projeto", () => {
     const hook = fs.readFileSync(path.join(ROOT, ".githooks/pre-push"), "utf8");
     const carga = hook.indexOf("node-certo.sh");
     expect(carga).toBeGreaterThan(-1);
-    expect(carga).toBeLessThan(hook.indexOf("npm run --silent lint"));
+    expect(carga).toBeLessThan(hook.indexOf("bash tools/testes-ci.sh"));
   });
 });

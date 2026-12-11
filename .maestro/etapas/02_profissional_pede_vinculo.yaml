@@ -12,6 +12,7 @@ appId: ${APP_ID}
     timeout: 30000
     label: "02.02 · espera Cadastro profissional"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "professional-name"
     label: "02.03 · toca em professional-name"
 - inputText:
@@ -20,9 +21,11 @@ appId: ${APP_ID}
 - hideKeyboard:
     label: "02.05 · fecha o teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Manicure"
     label: "02.06 · toca em Manicure"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Continuar"
     label: "02.07 · toca em Continuar"
 - extendedWaitUntil:
@@ -30,9 +33,11 @@ appId: ${APP_ID}
     timeout: 20000
     label: "02.08 · espera Onde você vai atender?"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Numa loja que já existe"
     label: "02.09 · toca em Numa loja que já existe"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "search-establishment"
     label: "02.10 · toca em search-establishment"
 - inputText:
@@ -51,9 +56,11 @@ appId: ${APP_ID}
     timeout: 20000
     label: "02.13 · espera establishment-card"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "establishment-card"
     label: "02.14 · toca em establishment-card"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Solicitar vinculação"
     label: "02.15 · toca em Solicitar vinculação"
 - extendedWaitUntil:

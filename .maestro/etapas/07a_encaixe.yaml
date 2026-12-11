@@ -56,10 +56,13 @@ appId: ${APP_ID}
           file: ../apoio/fechar_aviso.yaml
       # DEC-142: a aba Encaixes morreu; Solicitacoes mora em Opcoes da fila.
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-fila"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Opções da fila"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Solicitações"
       - extendedWaitUntil:
           visible:
@@ -80,6 +83,7 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "07.05b · fecha a caixa do push, se vier agora"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Recusar"
     label: "07.06 · toca em Recusar"
 - extendedWaitUntil:
@@ -133,6 +137,7 @@ appId: ${APP_ID}
     text: ".*(fica agendado para esse dia|abre a agenda desse dia).*"
     label: "07.08f2 · confere fica agendado para esse dia"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Recusar"
     label: "07.08g · recusa o de amanha"
 - extendedWaitUntil:
@@ -160,9 +165,11 @@ appId: ${APP_ID}
     timeout: 60000
     label: "07.10 · espera …${output.CLIENTE_ENCAIXE}…"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Aceitar"
     label: "07.11 · toca em Aceitar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "07.12 · toca em aba-fila"
 - extendedWaitUntil:
@@ -174,6 +181,7 @@ appId: ${APP_ID}
     timeout: 30000
     label: "07.14 · espera ${output.CLIENTE_ENCAIXE}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "07.15 · toca em Iniciar próximo"
 - extendedWaitUntil:
@@ -181,6 +189,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.16 · espera Finalizar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Finalizar"
     label: "07.17 · toca em Finalizar"
 - runFlow:
@@ -201,6 +210,7 @@ appId: ${APP_ID}
 # expediente-no-card (b6dad1b; precisa do ece217a do Backend no staging): o
 # profissional trabalhou e foi para Fora — Hoje mostra a faixa HH:MM–HH:MM.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorios"
     label: "07.20 · expediente-no-card · toca em aba-relatorios"
 - extendedWaitUntil:
@@ -232,6 +242,7 @@ appId: ${APP_ID}
 # dividas-e-pendentes-no-relatorio (Andre, 29/10): Pagamentos pendentes e Dividas viraram
 # abas no topo do Relatorios; o pendente esta na aba Pendentes.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-pendentes"
     label: "07.23a0 · pix · abre a aba Pendentes"
 - scrollUntilVisible:
@@ -241,9 +252,11 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.23a · pix · o encaixe esta nos Pagamentos pendentes"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Recebi de ${output.CLIENTE_ENCAIXE}"
     label: "07.23b · pix · toca em Recebi do encaixe"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "dialogo-botao-1"
     label: "07.23c · pix · confirma"
 - extendedWaitUntil:
@@ -251,8 +264,10 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.23d · pix · o encaixe saiu dos pendentes"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-historico"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-dividas"
     label: "07.23e0 · abre a aba Dívidas"
 - extendedWaitUntil:
@@ -263,6 +278,7 @@ appId: ${APP_ID}
 # Log 2026-10-31_222450 (07.24): o passo de voltar ao Histórico tinha ficado só como
 # um `label` repetido, e a Semana/Mês (do Histórico) não aparecia na aba Dívidas.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-historico"
     label: "07.23e · volta para a aba Histórico"
 
@@ -274,6 +290,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.24 · expediente · rola ate os periodos"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Semana"
     label: "07.25 · expediente · toca em Semana"
 - runFlow:
@@ -283,6 +300,7 @@ appId: ${APP_ID}
       O_QUE: o card Expediente na Semana (total trabalhado)
     label: "07.26 · expediente · print Semana"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Mes"
     label: "07.27 · expediente · toca em Mes"
 - runFlow:

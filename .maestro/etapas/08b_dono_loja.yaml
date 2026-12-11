@@ -12,6 +12,7 @@ appId: ${APP_ID}
     timeout: 30000
     label: "08.B2 · espera ${output.LOJA}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "08.16 · foto-da-loja · toca em aba-menu"
 - scrollUntilVisible:
@@ -19,9 +20,11 @@ appId: ${APP_ID}
     direction: UP
     label: "08.17 · foto-da-loja · rola ate Dados do estabelecimento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados do estabelecimento"
     label: "08.18 · foto-da-loja · toca em Dados do estabelecimento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "foto-loja-editar"
     label: "08.19 · foto-da-loja · toca em Pôr foto"
 - extendedWaitUntil:
@@ -37,6 +40,7 @@ appId: ${APP_ID}
     text: "Foto da loja"
     label: "08.21a · foto-ux · a folha tem o titulo Foto da loja"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Cancelar"
     label: "08.22 · foto-da-loja · toca em Cancelar"
 - extendedWaitUntil:
@@ -60,6 +64,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "08.29a · rola ate Dados Cadastrais"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados Cadastrais"
     label: "08.29 · toca em Dados Cadastrais"
 - extendedWaitUntil:
@@ -75,6 +80,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "08.32a · rola ate Endereço"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Endereço"
     label: "08.32 · toca em Endereco"
 - extendedWaitUntil:
@@ -93,6 +99,7 @@ appId: ${APP_ID}
       visible: "Ponto da loja no mapa"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Agora não"
     label: "08.33b · Agora não (o ponto fica como esta)"
 - assertVisible:

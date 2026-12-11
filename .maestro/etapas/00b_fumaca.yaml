@@ -18,6 +18,7 @@ tags:
       PELO_ANDRE: "0"
     label: "00b.01 · um cliente entra na fila pela API"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "00b.02 · abre a fila"
 - extendedWaitUntil:
@@ -25,6 +26,7 @@ tags:
     timeout: 60000
     label: "00b.03 · a fila mostra o cliente"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "00b.04 · inicia o atendimento"
 - extendedWaitUntil:
@@ -32,6 +34,7 @@ tags:
     timeout: 20000
     label: "00b.05 · espera Finalizar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Finalizar"
     label: "00b.06 · finaliza"
 # fumaca-pagamento-modo-teste (PAR-11, DEC-168): a conta da fumaca e nova e NAO tem chave Pix; mesmo assim
@@ -59,6 +62,7 @@ tags:
     timeout: 20000
     label: "00b.08 · o cliente sai da fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções da fila"
     label: "00b.09 · menu da fila"
 - scrollUntilVisible:
@@ -66,6 +70,7 @@ tags:
     direction: DOWN
     label: "00b.10 · rola ate Minha agenda"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Minha agenda"
     label: "00b.11 · abre Minha agenda"
 - extendedWaitUntil:
@@ -73,9 +78,11 @@ tags:
     timeout: 20000
     label: "00b.12 · a agenda mostra mes e ano"
 - tapOn:
-    text: "Dia .*, fechado, toque para abrir"
+    waitToSettleTimeoutMs: 3000
+    text: "Dia [0-9]+(, hoje)?, para abrir"
     label: "00b.13 · marca o primeiro dia livre"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Abrir 1 dia"
     label: "00b.14 · abre o dia"
 - extendedWaitUntil:
@@ -96,9 +103,11 @@ tags:
       O_QUE: "Minha agenda: dia aberto sem a semana montada, com o aviso de que so chegam solicitacoes"
     label: "00b.15b · print para o Andre (agenda-so-solicitacoes)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "00b.16 · volta a fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções da fila"
     label: "00b.17 · menu da fila"
 - scrollUntilVisible:
@@ -106,6 +115,7 @@ tags:
     direction: DOWN
     label: "00b.18 · rola ate Agendamentos"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Agendamentos"
     label: "00b.19 · abre Agendamentos"
 - extendedWaitUntil:
@@ -113,12 +123,15 @@ tags:
     timeout: 20000
     label: "00b.20 · a tela de Agendamentos abre"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "00b.21 · volta a fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções da fila"
     label: "00b.22 · menu da fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Fechar fila"
     label: "00b.23 · fecha a fila"
 - runFlow:

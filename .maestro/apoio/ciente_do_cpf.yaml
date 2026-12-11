@@ -20,4 +20,5 @@ appId: ${APP_ID}
       # DEC-283: "Atualizar" leva ao cadastro do CPF; o X so fecha e abre o que foi tocado.
       - assertVisible: "Atualizar"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "dialogo-fechar"

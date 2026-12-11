@@ -3,19 +3,23 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "PJ4.01 · toca em aba-perfil"
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "PJ4.02 · fecha o aviso, se houver"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Meus serviços"
     label: "PJ4.03 · toca em Meus servicos"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Editar"
     index: 0
     label: "PJ4.04 · toca em Editar (1o servico)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "edit-service-minutes"
     label: "PJ4.05 · toca no tempo"
 - eraseText:
@@ -31,6 +35,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "PJ4.09 · rola ate Salvar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Salvar"
     label: "PJ4.10 · toca em Salvar"
 - extendedWaitUntil:

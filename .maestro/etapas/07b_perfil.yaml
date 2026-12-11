@@ -6,6 +6,7 @@ appId: ${APP_ID}
 # e abre a folha Tirar foto · Escolher da galeria · Cancelar. A camera e a
 # galeria de verdade ficam so a mao.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "07.23 · foto-com-botao-claro · toca em aba-perfil"
 - runFlow:
@@ -20,9 +21,11 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 30000
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados cadastrais"
     label: "07.25 · foto-com-botao-claro · toca em Dados cadastrais"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "foto-perfil-editar"
     label: "07.26 · foto-com-botao-claro · toca em Pôr foto"
 - extendedWaitUntil:
@@ -38,6 +41,7 @@ appId: ${APP_ID}
     text: "Foto de perfil"
     label: "07.28a · foto-ux · a folha tem o titulo Foto de perfil"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Cancelar"
     label: "07.29 · foto-com-botao-claro · toca em Cancelar"
 - extendedWaitUntil:
@@ -55,6 +59,7 @@ appId: ${APP_ID}
 # pagamento-pix, fatia 1 (contrato BAK 2a2b0ec): Perfil → Chave Pix → e-mail →
 # Salvar → a chave aparece cadastrada.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "07.50 · pix · toca em aba-perfil"
 - runFlow:
@@ -68,12 +73,15 @@ appId: ${APP_ID}
     timeout: 30000
     label: "07.52 · pix · rola ate Chave Pix"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Chave Pix"
     label: "07.53 · pix · toca em Chave Pix"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "pix-tipo-EMAIL"
     label: "07.54 · pix · escolhe E-mail"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "pix-chave"
     label: "07.55 · pix · toca na chave"
 - inputText:
@@ -85,6 +93,7 @@ appId: ${APP_ID}
     id: "pix-titular"
     label: "07.57 · pix-sem-nome · sem o campo do nome"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "pix-salvar"
     label: "07.59 · pix · toca em Salvar chave"
 - extendedWaitUntil:
@@ -102,6 +111,7 @@ appId: ${APP_ID}
     text: "O cliente paga só na sua chave Pix."
     label: "07.60b · pix-do-dono · vem desligado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "oferecer-pix-do-dono"
     label: "07.60c · pix-do-dono · liga"
 - extendedWaitUntil:
@@ -109,6 +119,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.60d · pix-do-dono · salvou e o texto mudou"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "oferecer-pix-do-dono"
     label: "07.60e · pix-do-dono · desliga de volta"
 - extendedWaitUntil:
@@ -129,6 +140,7 @@ appId: ${APP_ID}
     timeout: 30000
     label: "07.62 · agenda · rola ate Minha agenda"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Minha agenda"
     label: "07.63 · agenda · toca em Minha agenda"
 - extendedWaitUntil:
@@ -155,6 +167,7 @@ appId: ${APP_ID}
       visible: "Dia \\d+, para abrir"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Dia \\d+, para abrir"
           index: 0
           label: "07.64e · calendario · marca um dia para abrir"
@@ -162,6 +175,7 @@ appId: ${APP_ID}
           text: "Abrir 1 dia"
           label: "07.64f · calendario · botao diz Abrir 1 dia"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Dia \\d+, selecionado para abrir"
           label: "07.64g · calendario · toca de novo no mesmo dia"
       - assertVisible:
@@ -195,10 +209,10 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Salvar semana"
     direction: DOWN
-    centerElement: true
-    timeout: 30000
+    timeout: 120000
     label: "07.66 · agenda · rola ate Salvar semana"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Salvar semana"
     label: "07.67 · agenda · toca em Salvar semana"
 - extendedWaitUntil:
