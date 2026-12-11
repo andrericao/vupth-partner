@@ -132,7 +132,9 @@ describe("calculatePricing", () => {
     expect(calculatePricing(30, 0)).toEqual({
       clientPrice: 32.9, proReceives: 30, platformFee: 2.9, intermediaryFee: 1.99, appFee: 0.91,
     });
-    expect(calculatePricing(50, 0)).toMatchObject({ clientPrice: 53.9, proReceives: 50, intermediaryFee: 2.11 });
+    expect(calculatePricing(50, 0)).toEqual({
+      clientPrice: 53.9, proReceives: 50, platformFee: 3.9, intermediaryFee: 2.11, appFee: 1.79,
+    });
     expect(calculatePricing(80, 0)).toMatchObject({ clientPrice: 84.9, proReceives: 80 });
     expect(calculatePricing(100, 0)).toMatchObject({ clientPrice: 105.9, proReceives: 100, intermediaryFee: 3.66 });
   });

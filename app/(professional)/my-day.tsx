@@ -99,12 +99,12 @@ function LinhaDaConta({
   testID?: string;
 }) {
   return (
-    <View className="flex-row justify-between mt-1">
+    <View testID={riscada ? "conta-taxa-riscada" : undefined} className="flex-row justify-between mt-1">
       <Text className={`font-body text-xs ${forte ? "text-vupth-textPrimary font-semibold" : "text-vupth-textSecondary"}`}>
         {rotulo}
       </Text>
       <Text
-        testID={riscada ? "conta-taxa-riscada" : testID}
+        testID={testID}
         className={`font-body text-xs ${forte ? "text-vupth-textPrimary font-semibold" : "text-vupth-textSecondary"}`}
         style={riscada ? { textDecorationLine: "line-through" } : undefined}
       >
@@ -130,11 +130,11 @@ function ContaDoAtendimento({
   return (
     <View testID={testID} className="mt-3 pt-2 border-t border-vupth-border">
       <LinhaDaConta rotulo="Você recebe" valor={voceRecebeDaConta(conta, taxasAtivas)} forte testID="conta-voce-recebe" />
-      <LinhaDaConta rotulo="Empresa de pagamento" valor={conta.empresaDePagamento} riscada={!taxasAtivas} />
-      <LinhaDaConta rotulo="App Vupth (2%)" valor={conta.app} riscada={!taxasAtivas} />
-      <LinhaDaConta rotulo="Arredondamento" valor={conta.arredondamento} riscada={!taxasAtivas} />
-      <LinhaDaConta rotulo="Outros ajustes" valor={conta.outros} />
-      <LinhaDaConta rotulo="Cliente pagou" valor={conta.clientePagou} forte />
+      <LinhaDaConta rotulo="Empresa de pagamento" valor={conta.empresaDePagamento} riscada={!taxasAtivas} testID="conta-empresa-de-pagamento" />
+      <LinhaDaConta rotulo="App Vupth (2%)" valor={conta.app} riscada={!taxasAtivas} testID="conta-app" />
+      <LinhaDaConta rotulo="Arredondamento" valor={conta.arredondamento} riscada={!taxasAtivas} testID="conta-arredondamento" />
+      <LinhaDaConta rotulo="Outros ajustes" valor={conta.outros} testID="conta-outros" />
+      <LinhaDaConta rotulo="Cliente pagou" valor={conta.clientePagou} forte testID="conta-cliente-pagou" />
       {conta.estimados.length > 0 && (
         <Text className="font-body text-xs text-vupth-textSecondary mt-1">
           {`Estimado: ${conta.estimados.join(", ")} com preço antigo ou apagado.`}
