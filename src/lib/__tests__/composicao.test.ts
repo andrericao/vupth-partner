@@ -32,6 +32,22 @@ describe("composicaoDoAtendimento", () => {
     expect(fecha(c)).toBe(53.9);
   });
 
+  // contas-na-tela (DEC-315): o atendimento da bateria Maestro (06_meu_dia), R$ 30 digitados.
+  it("o atendimento do Maestro: 32,90 = 30,00 + 1,99 + 0,66 + 0,25", () => {
+    const servico = { id: "s9", customName: "Corte", price: 32.9, pro_receives: 30, base_price: 30 };
+    const c = composicaoDoAtendimento({ totalValue: 32.9, services: [{ id: "s9", customName: "Corte" }] }, [servico]);
+    expect(c).toEqual({
+      clientePagou: 32.9,
+      voceRecebeu: 30,
+      empresaDePagamento: 1.99,
+      app: 0.66,
+      arredondamento: 0.25,
+      outros: 0,
+      estimados: [],
+    });
+    expect(fecha(c)).toBe(32.9);
+  });
+
   it("dois servicos e uma multa: a multa vira outros e a conta fecha", () => {
     const c = composicaoDoAtendimento(
       {

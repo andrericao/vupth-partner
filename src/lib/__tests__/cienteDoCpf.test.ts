@@ -1,4 +1,4 @@
-import { avisoCpfAoAbrir, cienteDoCpf, ultimoDiaDoCpf } from "@lib/cienteDoCpf";
+import { avisoCpfAoAbrir, cienteDoCpf, ERRO_CPF_SEM_PRAZO, ultimoDiaDoCpf } from "@lib/cienteDoCpf";
 import { TEXTO_CPF_PENDENTE } from "@lib/gateway";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
@@ -34,9 +34,21 @@ describe("avisoCpfAoAbrir", () => {
     expect(a?.mensagem).toContain(`Você tem até ${vespera("2026-12-07T03:00:00Z")} para informar o seu CPF.`);
     expect(a?.mensagem).toContain("ninguém mais entra na sua fila");
   });
-  it("sem data: pede o CPF sem prazo", () => {
-    const a = avisoCpfAoAbrir({ connected: true, cpf_pending: true });
-    expect(a?.mensagem).toMatch(/^Informe o seu CPF em Configurações\./);
+  it("dentro do prazo: a mensagem comeca pela data, nunca sem ela", () => {
+    const a = avisoCpfAoAbrir({ connected: true, cpf_pending: true, cpf_deadline: "2026-12-07T03:00:00Z" });
+    expect(a?.mensagem).toMatch(/^Você tem até \d{2}\/\d{2} para informar o seu CPF\./);
+    expect(a?.mensagem).not.toContain("Informe o seu CPF em Configurações");
+  });
+  it.each([undefined, null, "", "amanha"])("pendente sem prazo valido (%p): sem aviso e o erro vai ao Sentry", (cpf_deadline) => {
+    const reportar = jest.fn();
+    expect(avisoCpfAoAbrir({ connected: true, cpf_pending: true, cpf_deadline }, reportar)).toBeNull();
+    expect(reportar).toHaveBeenCalledTimes(1);
+    expect(String(reportar.mock.calls[0][0].message)).toContain(ERRO_CPF_SEM_PRAZO);
+  });
+  it("trava valendo sem prazo: o texto da trava, sem erro", () => {
+    const reportar = jest.fn();
+    expect(avisoCpfAoAbrir({ connected: true, cpf_pending: true, cpf_required: true }, reportar)?.titulo).toBe("CPF pendente");
+    expect(reportar).not.toHaveBeenCalled();
   });
   it("trava valendo: o texto da trava", () => {
     const a = avisoCpfAoAbrir({ connected: true, cpf_pending: true, cpf_required: true, cpf_deadline: "2026-12-07T03:00:00Z" });
@@ -71,6 +83,13 @@ describe("cienteDoCpf (DEC-283: Atualizar e X)", () => {
     expect(router.push).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: "/(professional)/settings-account", params: { aviso: "cpf", editar: "cpf" } })
     );
+  });
+  it("pendente sem prazo: abre direto, sem caixa, e reporta", async () => {
+    const avisoImpl = jest.fn();
+    const reportar = jest.fn();
+    await expect(cienteDoCpf({ gateway: async () => ({ connected: true, cpf_pending: true, cpf_deadline: null }), avisoImpl, reportar })).resolves.toBe(true);
+    expect(avisoImpl).not.toHaveBeenCalled();
+    expect(reportar).toHaveBeenCalledTimes(1);
   });
   it("gateway falhou: nao trava a abertura", async () => {
     const avisoImpl = jest.fn();

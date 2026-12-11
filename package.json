@@ -77,9 +77,10 @@
   "jest": {
     "preset": "jest-expo",
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|react-navigation|@react-navigation/.*|@tanstack/.*|zustand|expo-router|expo-secure-store|expo-font|expo-status-bar|nativewind|react-native-css-interop)"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|react-navigation|@react-navigation/.*|@tanstack/.*|zustand|expo-router|expo-secure-store|expo-font|expo-status-bar|nativewind|react-native-css-interop|decode-uri-component)"
     ],
     "moduleNameMapper": {
+      "^decode-uri-component$": "<rootDir>/shims/decode-uri-component.js",
       "^@react-native-async-storage/async-storage$": "<rootDir>/node_modules/@react-native-async-storage/async-storage/jest/async-storage-mock.js",
       "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js",
       "^@lib/(.*)$": "<rootDir>/src/lib/$1",
@@ -153,7 +154,15 @@
   },
   "overrides": {
     "postcss": "^8.5.23",
-    "glob@>=10.0.0": "^14.0.2",
-    "minimatch@>=9.0.0": "^11.0.1"
+    "glob@>=10.0.0": "^14.0.6",
+    "minimatch@>=7.0.0": "^11.0.10",
+    "ws@6": "^6.2.7",
+    "ws@7": "^7.5.14",
+    "ws@8": "^8.23.0",
+    "node-forge": "^1.4.4",
+    "terser": "^5.51.3",
+    "cross-spawn": "^7.1.0",
+    "tar@7": "^7.5.24",
+    "decode-uri-component": "^0.5.1"
   }
 }

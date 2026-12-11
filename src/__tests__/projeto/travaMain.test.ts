@@ -37,7 +37,7 @@ describe("trava da main no pre-push", () => {
     const prePush = fs.readFileSync(path.join(raiz, ".githooks/pre-push"), "utf8");
     const chamada = prePush.indexOf('"$(dirname "$0")/trava-main.sh"');
     expect(chamada).toBeGreaterThan(-1);
-    expect(chamada).toBeLessThan(prePush.indexOf("npm run --silent lint"));
+    expect(chamada).toBeLessThan(prePush.indexOf("bash tools/testes-ci.sh"));
     expect(chamada).toBeLessThan(prePush.indexOf("node-certo.sh"));
     expect(fs.statSync(trava).mode & 0o111).not.toBe(0);
     expect(prePush).not.toMatch(/Bypass de emergencia/);
