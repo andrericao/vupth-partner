@@ -116,7 +116,7 @@ function PreviaDePreco({
 
       <View className="flex-row justify-between mb-1">
         <Text className="font-body text-sm text-vupth-textSecondary">Cliente paga:</Text>
-        <Text className="font-heading text-lg text-vupth-textPrimary">{formatarReais(pricing.clientPrice)}</Text>
+        <Text testID="previa-cliente-paga" className="font-heading text-lg text-vupth-textPrimary">{formatarReais(pricing.clientPrice)}</Text>
       </View>
 
       <View className="flex-row justify-between mb-1">
@@ -136,13 +136,13 @@ function PreviaDePreco({
       {/* politica-de-preco-saiba-mais (DEC-91): de onde vem a taxa. */}
       <View className="flex-row justify-between mt-1">
         <Text className="font-body text-xs text-vupth-textSecondary">· Empresa de pagamento</Text>
-        <Text className="font-body text-xs text-vupth-textSecondary" style={riscada}>
+        <Text testID="previa-empresa-de-pagamento" className="font-body text-xs text-vupth-textSecondary" style={riscada}>
           {formatarReais(pricing.intermediaryFee)}
         </Text>
       </View>
       <View className="flex-row justify-between">
         <Text className="font-body text-xs text-vupth-textSecondary">· App Vupth</Text>
-        <Text className="font-body text-xs text-vupth-textSecondary" style={riscada}>
+        <Text testID="previa-app" className="font-body text-xs text-vupth-textSecondary" style={riscada}>
           {formatarReais(pricing.appFee)}
         </Text>
       </View>

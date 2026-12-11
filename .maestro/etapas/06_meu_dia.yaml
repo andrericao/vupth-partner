@@ -85,6 +85,33 @@ appId: ${APP_ID}
     id: "conta-voce-recebe"
     text: "R\\$ 32,90"
     label: "06.05c2 · conta · com a chave desligada, recebe o total pago"
+# contas-na-tela (DEC-315): cada linha da conta bate com a conta do Backend (PR #155) e com a
+# do app (composicao.test.ts): 32,90 = 30,00 + 1,99 (Pix) + 0,66 (2%) + 0,25 (arredondamento).
+- assertVisible:
+    id: "conta-empresa-de-pagamento"
+    text: "R\\$ 1,99"
+    label: "06.05c3 · contas · empresa de pagamento R$ 1,99"
+- assertVisible:
+    id: "conta-app"
+    text: "R\\$ 0,66"
+    label: "06.05c4 · contas · App Vupth (2%) R$ 0,66"
+- scrollUntilVisible:
+    element:
+      id: "conta-cliente-pagou"
+    direction: DOWN
+    label: "06.05c5 · contas · rola ate Cliente pagou"
+- assertVisible:
+    id: "conta-arredondamento"
+    text: "R\\$ 0,25"
+    label: "06.05c6 · contas · arredondamento R$ 0,25"
+- assertVisible:
+    id: "conta-outros"
+    text: "R\\$ 0,00"
+    label: "06.05c7 · contas · sem outros ajustes"
+- assertVisible:
+    id: "conta-cliente-pagou"
+    text: "R\\$ 32,90"
+    label: "06.05c8 · contas · cliente pagou R$ 32,90"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:

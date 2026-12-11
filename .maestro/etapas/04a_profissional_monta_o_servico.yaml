@@ -109,6 +109,29 @@ appId: ${APP_ID}
     id: "previa-voce-recebe"
     text: "R\\$ 32,90"
     label: "04.17c · preco · com a chave desligada, ele recebe o total"
+# contas-na-tela (DEC-315): a previa bate com a conta do Backend (PR #155):
+# R$ 30 -> cliente paga 32,90; taxas 2,90 = 1,99 (Pix) + 0,91 (app).
+- assertVisible:
+    id: "previa-cliente-paga"
+    text: "R\\$ 32,90"
+    label: "04.17d · contas · cliente paga R$ 32,90"
+- assertVisible:
+    id: "previa-taxas"
+    text: "R\\$ 2,90"
+    label: "04.17e · contas · Taxas Vupth R$ 2,90"
+- scrollUntilVisible:
+    element:
+      id: "previa-app"
+    direction: DOWN
+    label: "04.17f · contas · rola ate App Vupth"
+- assertVisible:
+    id: "previa-empresa-de-pagamento"
+    text: "R\\$ 1,99"
+    label: "04.17g · contas · empresa de pagamento R$ 1,99"
+- assertVisible:
+    id: "previa-app"
+    text: "R\\$ 0,91"
+    label: "04.17h · contas · App Vupth R$ 0,91"
 - scrollUntilVisible:
     element: "Adicionar serviço"
     direction: DOWN
