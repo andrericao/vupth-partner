@@ -72,10 +72,10 @@ export function QuantoCobrar({ servicos, carregar = lerCustos, salvar = salvarCu
     return (
       <View testID="custos-resultado">
         <Text className="font-body text-xs text-vupth-textSecondary mt-2">
-          {resultado.cortesNoMes} cortes por mês · {formatarReais(entrada.fixos)} de custo fixo
+          {resultado.cortesNoMes} atendimentos por mês · {formatarReais(entrada.fixos)} de custo fixo
         </Text>
         <View className="mt-4 bg-vupth-green rounded-card p-4">
-          <Text className="font-body text-xs text-vupth-onGreen">Preço sugerido por corte</Text>
+          <Text className="font-body text-xs text-vupth-onGreen">Preço sugerido por atendimento</Text>
           <Text testID="custos-sugerido" className="font-display text-3xl text-vupth-onGreen mt-1">
             {formatarReais(resultado.sugerido)}
           </Text>
@@ -149,14 +149,14 @@ export function QuantoCobrar({ servicos, carregar = lerCustos, salvar = salvarCu
         testID="custos-dias"
       />
       <NwInput
-        label="Cortes por dia"
+        label="Atendimentos por dia"
         keyboardType="number-pad"
         value={cortes}
         onChangeText={(t) => setCortes(inteiro(t))}
         testID="custos-cortes"
       />
       <NwInput
-        label="Custo por corte"
+        label="Custo por atendimento"
         placeholder="Lâmina, toalha, produto"
         keyboardType="number-pad"
         value={custo}

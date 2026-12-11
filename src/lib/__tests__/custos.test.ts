@@ -44,7 +44,7 @@ describe("custos", () => {
   it("o Saiba mais explica a conta com os numeros da pessoa", () => {
     const linhas = explicacaoDaConta(calcularCustos(EXEMPLO)!, EXEMPLO);
     expect(linhas).toHaveLength(4);
-    expect(linhas[0]).toContain("R$ 1.800,00 de custo fixo ÷ 176 cortes");
+    expect(linhas[0]).toContain("R$ 1.800,00 de custo fixo ÷ 176 atendimentos");
     expect(linhas[3]).toContain("sugerido de R$ 37,00");
     expect(linhas[3]).toContain("62%");
   });

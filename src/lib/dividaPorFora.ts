@@ -49,7 +49,7 @@ export function textoDaDivida(d: DividaPorFora | null | undefined) {
       titulo: `Você deve ${formatarReais(d.open_amount)} ao app`,
       detalhe: d.over_limit
         ? `Passou de ${formatarReais(d.limit)}. Pague o Pix para seguir sem aviso.`
-        : `Cortes recebidos por fora. Aviso a partir de ${formatarReais(d.limit)}.`,
+        : `Atendimentos recebidos por fora. Aviso a partir de ${formatarReais(d.limit)}.`,
       teste: false,
       pix: d.over_limit ? (d.pix_copy_paste ?? null) : null,
     };

@@ -91,7 +91,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.07 · espera o pedido sumir"
 - assertVisible:
-    text: "Nenhum pedido de corte"
+    text: "Nenhum pedido de atendimento"
     label: "07.08 · confere a lista vazia"
 # aviso-de-corte-sem-ok (11d393f): com o app aberto, o push do pedido vira
 # caixa com OK. pedido-de-corte-outro-dia (817b0c5) e pedido-vence-no-horario

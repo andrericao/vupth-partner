@@ -365,7 +365,7 @@ export function PromocoesEmSecoes({
                   className="flex-row gap-2 mt-3"
                 >
                   <Numero rotulo="Chegaram" valor={numerosDaCampanha(c).chegaram} />
-                  <Numero rotulo="Concluíram o corte" valor={numerosDaCampanha(c).concluiram} />
+                  <Numero rotulo="Concluíram o atendimento" valor={numerosDaCampanha(c).concluiram} />
                 </View>
                 <Text
                   selectable

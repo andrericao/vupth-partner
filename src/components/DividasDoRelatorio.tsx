@@ -49,7 +49,7 @@ export function DividasDoRelatorio({
 
   async function abrirItem(i: Item) {
     await abrir({
-      titulo: "Corte recebido por fora",
+      titulo: "Atendimento recebido por fora",
       mensagem: `${dataCurta(i.created_at)} · ${origemDaDivida(i.origin)} · dívida de ${formatarReais(i.amount)} com o app${
         i.simulated ? " (teste)" : ""
       }.`,
@@ -82,7 +82,7 @@ export function DividasDoRelatorio({
             >
               <View className="flex-1">
                 <Text className="font-body text-sm font-semibold text-vupth-textPrimary">
-                  Corte recebido por fora
+                  Atendimento recebido por fora
                 </Text>
                 <Text className="font-body text-xs text-vupth-textSecondary">
                   {dataCurta(i.created_at)} · {origemDaDivida(i.origin)}

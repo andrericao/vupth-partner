@@ -13,7 +13,7 @@ export type PeriodoDePendente = "TUDO" | "HOJE" | "SEMANA" | "MES";
 
 export const TIPOS_DE_PENDENTE: { key: TipoDePendente; rotulo: string }[] = [
   { key: "TODOS", rotulo: "Todos" },
-  { key: "CORTES", rotulo: "Cortes" },
+  { key: "CORTES", rotulo: "Atendimentos" },
   { key: "BONIFICACAO", rotulo: "Bonificação" },
 ];
 
