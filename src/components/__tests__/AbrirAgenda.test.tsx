@@ -42,7 +42,7 @@ describe("AbrirAgenda", () => {
     const repetir = jest.fn().mockResolvedValue(undefined);
     render(<AbrirAgenda hoje={hoje} buscar={jest.fn().mockResolvedValue([dia("2026-11-02")])} abrir={jest.fn()} repetir={repetir} />);
     fireEvent.press(await screen.findByText("Repetir a minha agenda padrão"));
-    await waitFor(() => expect(repetir).toHaveBeenCalledWith("2026-11-01", "2026-12-01"));
+    await waitFor(() => expect(repetir).toHaveBeenCalledWith("2026-11-01", "2026-11-30"));
     expect(await screen.findByText("Agenda padrão aberta para o mês.")).toBeTruthy();
   });
 
@@ -59,21 +59,24 @@ describe("AbrirAgenda", () => {
     expect(await screen.findByText("Não foi possível carregar a sua agenda.")).toBeTruthy();
   });
 
-  it("mostra um mes inteiro e a seta troca para o mes seguinte da janela", async () => {
-    const buscar = jest.fn().mockResolvedValue([dia("2026-11-02"), dia("2026-12-01")]);
+  it("mostra um mes inteiro, busca so o mes visivel e a seta anda pela janela de um ano", async () => {
+    const buscar = jest.fn(async (from: string) =>
+      from.startsWith("2026-11") ? [dia("2026-11-02")] : [dia("2026-12-01")]
+    );
     render(<AbrirAgenda hoje={hoje} buscar={buscar} abrir={jest.fn()} repetir={jest.fn()} />);
     expect(await screen.findByText("Novembro de 2026")).toBeTruthy();
-    expect(screen.getByTestId("agenda-dot-2026-11-30")).toBeTruthy();
-    expect(screen.queryByTestId("agenda-dot-2026-12-01")).toBeNull();
+    expect(buscar).toHaveBeenLastCalledWith("2026-11-01", "2026-11-30");
+    expect(await screen.findByTestId("agenda-dot-2026-11-30")).toBeTruthy();
     fireEvent.press(screen.getByTestId("agenda-mes-anterior")); // ja no primeiro: fica
     expect(screen.getByText("Novembro de 2026")).toBeTruthy();
     fireEvent.press(screen.getByTestId("agenda-mes-seguinte"));
-    expect(screen.getByText("Dezembro de 2026")).toBeTruthy();
-    expect(screen.getByTestId("agenda-dot-2026-12-01")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("agenda-mes-seguinte")); // ultimo da janela: fica
-    expect(screen.getByText("Dezembro de 2026")).toBeTruthy();
+    expect(await screen.findByText("Dezembro de 2026")).toBeTruthy();
+    expect(buscar).toHaveBeenLastCalledWith("2026-12-01", "2026-12-31");
+    expect(await screen.findByTestId("agenda-dot-2026-12-01")).toBeTruthy();
+    for (let i = 0; i < 12; i++) fireEvent.press(screen.getByTestId("agenda-mes-seguinte"));
+    expect(await screen.findByText("Novembro de 2027")).toBeTruthy(); // ultimo da janela: fica
     fireEvent.press(screen.getByTestId("agenda-mes-anterior"));
-    expect(screen.getByText("Novembro de 2026")).toBeTruthy();
+    expect(await screen.findByText("Outubro de 2027")).toBeTruthy();
   });
 
   it("tocar de novo desmarca o dia selecionado", async () => {

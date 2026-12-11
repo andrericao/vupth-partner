@@ -46,7 +46,7 @@ import { AvisoCienciaDePreco } from "@components/AvisoCienciaDePreco";
 import { AvisoDeAgenda } from "@components/AvisoDeAgenda";
 import { AvisoDeSeteDias } from "@components/AvisoDeSeteDias";
 import { FaixaCpfPendente } from "@components/FaixaCpfPendente";
-import { useAvisoDaVespera } from "@hooks/useAvisoDaVespera";
+import { useLembreteDaAgenda } from "@hooks/useLembreteDaAgenda";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -804,8 +804,9 @@ export default function ProfessionalQueueScreen() {
   // handleAction, que traduz a mensagem.
   // aceitar-encaixe: os encaixes novos somam no badge do menu ⋯ (DEC-142).
   const { count: encaixesNovos, paraResponder: encaixesParaResponder } = usePendingFitIns();
-  // abrir-agenda (DEC-130): no domingo, a caixa da vespera para quem esta em modo agenda.
-  useAvisoDaVespera(professional?.operation_mode === "AGENDA_ONLY");
+  // agenda-liberada-e-solicitacao (DEC-302): na primeira abertura do dia, os pedidos que
+  // vencem em ate 3 dias ou o lembrete da semana que vem (substitui a caixa da vespera).
+  useLembreteDaAgenda(!!professional?.id);
   // C2: contagem de encaixes pendentes pelo hook compartilhado — a MESMA
   // queryKey do rodape e da tela de Encaixes, entao e um cache so. O WS
   // pessoal (eventos CUT_*, assinado no useQueueSocket) invalida; o refetch
