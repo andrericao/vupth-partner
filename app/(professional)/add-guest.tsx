@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
-import { View, Text, Pressable, ScrollView, Alert, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, ScrollView, Alert, KeyboardAvoidingView, Platform } from "react-native";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { NwInput } from "@components/nw/Input";
 import { NwButton } from "@components/nw/Button";
+import { SeletorDeServicos } from "@components/SeletorDeServicos";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAttendanceStore } from "@store/attendance.store";
 import { getApiErrorMessage } from "@lib/api";
 import { avisar } from "@lib/confirmar";
-import { formatarReais } from "@lib/dinheiro";
 
 export default function AddGuestScreen() {
   const professional = useProfessionalStore((s) => s.professional);
@@ -36,10 +36,6 @@ export default function AddGuestScreen() {
         : [...prev, serviceId]
     );
   };
-
-  const selectedTotal = myServices
-    .filter((s) => selectedServices.includes(s.id))
-    .reduce((sum, s) => sum + s.price, 0);
 
   const handleSubmit = async () => {
     if (!clientName.trim() || selectedServices.length === 0) {
@@ -111,62 +107,7 @@ export default function AddGuestScreen() {
             testID="guest-name"
           />
 
-          <Text className="font-body text-vupth-textSecondary mt-2 mb-2">
-            Serviços ({selectedServices.length} selecionado{selectedServices.length !== 1 ? "s" : ""})
-          </Text>
-
-          {myServices.length === 0 && (
-            <Text className="font-body text-sm text-vupth-textSecondary">
-              Nenhum serviço cadastrado. Adicione serviços primeiro.
-            </Text>
-          )}
-
-          <View className="gap-1 mb-4">
-            {myServices.map((svc) => {
-              const isSelected = selectedServices.includes(svc.id);
-              return (
-                <Pressable
-                  key={svc.id}
-                  onPress={() => toggleService(svc.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={svc.customName}
-                  accessibilityState={{ selected: isSelected }}
-                  className={`py-3 px-4 rounded-md border ${
-                    isSelected ? "bg-vupth-selecionado border-vupth-selecionado" : "bg-vupth-surface border-vupth-border"
-                  }`}
-                >
-                  <View className="flex-row justify-between items-center">
-                    <View className="flex-1">
-                      <Text
-                        className={`font-body text-sm ${isSelected ? "text-vupth-onSelecionadoBranco" : "text-vupth-textSecondary"}`}
-                      >
-                        {svc.customName}
-                      </Text>
-                      <Text
-                        className={`font-body text-xs ${isSelected ? "text-vupth-greenTint" : "text-vupth-textSecondary"}`}
-                      >
-                        {svc.estimatedMinutes}min
-                      </Text>
-                    </View>
-                    <Text
-                      className={`font-heading ${isSelected ? "text-vupth-onSelecionadoBranco" : "text-vupth-textPrimary"}`}
-                    >
-                      {formatarReais(svc.price)}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {selectedServices.length > 0 && (
-            <View className="bg-vupth-greenTint p-3 rounded-md border border-vupth-onGreenTint flex-row justify-between items-center mb-4">
-              <Text className="font-body text-vupth-onGreenTint">Total:</Text>
-              <Text className="font-heading text-lg text-vupth-onGreenTint">
-                {formatarReais(selectedTotal)}
-              </Text>
-            </View>
-          )}
+          <SeletorDeServicos servicos={myServices} escolhidos={selectedServices} onAlternar={toggleService} />
 
           {isInvalid && (
             <Text className="font-body text-sm text-vupth-danger mb-2">

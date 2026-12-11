@@ -4,10 +4,14 @@ import type { AttendanceHistoryItem } from "@lib/types";
 
 // agenda-do-profissional-partner: o que o profissional tem marcado nos proximos
 // dias. Contrato do Backend: GET /attendances?professionalId=&dateFrom=&dateTo=
-// &status=SCHEDULED&size=100 (hoje ate hoje+7).
-export const DIAS_A_FRENTE = 7;
+// &status=SCHEDULED&size=100. agenda-pelo-profissional (DEC-299): ate 90 dias,
+// pagina a pagina, mais os horarios futuros (INTENTION) de
+// GET /attendances/intentions/professional/me.
+export const DIAS_A_FRENTE = 90;
+const POR_PAGINA = 100;
+const MAXIMO_DE_PAGINAS = 10;
 
-export function paramsDosAgendados(professionalId: string, agora: Date = new Date()) {
+export function paramsDosAgendados(professionalId: string, agora: Date = new Date(), page = 0) {
   const ate = new Date(agora);
   ate.setDate(ate.getDate() + DIAS_A_FRENTE);
   return {
@@ -15,18 +19,49 @@ export function paramsDosAgendados(professionalId: string, agora: Date = new Dat
     dateFrom: isoDate(agora),
     dateTo: isoDate(ate),
     status: "SCHEDULED",
-    page: 0,
-    size: 100,
+    page,
+    size: POR_PAGINA,
   };
 }
 
-export async function buscarAgendados(professionalId: string, agora: Date = new Date()) {
-  const { data } = await api.get("/attendances", { params: paramsDosAgendados(professionalId, agora) });
-  const itens: AttendanceHistoryItem[] = Array.isArray(data) ? data : (data?.items ?? []);
-  return itens;
+export type Agendado = AttendanceHistoryItem & { booked_by_professional?: boolean; client_phone?: string | null };
+
+/** Um horario futuro (INTENTION) no formato da lista. */
+export function agendadoDaIntencao(i: any): Agendado {
+  return {
+    id: i.id,
+    clientName: i.clientName,
+    services: i.services ?? [],
+    totalValue: i.totalValue,
+    scheduledTime: i.estimatedStartTime ?? i.desiredTime,
+    prepay_required: !!i.prepay_required,
+    booked_by_professional: !!i.booked_by_professional,
+    client_phone: i.client_phone ?? null,
+  } as Agendado;
 }
 
-export type DiaAgendado = { dia: string; titulo: string; itens: AttendanceHistoryItem[] };
+async function buscarDaFila(professionalId: string, agora: Date): Promise<Agendado[]> {
+  const todos: Agendado[] = [];
+  for (let page = 0; page < MAXIMO_DE_PAGINAS; page++) {
+    const { data } = await api.get("/attendances", { params: paramsDosAgendados(professionalId, agora, page) });
+    const itens: Agendado[] = Array.isArray(data) ? data : (data?.items ?? []);
+    todos.push(...itens);
+    if (itens.length < POR_PAGINA) break;
+  }
+  return todos;
+}
+
+export async function buscarAgendados(professionalId: string, agora: Date = new Date()): Promise<Agendado[]> {
+  const [daFila, futuros] = await Promise.all([
+    buscarDaFila(professionalId, agora),
+    api.get("/attendances/intentions/professional/me"),
+  ]);
+  const vistos = new Set(daFila.map((i) => i.id));
+  const intencoes: any[] = futuros.data?.intentions ?? [];
+  return [...daFila, ...intencoes.filter((i) => !vistos.has(i.id)).map(agendadoDaIntencao)];
+}
+
+export type DiaAgendado = { dia: string; titulo: string; itens: Agendado[] };
 
 /** "Hoje", "Amanhã" ou "qua., 24/10", conforme a distancia de `agora`. */
 export function tituloDoDia(dia: string, agora: Date = new Date()): string {
@@ -41,11 +76,11 @@ export function tituloDoDia(dia: string, agora: Date = new Date()): string {
 }
 
 /** Agrupa por dia (local) e ordena pelo horario; dias sem agendamento nao aparecem. */
-export function agruparPorDia(itens: AttendanceHistoryItem[], agora: Date = new Date()): DiaAgendado[] {
+export function agruparPorDia(itens: Agendado[], agora: Date = new Date()): DiaAgendado[] {
   const validos = itens
     .filter((i) => i.scheduledTime && !Number.isNaN(new Date(i.scheduledTime).getTime()))
     .sort((a, b) => new Date(a.scheduledTime).getTime() - new Date(b.scheduledTime).getTime());
-  const mapa = new Map<string, AttendanceHistoryItem[]>();
+  const mapa = new Map<string, Agendado[]>();
   for (const i of validos) {
     const dia = isoDate(new Date(i.scheduledTime));
     mapa.set(dia, [...(mapa.get(dia) ?? []), i]);
