@@ -74,6 +74,8 @@ import { linkDoProfissional, mensagemDeDivulgacao } from "@lib/linkPublico";
 import * as SecureStore from "expo-secure-store";
 import { useTema } from "@hooks/useTema";
 import { formatarReais } from "@lib/dinheiro";
+import { CodigoDeInicioModal } from "@components/CodigoDeInicioModal";
+import { pedeCodigo } from "@lib/codigoDeInicio";
 
 // Card "ATENDENDO AGORA" (design Andre 2026-07-18, mockup
 // design/queue-layout-combined.html). Fica no TOPO da tela e concentra as acoes
@@ -357,6 +359,13 @@ export default function ProfessionalQueueScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // Cliente cujo menu ⋮ esta aberto (action sheet), ou null.
   const [menuTarget, setMenuTarget] = useState<AttendanceInQueue | null>(null);
+  // codigo-de-inicio (DEC-303): o modal do codigo resolve a promessa do Iniciar.
+  const [pedidoDeCodigo, setPedidoDeCodigo] = useState<{
+    att: AttendanceInQueue;
+    resolver: (iniciou: boolean) => void;
+  } | null>(null);
+  const pedirCodigoEIniciar = (att: AttendanceInQueue) =>
+    new Promise<boolean>((resolver) => setPedidoDeCodigo({ att, resolver }));
   // DEC-185: atendimento -> available_at do 409 LATE_TOO_EARLY (primeiro agendado do dia).
   const [atrasoLiberaEm, setAtrasoLiberaEm] = useState<Record<string, string>>({});
 
@@ -702,7 +711,8 @@ export default function ProfessionalQueueScreen() {
           await finalizarComPagamento(currentAttendance.id);
           clearAttendanceStart(currentAttendance.id);
         }
-        await startAttendance(att.id);
+        if (!pedeCodigo(att)) await startAttendance(att.id);
+        else if (!(await pedirCodigoEIniciar(att))) return;
         // Comecar a atender E dizer que voce esta trabalhando (decisao da
         // Alexia, 2026-08-26). Antes o `work_status` so mudava pela mao: dava
         // pra estar com um cliente na cadeira e o status em "Fora" — e a loja,
@@ -1313,6 +1323,19 @@ export default function ProfessionalQueueScreen() {
         </View>
       </Modal>
 
+      {pedidoDeCodigo && (
+        <CodigoDeInicioModal
+          cliente={pedidoDeCodigo.att.clientName}
+          iniciar={async (corpo) => {
+            await startAttendance(pedidoDeCodigo.att.id, corpo);
+          }}
+          aoTerminar={(iniciou) => {
+            const { resolver } = pedidoDeCodigo;
+            setPedidoDeCodigo(null);
+            resolver(iniciou);
+          }}
+        />
+      )}
     </View>
   );
 }
