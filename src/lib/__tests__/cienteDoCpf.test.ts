@@ -1,4 +1,12 @@
-import { avisoCpfAoAbrir, cienteDoCpf, ERRO_CPF_SEM_PRAZO, ultimoDiaDoCpf } from "@lib/cienteDoCpf";
+import {
+  _zerarDiaNaMemoria,
+  avisoCpfAoAbrir,
+  avisoDoCpfDoDia,
+  CHAVE_DIA_DO_AVISO,
+  diaLocal,
+  ERRO_CPF_SEM_PRAZO,
+  ultimoDiaDoCpf,
+} from "@lib/cienteDoCpf";
 import { TEXTO_CPF_PENDENTE } from "@lib/gateway";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
@@ -56,51 +64,86 @@ describe("avisoCpfAoAbrir", () => {
   });
 });
 
-describe("cienteDoCpf (DEC-283: Atualizar e X)", () => {
+describe("avisoDoCpfDoDia (DEC-283: Atualizar e X; DEC-323: uma vez por dia)", () => {
   const gateway = async () => ({ connected: true, cpf_pending: true, cpf_deadline: "2026-12-07T03:00:00Z" });
-  it("sem pendencia: abre direto, sem caixa", async () => {
-    const avisoImpl = jest.fn();
-    await expect(cienteDoCpf({ gateway: async () => ({ connected: true, cpf_pending: false }), avisoImpl })).resolves.toBe(true);
-    expect(avisoImpl).not.toHaveBeenCalled();
+  const hoje = () => new Date(2026, 11, 11, 9, 0);
+  // armazem falso: comeca vazio a cada teste
+  let guardado: Record<string, string>;
+  const ler = async (k: string) => guardado[k] ?? null;
+  const gravar = async (k: string, v: string) => {
+    guardado[k] = v;
+    return true;
+  };
+  beforeEach(() => {
+    guardado = {};
+    _zerarDiaNaMemoria();
   });
-  it("Atualizar: abre e leva ao cadastro do CPF", async () => {
+  const base = { ler, gravar, hoje };
+
+  it("diaLocal: AAAA-MM-DD do aparelho", () => {
+    expect(diaLocal(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+  });
+  it("sem pendencia: nada, e o dia nao e gasto", async () => {
+    const avisoImpl = jest.fn();
+    await expect(avisoDoCpfDoDia({ ...base, gateway: async () => ({ connected: true, cpf_pending: false }), avisoImpl })).resolves.toBe(false);
+    expect(avisoImpl).not.toHaveBeenCalled();
+    expect(guardado[CHAVE_DIA_DO_AVISO]).toBeUndefined();
+  });
+  it("Atualizar: leva ao cadastro do CPF e guarda o dia", async () => {
     const avisoImpl = jest.fn().mockResolvedValue("acao");
     const irParaOCpf = jest.fn();
-    await expect(cienteDoCpf({ gateway, avisoImpl, irParaOCpf })).resolves.toBe(true);
+    await expect(avisoDoCpfDoDia({ ...base, gateway, avisoImpl, irParaOCpf })).resolves.toBe(true);
     expect(avisoImpl).toHaveBeenCalledWith(expect.objectContaining({ acao: "Atualizar", tipo: "atencao", titulo: "Informe o seu CPF" }));
-    expect(avisoImpl.mock.calls[0][0]).not.toHaveProperty("confirmar");
     expect(irParaOCpf).toHaveBeenCalledTimes(1);
+    expect(guardado[CHAVE_DIA_DO_AVISO]).toBe("2026-12-11");
   });
-  it("X (ou Voltar): abre, sem ir ao cadastro", async () => {
+  it("X (ou Voltar): fecha, sem ir ao cadastro", async () => {
     const irParaOCpf = jest.fn();
-    await expect(cienteDoCpf({ gateway, avisoImpl: jest.fn().mockResolvedValue("fechar"), irParaOCpf })).resolves.toBe(true);
+    await expect(avisoDoCpfDoDia({ ...base, gateway, avisoImpl: jest.fn().mockResolvedValue("fechar"), irParaOCpf })).resolves.toBe(true);
     expect(irParaOCpf).not.toHaveBeenCalled();
+  });
+  it("uma vez por dia: no mesmo dia nao abre de novo; no dia seguinte abre", async () => {
+    const avisoImpl = jest.fn().mockResolvedValue("fechar");
+    await avisoDoCpfDoDia({ ...base, gateway, avisoImpl });
+    await expect(avisoDoCpfDoDia({ ...base, gateway, avisoImpl })).resolves.toBe(false);
+    expect(avisoImpl).toHaveBeenCalledTimes(1);
+    _zerarDiaNaMemoria();
+    await expect(avisoDoCpfDoDia({ ...base, gateway, avisoImpl })).resolves.toBe(false); // o armazem lembra
+    await expect(avisoDoCpfDoDia({ ...base, hoje: () => new Date(2026, 11, 12, 8, 0), gateway, avisoImpl })).resolves.toBe(true);
+    expect(avisoImpl).toHaveBeenCalledTimes(2);
+  });
+  it("sem o armazem (build sem o nativo): a memoria segura o mesmo dia", async () => {
+    const avisoImpl = jest.fn().mockResolvedValue("fechar");
+    const semArmazem = { hoje, ler: async () => null, gravar: async () => false };
+    await avisoDoCpfDoDia({ ...semArmazem, gateway, avisoImpl });
+    await expect(avisoDoCpfDoDia({ ...semArmazem, gateway, avisoImpl })).resolves.toBe(false);
+    expect(avisoImpl).toHaveBeenCalledTimes(1);
   });
   it("Atualizar sem deps de rota: empurra Dados pessoais com o campo do CPF aberto", async () => {
     const { router } = jest.requireMock("expo-router");
     router.push.mockClear?.();
-    await cienteDoCpf({ gateway, avisoImpl: jest.fn().mockResolvedValue("acao") });
+    await avisoDoCpfDoDia({ ...base, gateway, avisoImpl: jest.fn().mockResolvedValue("acao") });
     expect(router.push).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: "/(professional)/settings-account", params: { aviso: "cpf", editar: "cpf" } })
     );
   });
-  it("pendente sem prazo: abre direto, sem caixa, e reporta", async () => {
+  it("pendente sem prazo: sem caixa, e reporta", async () => {
     const avisoImpl = jest.fn();
     const reportar = jest.fn();
-    await expect(cienteDoCpf({ gateway: async () => ({ connected: true, cpf_pending: true, cpf_deadline: null }), avisoImpl, reportar })).resolves.toBe(true);
+    await expect(avisoDoCpfDoDia({ ...base, gateway: async () => ({ connected: true, cpf_pending: true, cpf_deadline: null }), avisoImpl, reportar })).resolves.toBe(false);
     expect(avisoImpl).not.toHaveBeenCalled();
     expect(reportar).toHaveBeenCalledTimes(1);
   });
-  it("gateway falhou: nao trava a abertura", async () => {
+  it("gateway falhou: nada", async () => {
     const avisoImpl = jest.fn();
-    await expect(cienteDoCpf({ gateway: () => Promise.reject(new Error("x")), avisoImpl })).resolves.toBe(true);
+    await expect(avisoDoCpfDoDia({ ...base, gateway: () => Promise.reject(new Error("x")), avisoImpl })).resolves.toBe(false);
     expect(avisoImpl).not.toHaveBeenCalled();
   });
-  it("sem deps: le o gateway pelo cache do react-query", async () => {
+  it("sem deps: le o gateway pelo cache do react-query e o armazem opcional", async () => {
     const { queryClient } = jest.requireActual("@lib/queryClient");
     const { CHAVE_GATEWAY } = jest.requireActual("@lib/gateway");
     queryClient.setQueryData(CHAVE_GATEWAY, { connected: true, cpf_pending: false });
-    await expect(cienteDoCpf()).resolves.toBe(true);
+    await expect(avisoDoCpfDoDia()).resolves.toBe(false);
     queryClient.clear();
   });
 });

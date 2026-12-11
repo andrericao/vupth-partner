@@ -66,7 +66,6 @@ import { escolherAtendimentoAtual } from "@lib/atendimentoAtual";
 import { finalizarAtendimento } from "@lib/finalizar";
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
 import { fechaFilaAoSair, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
-import { cienteDoCpf } from "@lib/cienteDoCpf";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
@@ -552,8 +551,8 @@ export default function ProfessionalQueueScreen() {
     // continua, mas ninguem novo entra — e pode fechar a loja junto.
     // (Confirmacao assimetrica: e a decisao da design no DS3, 31/08.)
     if (!aceitandoNovos) {
-      // aviso-cpf-ao-abrir (DEC-273/283): sem CPF, o aviso com o prazo; Atualizar e X abrem.
-      if (await cienteDoCpf()) aplicarAceitando(true);
+      // O aviso do CPF saiu daqui: abre uma vez por dia, na abertura do app (DEC-323).
+      aplicarAceitando(true);
       return;
     }
     // ⚠️ `confirmar()` e nao `Alert.alert` com botoes: o react-native-web nao

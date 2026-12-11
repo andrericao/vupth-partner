@@ -25,6 +25,7 @@ import { pedirParaNaoTraduzir } from "@lib/naoTraduzir";
 import { instalarDialogoNativo } from "@lib/alertNativo";
 import { DialogoVupth } from "@components/DialogoVupth";
 import { ReativarContaDoApp } from "@components/ReativarContaDoApp";
+import { PortaoDosTermos } from "@components/PortaoDosTermos";
 import { CortinaDeMarca } from "@components/CortinaDeMarca";
 import { useFonteStore } from "@store/fonte.store";
 import { useTemaStore } from "@store/tema.store";
@@ -210,6 +211,9 @@ export default function RootLayout() {
             {/* desativar-conta (c0f5b17): "Reativar / So consultar" no login de
                 conta desativada e no 403 ACCOUNT_DEACTIVATED de qualquer tela. */}
             <ReativarContaDoApp />
+            {/* leitura-obrigatoria-na-virada (PAR-19, DEC-323): gateway ligado e termos nao
+                lidos -> a tela sem saida ate o "Li", para o dono e o profissional. */}
+            <PortaoDosTermos />
             {/* A cortina da abertura: ACIMA de tudo e fora do Slot, para sobreviver
                 a troca de rota enquanto cobre a tela (ver CortinaDeMarca.tsx). */}
             <CortinaDeMarca />

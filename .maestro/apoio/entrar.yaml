@@ -33,3 +33,20 @@ appId: ${APP_ID}
 - tapOn:
     id: "login-submit"
     waitToSettleTimeoutMs: 1000
+# PAR-19 (DEC-323): depois do login, a leitura dos termos (se houver versao nova) e o
+# aviso do CPF do dia. Os dois so agem quando aparecem (ate 10 s cada para aparecer).
+- extendedWaitUntil:
+    visible:
+      id: "portao-dos-termos"
+    timeout: 10000
+    optional: true
+- runFlow:
+    file: ler_os_termos.yaml
+# O aviso do CPF vem depois da leitura e do gateway: da ate 10 s para ele aparecer.
+- extendedWaitUntil:
+    visible:
+      id: "dialogo-fechar"
+    timeout: 10000
+    optional: true
+- runFlow:
+    file: ciente_do_cpf.yaml
