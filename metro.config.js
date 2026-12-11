@@ -29,6 +29,14 @@ const path = require("path");
 const defaultResolveRequest = nativeWindConfig.resolver.resolveRequest;
 
 nativeWindConfig.resolver.resolveRequest = (context, moduleName, platform) => {
+  // decode-uri-component 0.5.1 é só ESM e o query-string 7 o pede com
+  // require: em todas as plataformas, passa pela ponte em shims/.
+  if (moduleName === "decode-uri-component") {
+    return {
+      type: "sourceFile",
+      filePath: path.resolve(__dirname, "shims/decode-uri-component.js"),
+    };
+  }
   if (platform === "web" && moduleName === "expo-secure-store") {
     return {
       type: "sourceFile",
