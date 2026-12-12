@@ -10,6 +10,8 @@ export type ResumoDePendencias = {
   taxas: number | null;
   divida: number;
   simulada: number;
+  /** abatimento-na-divida (DEC-343): o que os servicos pagos pelo Asaas abateram da divida no periodo. */
+  abatido: number;
 };
 
 const numero = (v: unknown): number | null => {
@@ -25,7 +27,20 @@ export function resumoDePendencias(r: ProfessionalReport | null | undefined): Re
   const divida = numero(r.pending_debt_total);
   const simulada = numero(r.pending_debt_simulated_total);
   if (recebe === null && taxas === null && divida === null && simulada === null) return null;
-  return { recebe, taxas, divida: divida ?? 0, simulada: simulada ?? 0 };
+  // DEC-343: o abatimento vem no `pending_debt` do corte, negativo, e o total do
+  // periodo ja o desconta. A tela mostra os dois lados: a divida (so os cortes
+  // por fora) e o abatido (os cortes pagos pelo Asaas).
+  const abatido = (r.cuts ?? []).reduce((soma, c) => {
+    const v = numero(c.pending_debt) ?? 0;
+    return v < 0 ? soma - v : soma;
+  }, 0);
+  return {
+    recebe,
+    taxas,
+    divida: Math.max(0, (divida ?? 0) + abatido),
+    simulada: simulada ?? 0,
+    abatido: Math.round(abatido * 100) / 100,
+  };
 }
 
 /**
@@ -55,6 +70,7 @@ export function partesDoCorte(c: CorteDoRelatorio): ParteDoCorte[] {
   if (recebe !== null) partes.push({ texto: `Recebe ${formatarReais(recebe)}`, taxa: false });
   if (taxas !== null) partes.push({ texto: `Taxas ${formatarReais(taxas)}`, taxa: true });
   if (divida > 0) partes.push({ texto: `Dívida ${formatarReais(divida)}`, taxa: false });
+  else if (divida < 0) partes.push({ texto: `Abatido da dívida ${formatarReais(-divida)}`, taxa: false });
   else if (simulada > 0) partes.push({ texto: `Dívida ${formatarReais(simulada)} (teste)`, taxa: false });
   return partes;
 }

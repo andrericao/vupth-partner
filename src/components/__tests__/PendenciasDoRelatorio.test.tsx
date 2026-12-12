@@ -30,6 +30,23 @@ describe("PendenciasDoRelatorio", () => {
     expect(r.getByText("Recebe R$ 27,00 · Taxas R$ 3,00 · Dívida R$ 2,90")).toBeTruthy();
   });
 
+  it("abatimento-na-divida (DEC-343): o abatido aparece a parte e no corte", () => {
+    const report = {
+      ...BASE,
+      receives_total: 52,
+      pending_debt_total: -2.1,
+      cuts: [
+        { attendance_id: "a", receives: 27, pending_debt: 2.9 },
+        { attendance_id: "b", receives: 25, pending_debt: -5 },
+      ],
+    };
+    const r = render(<PendenciasDoRelatorio report={report} />);
+    fireEvent.press(r.getByTestId("pendencias-secao-titulo"));
+    expect(r.getByTestId("pendencias-divida").props.children).toBe("R$ 2,90");
+    expect(r.getByTestId("pendencias-abatido").props.children).toBe("R$ 5,00");
+    expect(r.getByText("Recebe R$ 25,00 · Abatido da dívida R$ 5,00")).toBeTruthy();
+  });
+
   it("sem divida real, a de teste aparece marcada", () => {
     const r = render(
       <PendenciasDoRelatorio report={{ ...BASE, receives_total: 54, fees_total: 6, pending_debt_simulated_total: 5.8 }} />

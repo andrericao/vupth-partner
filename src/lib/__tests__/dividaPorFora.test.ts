@@ -1,5 +1,12 @@
 import { api } from "@lib/api";
-import { buscarDivida, textoDaDivida, type DividaPorFora } from "@lib/dividaPorFora";
+import {
+  buscarDivida,
+  textoDaDivida,
+  ehAbatimento,
+  abatimentoAAbater,
+  itensDaDivida,
+  type DividaPorFora,
+} from "@lib/dividaPorFora";
 
 jest.mock("@lib/api", () => ({ api: { get: jest.fn() }, getApiErrorMessage: (_e: any, f: string) => f }));
 
@@ -45,5 +52,27 @@ describe("dividaPorFora", () => {
     const t = textoDaDivida({ ...BASE, open_amount: 26.1, over_limit: true, pix_copy_paste: "000201" });
     expect(t?.detalhe).toMatch(/Passou de R\$ 25,00/);
     expect(t?.pix).toBe("000201");
+  });
+});
+
+describe("abatimento-na-divida (DEC-343)", () => {
+  const abat = (status: string) => ({ attendance_id: status, amount: -5, origin: "ABATEMENT", status });
+  it("reconhece o abatimento e o que ainda esta a abater", () => {
+    expect(ehAbatimento({ origin: "abatement" })).toBe(true);
+    expect(ehAbatimento({ origin: "CASH" })).toBe(false);
+    expect(ehAbatimento({ origin: null })).toBe(false);
+    expect(abatimentoAAbater(abat("PENDING"))).toBe(true);
+    expect(abatimentoAAbater(abat("OPEN"))).toBe(false);
+    expect(abatimentoAAbater({ origin: "CASH", status: "PENDING" })).toBe(false);
+  });
+  it("o abatimento cancelado some da lista; o resto fica", () => {
+    const itens = [
+      { attendance_id: "d", amount: 2.9, origin: "CASH", status: "OPEN" },
+      abat("PENDING"),
+      abat("OPEN"),
+      abat("CANCELED"),
+    ];
+    expect(itensDaDivida(itens).map((i) => i.attendance_id)).toEqual(["d", "PENDING", "OPEN"]);
+    expect(itensDaDivida(null)).toEqual([]);
   });
 });

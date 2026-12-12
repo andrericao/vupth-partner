@@ -24,12 +24,13 @@ describe("pendenciasDoRelatorio", () => {
       pending_debt_total: 2.9,
       pending_debt_simulated_total: 0,
     });
-    expect(r).toEqual({ recebe: 54, taxas: 6, divida: 2.9, simulada: 0 });
+    expect(r).toEqual({ recebe: 54, taxas: 6, divida: 2.9, simulada: 0, abatido: 0 });
     expect(resumoDePendencias({ ...BASE, receives_total: "10" as any, pending_debt_simulated_total: 5.8 })).toEqual({
       recebe: 10,
       taxas: null,
       divida: 0,
       simulada: 5.8,
+      abatido: 0,
     });
   });
 
@@ -63,5 +64,31 @@ describe("pendenciasDoRelatorio", () => {
     expect(horaDoCorte({ finished_at: new Date(2026, 9, 23, 14, 5).toISOString() })).toBe("14:05");
     expect(horaDoCorte({ finished_at: null })).toBe("");
     expect(horaDoCorte({ finished_at: "lixo" })).toBe("");
+  });
+});
+
+describe("abatimento-na-divida (DEC-343)", () => {
+  it("o total ja desconta o abatimento: a tela mostra a divida e o abatido a parte", () => {
+    const r = resumoDePendencias({
+      ...BASE,
+      pending_debt_total: -2.1,
+      cuts: [
+        { attendance_id: "a1", pending_debt: 2.9 },
+        { attendance_id: "a2", pending_debt: -5 },
+        { attendance_id: "a3", pending_debt: null },
+      ],
+    } as any);
+    expect(r).toMatchObject({ divida: 2.9, abatido: 5 });
+  });
+
+  it("sem cortes abatidos, nada muda", () => {
+    const r = resumoDePendencias({ ...BASE, pending_debt_total: 2.9, cuts: [{ attendance_id: "a1", pending_debt: 2.9 }] } as any);
+    expect(r).toMatchObject({ divida: 2.9, abatido: 0 });
+  });
+
+  it("o corte pago pelo Asaas diz quanto abateu", () => {
+    expect(linhaDoCorte({ attendance_id: "a", receives: 25, pending_debt: -5 })).toBe(
+      "Recebe R$ 25,00 · Abatido da dívida R$ 5,00"
+    );
   });
 });

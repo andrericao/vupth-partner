@@ -37,7 +37,7 @@ import { AbasDoRelatorio, type AbaDoRelatorio } from "@components/AbasDoRelatori
 import { DadosDaFilaCard } from "@components/DadosDaFilaCard";
 import { buscarDadosDaFila } from "@lib/dadosDaFila";
 import { DividasDoRelatorio } from "@components/DividasDoRelatorio";
-import { buscarDivida, CHAVE_DIVIDA } from "@lib/dividaPorFora";
+import { buscarDivida, CHAVE_DIVIDA, ehAbatimento, itensDaDivida } from "@lib/dividaPorFora";
 import { buscarAvisoDeTaxas, CHAVE_AVISO_DE_TAXAS } from "@lib/avisoDeTaxas";
 import { LinhaDoPagamento } from "@components/LinhaDoPagamento";
 import { usePagamentosPendentes } from "@hooks/usePagamentosPendentes";
@@ -457,7 +457,8 @@ export default function MyDayScreen() {
             aba={aba}
             onMudar={setAba}
             pendentes={pagamentos.length + premiosAbertos.length}
-            dividas={divida?.items?.length ?? 0}
+            // DEC-343: o abatimento nao e divida; a contagem da aba so leva as dividas.
+            dividas={itensDaDivida(divida?.items).filter((i) => !ehAbatimento(i)).length}
             precisaConferir={aguardando > 0}
           />
 

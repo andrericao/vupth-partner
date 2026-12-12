@@ -64,3 +64,26 @@ export function textoDaDivida(d: DividaPorFora | null | undefined) {
   }
   return null;
 }
+
+type ItemDaDivida = DividaPorFora["items"][number];
+
+/** abatimento-na-divida (DEC-343): a linha negativa de um servico pago pelo Asaas. */
+export function ehAbatimento(i: Pick<ItemDaDivida, "origin">): boolean {
+  return (i.origin ?? "").toUpperCase() === "ABATEMENT";
+}
+
+/** Abatimento ainda nao pago (a cobranca do Asaas nao foi confirmada): nao conta no saldo. */
+export function abatimentoAAbater(i: Pick<ItemDaDivida, "origin" | "status">): boolean {
+  return ehAbatimento(i) && (i.status ?? "").toUpperCase() === "PENDING";
+}
+
+/**
+ * As linhas que a lista mostra. O abatimento cancelado (cobranca cancelada,
+ * estornada ou quitada a mao) some: nada foi abatido. O `open_amount` ja vem
+ * com o abatimento descontado; o app nao soma nada.
+ */
+export function itensDaDivida(items: ItemDaDivida[] | null | undefined): ItemDaDivida[] {
+  return (items ?? []).filter(
+    (i) => !(ehAbatimento(i) && (i.status ?? "").toUpperCase() === "CANCELED")
+  );
+}
