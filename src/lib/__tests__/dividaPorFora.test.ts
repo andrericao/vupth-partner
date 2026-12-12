@@ -1,6 +1,7 @@
 import { api } from "@lib/api";
 import {
   buscarDivida,
+  buscarHistoricoDaDivida,
   textoDaDivida,
   ehAbatimento,
   abatimentoAAbater,
@@ -74,5 +75,25 @@ describe("abatimento-na-divida (DEC-343)", () => {
     ];
     expect(itensDaDivida(itens).map((i) => i.attendance_id)).toEqual(["d", "PENDING", "OPEN"]);
     expect(itensDaDivida(null)).toEqual([]);
+  });
+});
+
+describe("historico-de-dividas (DEC-348)", () => {
+  it("le GET /professional/me/debt/history com as datas do periodo e normaliza", async () => {
+    (api.get as jest.Mock).mockResolvedValueOnce({
+      data: { date_from: "2026-12-06", date_to: "2026-12-12", debt_amount: "7.9", abated_amount: "5", settled_amount: null, items: null },
+    });
+    const h = await buscarHistoricoDaDivida("2026-12-06", "2026-12-12");
+    expect(api.get).toHaveBeenCalledWith("/professional/me/debt/history", {
+      params: { dateFrom: "2026-12-06", dateTo: "2026-12-12" },
+    });
+    expect(h).toMatchObject({ debt_amount: 7.9, abated_amount: 5, settled_amount: 0, items: [] });
+  });
+
+  it("falha ou resposta vazia: null (a secao some)", async () => {
+    (api.get as jest.Mock).mockRejectedValueOnce(new Error("x"));
+    expect(await buscarHistoricoDaDivida("a", "b")).toBeNull();
+    (api.get as jest.Mock).mockResolvedValueOnce({ data: null });
+    expect(await buscarHistoricoDaDivida("a", "b")).toBeNull();
   });
 });

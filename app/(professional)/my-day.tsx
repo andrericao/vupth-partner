@@ -37,7 +37,8 @@ import { AbasDoRelatorio, type AbaDoRelatorio } from "@components/AbasDoRelatori
 import { DadosDaFilaCard } from "@components/DadosDaFilaCard";
 import { buscarDadosDaFila } from "@lib/dadosDaFila";
 import { DividasDoRelatorio } from "@components/DividasDoRelatorio";
-import { buscarDivida, CHAVE_DIVIDA, ehAbatimento, itensDaDivida } from "@lib/dividaPorFora";
+import { HistoricoDeDividas } from "@components/HistoricoDeDividas";
+import { buscarDivida, buscarHistoricoDaDivida, CHAVE_DIVIDA, ehAbatimento, itensDaDivida } from "@lib/dividaPorFora";
 import { buscarAvisoDeTaxas, CHAVE_AVISO_DE_TAXAS } from "@lib/avisoDeTaxas";
 import { LinhaDoPagamento } from "@components/LinhaDoPagamento";
 import { usePagamentosPendentes } from "@hooks/usePagamentosPendentes";
@@ -326,6 +327,8 @@ export default function MyDayScreen() {
   } = useRelatorioDoPeriodo("profissional", professional?.id, period, fetchMyReport, diaEscolhido);
   // dados-da-fila-no-relatorio (DEC-310): rota separada, mesmo periodo.
   const { dados: dadosDaFila } = useRelatorioDoPeriodo("fila", professional?.id, period, buscarDadosDaFila, diaEscolhido);
+  // historico-de-dividas (DEC-348): as dividas e abatimentos do mesmo periodo.
+  const { dados: historicoDaDivida } = useRelatorioDoPeriodo("dividas", professional?.id, period, buscarHistoricoDaDivida, diaEscolhido);
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -597,6 +600,7 @@ export default function MyDayScreen() {
                 <SaldosComOApp report={report} taxasAtivas={taxasAtivas} />
                 <NaoRealizadosCard naoRealizados={report?.notRealized} concluidosComAtraso={report?.finishedLate} />
                 <DadosDaFilaCard dados={dadosDaFila} />
+                <HistoricoDeDividas historico={historicoDaDivida} />
                 {avisoDoPrecoAntigo(precoAntigo) && (
                   <View className="bg-vupth-warning p-3 rounded-card">
                     <Text className="font-body text-xs text-vupth-onAccentPeach">{avisoDoPrecoAntigo(precoAntigo)}</Text>

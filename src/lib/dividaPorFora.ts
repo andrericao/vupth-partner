@@ -19,7 +19,27 @@ export type DividaPorFora = {
     status?: string | null;
     simulated?: boolean;
     created_at?: string | null;
+    // detalhe-da-divida (Backend #168, DEC-347): o atendimento de cada linha.
+    service_names?: string[] | null;
+    client_name?: string | null;
+    attendance_at?: string | null;
+    paid_amount?: number | null;
+    payment_method?: string | null;
+    professional_share?: number | null;
+    app_fee?: number | null;
+    abated_at?: string | null;
+    settled_at?: string | null;
   }[];
+};
+
+/** historico-de-dividas (DEC-348): o que nasceu, foi abatido e foi quitado no periodo. */
+export type HistoricoDaDivida = {
+  date_from: string;
+  date_to: string;
+  debt_amount: number;
+  abated_amount: number;
+  settled_amount: number;
+  items: DividaPorFora["items"];
 };
 
 export const CHAVE_DIVIDA = ["professional-debt"] as const;
@@ -34,6 +54,31 @@ export async function buscarDivida(): Promise<DividaPorFora | null> {
       simulated_amount: Number(data.simulated_amount) || 0,
       limit: Number(data.limit) || 25,
       over_limit: !!data.over_limit,
+      items: Array.isArray(data.items) ? data.items : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * DEC-348: o historico de dividas e abatimentos de um periodo (dia, semana, mes), com as
+ * mesmas datas do Historico. Falhou: null (a secao some, o resto da tela segue).
+ */
+export async function buscarHistoricoDaDivida(
+  dateFrom: string,
+  dateTo: string
+): Promise<HistoricoDaDivida | null> {
+  try {
+    const { data } = await api.get<HistoricoDaDivida>("/professional/me/debt/history", {
+      params: { dateFrom, dateTo },
+    });
+    if (!data) return null;
+    return {
+      ...data,
+      debt_amount: Number(data.debt_amount) || 0,
+      abated_amount: Number(data.abated_amount) || 0,
+      settled_amount: Number(data.settled_amount) || 0,
       items: Array.isArray(data.items) ? data.items : [],
     };
   } catch {

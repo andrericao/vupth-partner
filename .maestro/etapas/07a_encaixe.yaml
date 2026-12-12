@@ -296,7 +296,40 @@ appId: ${APP_ID}
     visible:
       id: "dividas-do-relatorio"
     timeout: 20000
-    label: "07.23e1 · a aba Dívidas abre (lista ou 'Nenhuma dívida')"
+    label: "07.23e1 · a aba Dívidas abre (lista ou 'Não existem pagamentos pendentes')"
+# modal-da-divida (DEC-347): com divida, a linha abre o modal do atendimento; sem nada,
+# a aba diz so "Não existem pagamentos pendentes".
+- runFlow:
+    when:
+      visible:
+        id: "(divida|abatimento)-.*"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "(divida|abatimento)-.*"
+          index: 0
+          label: "07.23e2 · toca na primeira linha da divida"
+      - extendedWaitUntil:
+          visible: "(Taxa do app não paga|.*abatidos da dívida).*"
+          timeout: 15000
+          label: "07.23e3 · o modal mostra a taxa somada a divida (ou o abatimento)"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: 07.23e3_modal-da-divida
+            O_QUE: o modal da divida (servico, cliente, data e hora, pago, forma, sua parte, taxa)
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+    label: "07.23e2 · modal da divida, se houver divida"
+- runFlow:
+    when:
+      notVisible:
+        id: "(divida|abatimento)-.*"
+    commands:
+      - assertVisible:
+          id: "dividas-vazio"
+          text: "Não existem pagamentos pendentes"
+    label: "07.23e4 · sem divida: Não existem pagamentos pendentes"
 # Log 2026-10-31_222450 (07.24): o passo de voltar ao Histórico tinha ficado só como
 # um `label` repetido, e a Semana/Mês (do Histórico) não aparecia na aba Dívidas.
 - tapOn:
@@ -331,3 +364,25 @@ appId: ${APP_ID}
       NOME: 07.28_expediente-mes
       O_QUE: o card Expediente no Mes (total trabalhado)
     label: "07.28 · expediente · print Mes"
+
+# historico-de-dividas (DEC-348): as dividas e abatimentos do periodo ficam no Historico.
+- scrollUntilVisible:
+    element:
+      id: "historico-de-dividas-titulo"
+    direction: DOWN
+    timeout: 30000
+    label: "07.29 · rola ate Dívidas do período"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "historico-de-dividas-titulo"
+    label: "07.30 · abre Dívidas do período"
+- extendedWaitUntil:
+    visible: "Dívida no período"
+    timeout: 15000
+    label: "07.31 · os totais do periodo aparecem"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: 07.31_dividas-do-periodo
+      O_QUE: Dívidas do período no Mes (totais e linhas)
+    label: "07.31 · print Dívidas do período"
