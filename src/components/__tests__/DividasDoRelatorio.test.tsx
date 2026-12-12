@@ -80,7 +80,10 @@ describe("DividasDoRelatorio (DEC-347)", () => {
     fireEvent.press(getByTestId("divida-a2"));
     await waitFor(() => expect(abrir).toHaveBeenCalled());
     expect(abrir.mock.calls[0][0].mensagem).toBe("Taxa do app não paga: R$ 2,90, somada à sua dívida (teste).");
-    expect(abrir.mock.calls[0][0].linhas).toEqual([{ rotulo: "Forma", valor: "fora do app" }]);
+    expect(abrir.mock.calls[0][0].linhas).toEqual([
+      { rotulo: "Data e hora", valor: dataEHora("2026-10-21T15:00:00Z") },
+      { rotulo: "Forma", valor: "fora do app" },
+    ]);
   });
 
   it("datas e formas: valores soltos", () => {
