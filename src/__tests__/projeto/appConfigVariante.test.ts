@@ -40,6 +40,15 @@ describe("app.config.js: variante", () => {
     expect(c.name).toBe("VUPTH preview");
   });
 
+  it("APP_VARIANT=teste vira o VUPTH teste, com o google-services dele (DEC-349)", () => {
+    const c = rodar({ APP_VARIANT: "teste" });
+    expect(c.android.package).toBe("com.vupth.partner.teste");
+    expect(c.ios.bundleIdentifier).toBe("com.vupth.partner.teste");
+    expect(c.name).toBe("VUPTH teste");
+    expect(c.android.googleServicesFile).toBe("./google-services-teste.json");
+    expect(rodar({ APP_VARIANT: "preview" }).android.googleServicesFile).toBeUndefined();
+  });
+
   it("EAS_BUILD_PROFILE continua valendo sozinho (dentro do EAS)", () => {
     expect(rodar({ EAS_BUILD_PROFILE: "preview" }).android.package).toBe("com.vupth.partner.preview");
     expect(rodar({ EAS_BUILD_PROFILE: "development" }).android.package).toBe("com.vupth.partner.dev");
@@ -58,6 +67,8 @@ describe("eas.json e CI: a variante vem do env", () => {
   it("preview e development declaram APP_VARIANT; producao e prod-apk nao", () => {
     expect(eas.build.preview.env.APP_VARIANT).toBe("preview");
     expect(eas.build.development.env.APP_VARIANT).toBe("development");
+    expect(eas.build.teste).toMatchObject({ extends: "preview", channel: "teste" });
+    expect(eas.build.teste.env).toMatchObject({ APP_VARIANT: "teste", EXPO_PUBLIC_API_ENV: "staging" });
     expect(eas.build.production.env.APP_VARIANT).toBeUndefined();
     expect(eas.build["prod-apk"].env.APP_VARIANT).toBeUndefined();
   });

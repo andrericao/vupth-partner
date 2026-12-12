@@ -42,6 +42,7 @@ export type ApiEnv = "local" | "dev" | "staging" | "prod";
 export const CANAL_PARA_ENV: Record<string, ApiEnv> = {
   development: "staging",
   preview: "staging",
+  teste: "staging",
   production: "prod",
 };
 
