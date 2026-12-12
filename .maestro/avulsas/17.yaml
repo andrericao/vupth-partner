@@ -1,5 +1,6 @@
 # Etapa 17 AVULSA (bateria-nao-para, Andre 03/10): prepara pela API o estado
-# que ela espera, abre o app do zero e roda etapas/17_agenda_pelo_profissional.yaml. O setup.sh
+# que ela espera (ETAPA 5: so o servico; a 6 poe cliente na fila e da 409
+# PAYMENT_PENDING com a cliente da avulsa 06), abre o app do zero e roda etapas/17_agenda_pelo_profissional.yaml. O setup.sh
 # roda as oito em sequencia com a mesma TAG e segue depois de uma falha.
 # Gerado junto com as demais — mudar o cabecalho nas oito.
 appId: ${APP_ID}
@@ -31,7 +32,7 @@ env:
     file: ../scripts/preparo.js
     env:
       TAG: ${output.TAG}
-      ETAPA: "6"
+      ETAPA: "5"
     label: "17.A6 · preparo pela API (o que as etapas anteriores deixariam)"
 - runFlow:
     file: ../apoio/abrir_com_ota.yaml
