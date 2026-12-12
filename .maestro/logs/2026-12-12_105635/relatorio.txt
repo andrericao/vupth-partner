@@ -1,0 +1,28 @@
+Rodada 2026-12-12_105635 · TAG 105635 · commit esperado 1da20e1,3b02fd9,62d7b4a
+✅ 00_atualizacao
+✅ etapa_00b_fumaca
+⏭  etapa_01a (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_01b (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_02 (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_03 (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_04a (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_04b (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_05a (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_05b (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_06 (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_07a (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_07b (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_07c (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_08a (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_08b (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_09 (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_10a (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_10b (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_11 (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_12 (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_14 (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_15a (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_15b (já passou no 3b02fd9 — a completa roda de novo)
+⏭  etapa_16 (já passou no 3b02fd9 — a completa roda de novo)
+❌ etapa_17 — parou em 17.21 · aviso Horario marcado
+   print: .maestro/logs/2026-12-12_105635/FALHA_17.21_aviso-horario-marcado.png
