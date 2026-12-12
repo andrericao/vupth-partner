@@ -1,7 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithProvider } from "../../test-utils/renderWithProvider";
-import { DividasDoRelatorio, dataCurta, origemDaDivida } from "../DividasDoRelatorio";
+import { DividasDoRelatorio, dataCurta, origemDaDivida, linhaDaDivida } from "../DividasDoRelatorio";
 import { buscarDivida } from "@lib/dividaPorFora";
 
 jest.mock("@lib/dividaPorFora", () => ({
@@ -52,5 +52,36 @@ describe("DividasDoRelatorio", () => {
     expect(dataCurta("2026-10-20T15:00:00Z")).toBe("20/10");
     expect(origemDaDivida("card")).toBe("cartão");
     expect(origemDaDivida("outro")).toBe("fora do app");
+  });
+});
+
+describe("abatimento-na-divida (DEC-343)", () => {
+  it("o abatimento aparece com sinal de menos; o pendente diz a abater; o cancelado some", async () => {
+    (buscarDivida as jest.Mock).mockResolvedValue({
+      ...BASE,
+      open_amount: 2.9,
+      items: [
+        { attendance_id: "d1", amount: 7.9, origin: "CASH", status: "OPEN", created_at: "2026-12-10T15:00:00Z" },
+        { attendance_id: "x1", amount: -5, origin: "ABATEMENT", status: "OPEN", created_at: "2026-12-11T15:00:00Z" },
+        { attendance_id: "x2", amount: -5, origin: "ABATEMENT", status: "PENDING", created_at: "2026-12-12T15:00:00Z" },
+        { attendance_id: "x3", amount: -5, origin: "ABATEMENT", status: "CANCELED", created_at: "2026-12-12T16:00:00Z" },
+      ],
+    });
+    const abrir = jest.fn().mockResolvedValue(0);
+    const { findByTestId, queryByTestId, getByText, getAllByText } = comQuery(<DividasDoRelatorio abrir={abrir} />);
+    await findByTestId("abatimento-x1");
+    expect(queryByTestId("abatimento-x3")).toBeNull();
+    expect(getByText("Abatido da dívida")).toBeTruthy();
+    expect(getByText("A abater da dívida")).toBeTruthy();
+    expect(getAllByText("− R$ 5,00")).toHaveLength(2);
+    fireEvent.press(queryByTestId("abatimento-x2")!);
+    await waitFor(() => expect(abrir).toHaveBeenCalled());
+    expect(abrir.mock.calls[0][0].mensagem).toContain("quando o pagamento for confirmado");
+  });
+
+  it("linhaDaDivida: abatido de teste e valor solto", () => {
+    const l = linhaDaDivida({ attendance_id: "x", amount: "x" as any, origin: "ABATEMENT", status: "OPEN", simulated: true });
+    expect(l.valor).toBe("− R$ 0,00");
+    expect(l.dialogo).toContain("(teste)");
   });
 });

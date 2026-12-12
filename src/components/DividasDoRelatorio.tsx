@@ -4,6 +4,9 @@ import { AvisoDeDivida } from "@components/AvisoDeDivida";
 import {
   buscarDivida,
   CHAVE_DIVIDA,
+  ehAbatimento,
+  abatimentoAAbater,
+  itensDaDivida,
   type DividaPorFora,
 } from "@lib/dividaPorFora";
 import { formatarReais } from "@lib/dinheiro";
@@ -23,6 +26,33 @@ export function dataCurta(iso?: string | null): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+}
+
+/**
+ * abatimento-na-divida (DEC-343): o texto de cada linha. O abatimento (ate R$ 5
+ * de um servico pago pelo Asaas) aparece com sinal de menos; o que ainda espera
+ * a cobranca ser paga vem marcado "a abater" e nao conta no saldo.
+ */
+export function linhaDaDivida(i: Item): { titulo: string; detalhe: string; valor: string; dialogo: string } {
+  const teste = i.simulated ? " (teste)" : "";
+  if (ehAbatimento(i)) {
+    const valor = formatarReais(Math.abs(Number(i.amount) || 0));
+    const aAbater = abatimentoAAbater(i);
+    return {
+      titulo: aAbater ? "A abater da dívida" : "Abatido da dívida",
+      detalhe: `${dataCurta(i.created_at)} · serviço pago pelo app${aAbater ? " · a abater" : ""}`,
+      valor: `− ${valor}`,
+      dialogo: aAbater
+        ? `${dataCurta(i.created_at)} · serviço pago pelo app. ${valor} serão abatidos da dívida quando o pagamento for confirmado.`
+        : `${dataCurta(i.created_at)} · serviço pago pelo app. ${valor} abatidos da dívida com o app${teste}.`,
+    };
+  }
+  return {
+    titulo: "Atendimento recebido por fora",
+    detalhe: `${dataCurta(i.created_at)} · ${origemDaDivida(i.origin)}${i.simulated ? " · teste" : ""}`,
+    valor: formatarReais(i.amount),
+    dialogo: `${dataCurta(i.created_at)} · ${origemDaDivida(i.origin)} · dívida de ${formatarReais(i.amount)} com o app${teste}.`,
+  };
 }
 
 export function origemDaDivida(origin?: string | null): string {
@@ -45,14 +75,13 @@ export function DividasDoRelatorio({
     staleTime: 60_000,
     retry: false,
   });
-  const itens = data?.items ?? [];
+  const itens = itensDaDivida(data?.items);
 
   async function abrirItem(i: Item) {
+    const l = linhaDaDivida(i);
     await abrir({
-      titulo: "Atendimento recebido por fora",
-      mensagem: `${dataCurta(i.created_at)} · ${origemDaDivida(i.origin)} · dívida de ${formatarReais(i.amount)} com o app${
-        i.simulated ? " (teste)" : ""
-      }.`,
+      titulo: l.titulo,
+      mensagem: l.dialogo,
       botoes: [{ texto: "Fechar", estilo: "cancel" as const }],
     });
   }
@@ -72,31 +101,36 @@ export function DividasDoRelatorio({
         </Text>
       ) : (
         <View className="bg-vupth-surface rounded-card px-4">
-          {itens.map((i, n) => (
+          {itens.map((i, n) => {
+            const l = linhaDaDivida(i);
+            const abat = ehAbatimento(i);
+            return (
             <Pressable
-              key={i.attendance_id}
-              testID={`divida-${i.attendance_id}`}
+              key={`${i.attendance_id}-${i.origin ?? ""}`}
+              testID={abat ? `abatimento-${i.attendance_id}` : `divida-${i.attendance_id}`}
               accessibilityRole="button"
               onPress={() => abrirItem(i)}
               className={`flex-row items-center gap-3 py-3 active:opacity-70 ${n > 0 ? "border-t border-vupth-border" : ""}`}
             >
               <View className="flex-1">
                 <Text className="font-body text-sm font-semibold text-vupth-textPrimary">
-                  Atendimento recebido por fora
+                  {l.titulo}
                 </Text>
                 <Text className="font-body text-xs text-vupth-textSecondary">
-                  {dataCurta(i.created_at)} · {origemDaDivida(i.origin)}
-                  {i.simulated ? " · teste" : ""}
+                  {l.detalhe}
                 </Text>
               </View>
-              <Text className="font-heading text-sm text-vupth-danger">
-                {formatarReais(i.amount)}
+              <Text
+                className={`font-heading text-sm ${abat ? "text-vupth-textPrimary" : "text-vupth-danger"}`}
+              >
+                {l.valor}
               </Text>
               <Text className="font-body text-lg text-vupth-textSecondary">
                 ›
               </Text>
             </Pressable>
-          ))}
+            );
+          })}
         </View>
       )}
     </View>
