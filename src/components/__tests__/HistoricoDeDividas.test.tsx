@@ -23,13 +23,13 @@ describe("HistoricoDeDividas (DEC-348)", () => {
 
   it("mostra os totais do periodo e as linhas; cada uma abre o mesmo modal", async () => {
     const abrir = jest.fn().mockResolvedValue(0);
-    const { getByTestId, getByText, queryByTestId } = renderWithProvider(
+    const { getByTestId, getByText, getAllByText, queryByTestId } = renderWithProvider(
       <HistoricoDeDividas historico={HIST} abrir={abrir} />
     );
     fireEvent.press(getByTestId("historico-de-dividas-titulo"));
     expect(getByText("R$ 7,90")).toBeTruthy();
     expect(getByText("R$ 5,00")).toBeTruthy();
-    expect(getByText("R$ 2,90")).toBeTruthy();
+    expect(getAllByText("R$ 2,90")).toHaveLength(2); // Quitado e a linha a1
     expect(getByTestId("historico-divida-a1")).toBeTruthy();
     expect(queryByTestId("historico-abatimento-x2")).toBeNull();
     fireEvent.press(getByTestId("historico-abatimento-x1"));
