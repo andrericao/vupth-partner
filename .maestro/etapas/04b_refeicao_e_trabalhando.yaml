@@ -99,6 +99,16 @@ appId: ${APP_ID}
     text: "Ligado.*"
     label: "04.49 · confere Ligado…"
 
+# profissional-nasce-fora (DEC-344, 12/12): o profissional recem-criado nasce
+# "Fora"; antes a Fila dizia "Trabalhando" com a fila fechada.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "04.49a · vai a Fila"
+- extendedWaitUntil:
+    visible: "Você está: Fora.*"
+    timeout: 20000
+    label: "04.49b · confere Você está: Fora (nasce Fora)"
 # Trabalhando: a loja abre com a chegada do primeiro profissional
 - runFlow:
     file: ../apoio/status.yaml
