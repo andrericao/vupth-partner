@@ -184,6 +184,9 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "07.15 · toca em Iniciar próximo"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "07.15a · codigo de inicio (DEC-303): sem codigo, se pedir"
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000

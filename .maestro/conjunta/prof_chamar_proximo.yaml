@@ -22,6 +22,9 @@ appId: ${APP_ID}
     env:
       RESPOSTA: "Recebi"
     label: "PJ10.03a · pix · Recebi, se perguntar"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "PJ10.03b · codigo de inicio (DEC-303): sem codigo, se pedir"
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000
