@@ -1,5 +1,6 @@
-# aviso-cpf-ao-abrir (DEC-273): sem CPF, abrir a loja ou a fila mostra o aviso com o prazo
-# com "Atualizar" e um X (DEC-283); os dois abrem. A bateria toca no X. Os usuarios da bateria nao tem CPF: com o
+# aviso-cpf-ao-abrir (DEC-273): sem CPF, o aviso com o prazo, com "Atualizar" e um X (DEC-283).
+# DEC-323: abre na primeira abertura do app de cada dia (nao mais ao abrir a loja ou a fila);
+# o entrar.yaml o chama logo depois do login. A bateria toca no X. Os usuarios da bateria nao tem CPF: com o
 # Asaas ligado no staging o aviso aparece; desligado, nao ha caixa e isto nao faz nada.
 # Rode ANTES do fechar_aviso: la o botao 0 seria o "Atualizar", que sai da tela.
 # aviso-cpf-sem-prazo (03/12): o aviso "Informe o seu CPF" sempre traz a data (DD/MM).
@@ -22,7 +23,7 @@ appId: ${APP_ID}
           file: para_o_andre.yaml
           env:
             NOME: CPF_aviso-ao-abrir
-            O_QUE: o aviso do CPF ao abrir a loja ou a fila (DEC-273), com o prazo
+            O_QUE: o aviso do CPF na primeira abertura do dia (DEC-273/323), com o prazo
       # DEC-283: "Atualizar" leva ao cadastro do CPF; o X so fecha e abre o que foi tocado.
       - assertVisible: "Atualizar"
       - tapOn:

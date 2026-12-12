@@ -29,7 +29,6 @@ import type { ProfessionalWithQueue } from "@lib/types";
 import { confirmar } from "@lib/confirmar";
 import { avisoDeAberturaSemProfissional } from "@lib/abertura";
 import { confirmarComArtigo } from "@lib/confirmarComArtigo";
-import { cienteDoCpf } from "@lib/cienteDoCpf";
 import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
 import { linkDaLoja, mensagemDeDivulgacao } from "@lib/linkPublico";
@@ -113,8 +112,7 @@ export default function OwnerDashboardScreen() {
     if (newStatus === "OPEN") {
       const aviso = avisoDeAberturaSemProfissional(professionals);
       if (aviso && !(await confirmarComArtigo({ ...aviso, artigo: "statusEFila" }))) return;
-      // aviso-cpf-ao-abrir (DEC-273/283): sem CPF, o aviso com o prazo; Atualizar e X abrem.
-      if (!(await cienteDoCpf())) return;
+      // O aviso do CPF saiu daqui: abre uma vez por dia, na abertura do app (DEC-323).
     }
 
     // A validacao de "estabelecimento pronto" (>=1 profissional com >=1 servico)
