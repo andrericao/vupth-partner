@@ -1,0 +1,4 @@
+agenda-so-solicitacoes — Minha agenda: dia aberto sem a semana montada, com o aviso de que so chegam solicitacoes
+codigo-de-inicio — o modal do codigo do cliente, com Cliente sem app e Iniciar sem codigo (DEC-303)
+agenda-pelo-profissional_antes — Agendamentos antes de marcar, com o botao Marcar horario
+agenda-pelo-profissional_formulario — Marcar horario preenchido (nome, dia, hora, tolerancia e servico)

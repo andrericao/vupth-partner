@@ -23,6 +23,25 @@ appId: ${APP_ID}
       TAG: ${output.TAG}
       QUEM: Recusado
     label: "07.03 · script pedido_de_encaixe (o que sera recusado)"
+# modal-antes-de-push (PAR-3, DEC-305, PR #188; DEC-338: um aparelho so): com o app aberto,
+# o pedido chega pelo /user/queue/alerts e vira modal (sem push). Print e fecha.
+- extendedWaitUntil:
+    visible:
+      id: "dialogo-cartao"
+    timeout: 30000
+    optional: true
+    label: "07.03m · espera o aviso em modal"
+- runFlow:
+    when:
+      visible:
+        id: "dialogo-cartao"
+    commands:
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: aviso-em-modal
+            O_QUE: "com o app aberto, o pedido chega como modal, sem a notificacao do sistema (DEC-305)"
+    label: "07.03n · print do aviso em modal"
 # card-vale-ate: o pedido de hoje sem horario vence as 23:59 (BAK-1); longe
 # disso (mais de 60 min), o card da Fila diz a hora, nao os minutos. Perto da
 # meia-noite o card mostra os minutos e a conferencia nao roda.
