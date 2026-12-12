@@ -1,0 +1,28 @@
+Rodada 2026-12-12_080626 · TAG 080626 · commit esperado 3b02fd9,62d7b4a
+✅ 00_atualizacao
+✅ etapa_00b_fumaca
+✅ etapa_01a
+✅ etapa_01b
+✅ etapa_02
+✅ etapa_03
+✅ etapa_04a
+✅ etapa_04b
+✅ etapa_05a
+✅ etapa_05b
+✅ etapa_06
+✅ etapa_07a
+✅ etapa_07b
+✅ etapa_07c
+✅ etapa_08a
+✅ etapa_08b
+✅ etapa_09
+✅ etapa_10a
+✅ etapa_10b
+✅ etapa_11
+✅ etapa_12
+✅ etapa_14
+✅ etapa_15a
+✅ etapa_15b
+✅ etapa_16
+❌ etapa_17 — parou em 17.A6 · preparo pela API (o que as etapas anteriores deixariam)
+   print: .maestro/logs/2026-12-12_080626/FALHA_17.A6_preparo-pela-api-o-que-as-etapas-anteriores-deixariam.png
