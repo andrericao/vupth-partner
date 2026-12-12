@@ -2,8 +2,14 @@
 # Client confere que o profissional esta no almoco e o tempo da fila). A
 # refeicao tem de estar na janela: cadastre antes com prof_refeicao.yaml e
 # INICIO = agora. env: NOME (o da refeicao)
+#
+# maestro-39-refeicao (pedido do Client, 12/12): na etapa 39 a pergunta da Fila
+# nao veio (bateria 2026-12-12_162509, PJ11.02). Sem ela, a refeicao comeca pelo
+# "Iniciar refeição agora" de Perfil > Refeições (o mesmo PATCH .../next/start),
+# e o print vai para o Andre: o Client segue conferindo a espera com o almoco.
 appId: ${APP_ID}
 ---
+- evalScript: "${output.REF_INICIADA = '0'}"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-fila"
@@ -14,14 +20,63 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible:
       id: "dialogo-botao-3"
-    timeout: 60000
+    timeout: 30000
+    optional: true
     label: "PJ11.02 · espera a pergunta Hora do ${NOME}"
-- tapOn:
-    waitToSettleTimeoutMs: 3000
-    id: "dialogo-botao-3"
-    label: "PJ11.03 · toca em Iniciar"
-- extendedWaitUntil:
-    notVisible:
-      id: "dialogo-botao-3"
-    timeout: 20000
-    label: "PJ11.04 · a refeicao comecou"
+- runFlow:
+    when:
+      visible:
+        id: "dialogo-botao-3"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "dialogo-botao-3"
+          label: "PJ11.03 · toca em Iniciar"
+      - extendedWaitUntil:
+          notVisible:
+            id: "dialogo-botao-3"
+          timeout: 20000
+          label: "PJ11.04 · a refeicao comecou"
+      - evalScript: "${output.REF_INICIADA = '1'}"
+    label: "PJ11.02a · a pergunta veio: inicia por ela"
+- runFlow:
+    when:
+      true: "${output.REF_INICIADA != '1'}"
+    commands:
+      - runFlow:
+          commands:
+            - runFlow:
+                file: ../apoio/para_o_andre.yaml
+                env:
+                  NOME: refeicao-sem-pergunta-na-fila
+                  O_QUE: "A Fila nao perguntou Hora de... com a refeicao na janela (PJ11.02); a refeicao comeca por Perfil > Refeicoes"
+                label: "PJ11.05 · print: a Fila sem a pergunta"
+            - tapOn:
+                waitToSettleTimeoutMs: 3000
+                id: "aba-perfil"
+                label: "PJ11.06 · toca em aba-perfil"
+            - runFlow:
+                file: ../apoio/fechar_aviso.yaml
+                label: "PJ11.07 · fecha o aviso, se houver"
+            - tapOn:
+                waitToSettleTimeoutMs: 3000
+                text: "Refeições"
+                label: "PJ11.08 · toca em Refeicoes"
+            - scrollUntilVisible:
+                element: "Iniciar refeição agora"
+                direction: DOWN
+                label: "PJ11.09 · rola ate Iniciar refeicao agora"
+            - tapOn:
+                waitToSettleTimeoutMs: 3000
+                text: "Iniciar refeição agora"
+                label: "PJ11.10 · toca em Iniciar refeicao agora"
+            - extendedWaitUntil:
+                visible: ".*em andamento.*"
+                timeout: 20000
+                label: "PJ11.11 · a refeicao comecou"
+            - tapOn:
+                waitToSettleTimeoutMs: 3000
+                id: "aba-fila"
+                label: "PJ11.12 · volta a Fila"
+          label: "PJ11.05a · inicia por Perfil > Refeicoes"
+    label: "PJ11.02b · a pergunta nao veio"
