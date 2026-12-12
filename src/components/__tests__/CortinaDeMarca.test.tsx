@@ -3,9 +3,11 @@ import { act, render } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { coresDoTema } from "@theme/tema";
 import { useCortinaStore } from "@store/cortina.store";
+import { useAuthStore } from "@store/auth.store";
+import { irParaODestino, _zerarDestino } from "@lib/destinoDoAviso";
 import { CortinaDeMarca } from "../CortinaDeMarca";
 
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 
 // A cortina (motion da abertura): um circulo da cor da marca nasce perto do V, cobre a
 // abertura e encolhe para o canto superior direito, revelando o app na diagonal. O que da
@@ -17,6 +19,7 @@ describe("CortinaDeMarca", () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     useCortinaStore.getState().encerrar();
+    _zerarDestino();
   });
 
   afterEach(() => {
@@ -54,5 +57,23 @@ describe("CortinaDeMarca", () => {
     expect(router.replace).toHaveBeenCalledWith("/(auth)");
     expect(useCortinaStore.getState().alvo).toBeNull();
     expect(queryByTestId("cortina")).toBeNull();
+  });
+
+  // DEC-339: o toque no aviso que abriu o app espera a cortina e entra por cima da entrada.
+  it("com o aviso tocado antes da abertura: troca para a entrada e depois empilha o destino", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    useAuthStore.setState({ isAuthenticated: true });
+    irParaODestino("/(professional)/cut-requests");
+    expect(router.push).not.toHaveBeenCalled();
+    render(<CortinaDeMarca />);
+    await act(async () => {
+      useCortinaStore.getState().cobrir({ rota: "/(owner)/(tabs)/dashboard" });
+    });
+    expect(router.replace).toHaveBeenCalledWith("/(owner)/(tabs)/dashboard");
+    expect(router.push).toHaveBeenCalledWith("/(professional)/cut-requests");
+    const ordemReplace = (router.replace as jest.Mock).mock.invocationCallOrder[0];
+    const ordemPush = (router.push as jest.Mock).mock.invocationCallOrder[0];
+    expect(ordemPush).toBeGreaterThan(ordemReplace);
+    useAuthStore.setState({ isAuthenticated: false });
   });
 });
