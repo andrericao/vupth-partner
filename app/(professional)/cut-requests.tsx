@@ -144,6 +144,8 @@ export default function CutRequestsScreen() {
                 titulo="Nenhum pedido de atendimento"
                 texto="Quem pedir um atendimento com a fila fechada aparece aqui."
                 className="mt-2"
+                // figurinha-igual-no-escuro (DEC-341): a figurinha fica com as cores do claro.
+                doodleSempreClaro
               />
             ) : (
               pending.map((req) => {

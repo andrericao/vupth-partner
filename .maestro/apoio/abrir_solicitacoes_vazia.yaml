@@ -1,0 +1,15 @@
+# Da Fila: Opções da fila → Solicitações, e confere a lista vazia (com a figurinha).
+appId: ${APP_ID}
+---
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Opções da fila"
+    label: "solicitacoes · toca em Opções da fila"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Solicitações"
+    label: "solicitacoes · toca em Solicitações"
+- extendedWaitUntil:
+    visible: "Nenhum pedido de atendimento"
+    timeout: 20000
+    label: "solicitacoes · confere a lista vazia"

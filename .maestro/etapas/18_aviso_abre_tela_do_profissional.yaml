@@ -89,3 +89,44 @@ appId: ${APP_ID}
     notVisible: ".*${output.CLIENTE_GAVETA}.*"
     timeout: 20000
     label: "18.17 · o pedido saiu"
+# figurinha-igual-no-escuro (DEC-341): Solicitacoes vazia, figurinha com as cores
+# do claro nos dois temas. Print no claro e no escuro; volta ao Automatico.
+- back:
+    label: "18.18 · sai de Solicitações"
+- runFlow:
+    file: ../apoio/tema.yaml
+    env:
+      TEMA: claro
+    label: "18.19 · tema Claro"
+- runFlow:
+    file: ../apoio/abrir_solicitacoes_vazia.yaml
+    label: "18.20 · abre Solicitações vazia"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "18-figurinha-no-claro"
+      O_QUE: "Solicitacoes vazia no tema claro: a figurinha (DEC-341)"
+    label: "18.21 · print da figurinha no claro"
+- back:
+    label: "18.22 · sai de Solicitações"
+- runFlow:
+    file: ../apoio/tema.yaml
+    env:
+      TEMA: escuro
+    label: "18.23 · tema Escuro"
+- runFlow:
+    file: ../apoio/abrir_solicitacoes_vazia.yaml
+    label: "18.24 · abre Solicitações vazia"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "18-figurinha-no-escuro"
+      O_QUE: "Solicitacoes vazia no tema escuro: a figurinha com as MESMAS cores do claro (DEC-341)"
+    label: "18.25 · print da figurinha no escuro"
+- back:
+    label: "18.26 · sai de Solicitações"
+- runFlow:
+    file: ../apoio/tema.yaml
+    env:
+      TEMA: automatico
+    label: "18.27 · volta ao tema Automático (a rodada nao deixa sujeira)"

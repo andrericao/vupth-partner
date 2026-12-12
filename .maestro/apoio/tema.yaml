@@ -1,0 +1,40 @@
+# Troca o tema pelo Perfil → Aparência → Tema (TEMA: claro | escuro | automatico)
+# e volta para a Fila. O mesmo caminho da 07c (DEC-241).
+appId: ${APP_ID}
+---
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "tema · toca em aba-perfil"
+- runFlow:
+    file: fechar_aviso.yaml
+- scrollUntilVisible:
+    element: "Aparência"
+    direction: DOWN
+    label: "tema · rola ate Aparência"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Aparência"
+    label: "tema · toca em Aparência"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aparencia-tema"
+    label: "tema · toca em Tema"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "tema-${TEMA}"
+    label: "tema · escolhe ${TEMA}"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "salvar-tema"
+    label: "tema · toca em Salvar"
+- extendedWaitUntil:
+    visible: "Tema e tamanho da fonte."
+    timeout: 20000
+    label: "tema · salvo, continua em Aparência"
+- back:
+    label: "tema · volta para o Perfil"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "tema · volta para a Fila"
