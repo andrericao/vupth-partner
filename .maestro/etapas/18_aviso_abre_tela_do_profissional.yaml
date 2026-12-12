@@ -1,0 +1,91 @@
+# aviso-abre-tela-do-profissional (DEC-339, Andre 12/12): tocar no push de
+# solicitacao de atendimento (CUT_REQUESTED, "Novo pedido de atendimento") abre
+# Solicitacoes do PROFISSIONAL, nao o painel do dono. App em segundo plano (o
+# force-stop do Maestro corta o FCM, ver etapa 12); o app fechado de verdade
+# fica no teste manual. Um cliente pede pela API e o profissional recusa no fim.
+appId: ${APP_ID}
+---
+- runFlow:
+    file: ../apoio/status.yaml
+    env:
+      STATUS: indisponivel
+    label: "18.01 · fica Fora (o pedido de atendimento so entra com a fila fechada)"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "18.02 · roda fechar_aviso"
+# S43: da tempo ao POST /devices do token antes do push
+- extendedWaitUntil:
+    visible: "__nunca_aparece__"
+    timeout: 10000
+    optional: true
+    label: "18.03 · espera 10 s o registro do token do push"
+- pressKey:
+    key: Home
+    label: "18.04 · vai para a tela inicial (app em segundo plano)"
+- runScript:
+    file: ../scripts/pedido_de_encaixe.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      TAG: ${output.TAG}
+      QUEM: Gaveta
+    label: "18.05 · um cliente pede atendimento pela API"
+- swipe:
+    start: "50%, 0%"
+    end: "50%, 80%"
+    label: "18.06 · abre a gaveta de notificações"
+- runFlow:
+    when:
+      notVisible: "(Clear all|Limpar tudo|Manage|Gerenciar|No notifications|Sem notificações|Novo pedido de atendimento)"
+    commands:
+      - swipe:
+          start: "50%, 0%"
+          end: "50%, 80%"
+    label: "18.06a · a gaveta nao abriu: puxa de novo"
+- extendedWaitUntil:
+    visible: "Novo pedido de atendimento"
+    timeout: 90000
+    label: "18.07 · espera o push Novo pedido de atendimento"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "18-antes-do-toque"
+      O_QUE: "o push Novo pedido de atendimento na gaveta, antes do toque"
+    label: "18.08 · print antes do toque"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Novo pedido de atendimento"
+    label: "18.09 · toca no corpo do push"
+- extendedWaitUntil:
+    visible: "Solicitações"
+    timeout: 60000
+    label: "18.10 · abriu Solicitações (tela do profissional)"
+- extendedWaitUntil:
+    visible: ".*${output.CLIENTE_GAVETA}.*"
+    timeout: 30000
+    label: "18.11 · o pedido de ${output.CLIENTE_GAVETA} está lá"
+- assertNotVisible:
+    id: "aba-filas"
+    label: "18.12 · nao caiu no painel do dono"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "18-depois-do-toque"
+      O_QUE: "o toque abriu Solicitacoes do profissional, com o pedido (DEC-339)"
+    label: "18.13 · print depois do toque"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "18.14 · fecha a caixa do push, se vier"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Recusar"
+    label: "18.15 · recusa o pedido (limpa a rodada)"
+- runFlow:
+    file: ../apoio/confirmar.yaml
+    when:
+      visible:
+        id: "dialogo-botao-1"
+    label: "18.16 · confirma a recusa, se perguntar"
+- extendedWaitUntil:
+    notVisible: ".*${output.CLIENTE_GAVETA}.*"
+    timeout: 20000
+    label: "18.17 · o pedido saiu"

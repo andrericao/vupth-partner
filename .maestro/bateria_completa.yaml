@@ -156,6 +156,10 @@ env:
 - runFlow:
     file: etapas/17_agenda_pelo_profissional.yaml
     label: "00.18a · roda 17_agenda_pelo_profissional"
+# aviso-abre-tela-do-profissional (DEC-339): o toque no push do pedido abre Solicitacoes.
+- runFlow:
+    file: etapas/18_aviso_abre_tela_do_profissional.yaml
+    label: "00.18b · roda 18_aviso_abre_tela_do_profissional"
 - runFlow:
     file: etapas/07a_encaixe.yaml
     label: "00.19 · roda 07a_encaixe"
