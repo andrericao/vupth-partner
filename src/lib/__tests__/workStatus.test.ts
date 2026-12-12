@@ -4,6 +4,7 @@ import {
   STATUS_META,
   STATUS_ORDEM,
   avisoDeLoja,
+  statusDoProfissional,
   type StatusKey,
 } from "../workStatus";
 import { coresDoTema } from "@theme/tema";
@@ -103,5 +104,26 @@ describe("o ponto de cada status", () => {
     for (const key of STATUS_ORDEM) {
       expect(razao(escuro[STATUS_META[key].cor], escuro.surface)).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe("statusDoProfissional (DEC-344: nasce Fora)", () => {
+  it("perfil ainda nao chegou: nao inventa status", () => {
+    expect(statusDoProfissional(undefined)).toBeNull();
+    expect(statusDoProfissional(null)).toBeNull();
+  });
+  it("perfil sem work_status (recem-criado) e Fora, nao Trabalhando", () => {
+    expect(statusDoProfissional({})).toBe("indisponivel");
+    expect(statusDoProfissional({ work_status: null })).toBe("indisponivel");
+  });
+  it("valor desconhecido tambem cai em Fora", () => {
+    expect(statusDoProfissional({ work_status: "XYZ" as never })).toBe("indisponivel");
+  });
+  it.each([
+    ["WORKING", "trabalhando"],
+    ["ON_BREAK", "intervalo"],
+    ["OFF", "indisponivel"],
+  ] as const)("%s vira %s", (ws, key) => {
+    expect(statusDoProfissional({ work_status: ws })).toBe(key);
   });
 });

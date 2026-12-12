@@ -58,6 +58,23 @@ export const STATUS_META: Record<
 export const STATUS_ORDEM: StatusKey[] = ["trabalhando", "intervalo", "indisponivel"];
 
 /**
+ * O status do profissional na tela (DEC-344, André 12/12: profissional
+ * recém-criado nasce "Fora"). Antes, a Fila e as Opções da fila tratavam o
+ * `work_status` vazio como "Trabalhando": o profissional novo via a fila
+ * fechada e "Trabalhando" ao mesmo tempo.
+ * - perfil ainda não chegou (`undefined`/`null`) => `null`: não inventar um
+ *   valor num recarregamento frio (ver QueueOptions);
+ * - perfil chegou sem `work_status` => "Fora".
+ */
+export function statusDoProfissional(
+  professional: { work_status?: WorkStatus | null } | null | undefined
+): StatusKey | null {
+  if (!professional) return null;
+  const ws = professional.work_status;
+  return ws && ws in WORK_TO_KEY ? WORK_TO_KEY[ws] : "indisponivel";
+}
+
+/**
  * A loja e DERIVADA do status de quem trabalha nela (decisao do Andre em
  * 2026-07-24): o primeiro a comecar acende, o ultimo a sair apaga. Ninguem
  * abre nem fecha na mao — entao o app so pode AVISAR, comparando o

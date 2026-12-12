@@ -58,7 +58,7 @@ import {
   atrasoTravado,
   avisoDoPrimeiroDoDia,
 } from "@lib/tolerancia";
-import { WORK_TO_KEY, KEY_TO_WORK, avisoDeLoja, type StatusKey } from "@lib/workStatus";
+import { KEY_TO_WORK, avisoDeLoja, statusDoProfissional, type StatusKey } from "@lib/workStatus";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
 import { SolicitacoesCard } from "@components/SolicitacoesCard";
 import { resumoDeSolicitacoes } from "@lib/cutRequests";
@@ -527,9 +527,8 @@ export default function ProfessionalQueueScreen() {
 
   // DS3 (c) — a fila aceita gente nova? Ausente => aceitando.
   const aceitandoNovos = professional?.accepting_new ?? true;
-  const statusAtual: StatusKey = professional?.work_status
-    ? WORK_TO_KEY[professional.work_status]
-    : "trabalhando";
+  // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
+  const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const aplicarAceitando = async (valor: boolean) => {
     try {
       // A porta de tras da mesma regra: abrir a fila estando "Fora" recriaria o
@@ -930,7 +929,7 @@ export default function ProfessionalQueueScreen() {
                   existia dentro da tela de Opcoes: era preciso ABRIR o menu pra
                   descobrir se voce estava trabalhando. */}
               <StatusPill
-                current={professional?.work_status ? WORK_TO_KEY[professional.work_status] : null}
+                current={statusDoProfissional(professional)}
                 onSelect={selectStatus}
               />
               {/* 🔴 Na WEB nao existe puxar-para-atualizar: o gesto e de dedo, e o
