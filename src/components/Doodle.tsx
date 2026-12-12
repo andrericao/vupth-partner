@@ -1,7 +1,7 @@
 import { View, type ViewStyle } from "react-native";
 
 import { DOODLES, DOODLE_INK, type DoodleName } from "./doodles";
-import type { NomeDeCor } from "@theme/tema";
+import { coresDoTema, type NomeDeCor } from "@theme/tema";
 import { useTema } from "@hooks/useTema";
 
 // Todos os doodles compartilham o mesmo viewBox 1024x768.
@@ -16,6 +16,8 @@ type Props = {
   /** Cor do traco (nome da cor do tema). */
   ink?: NomeDeCor;
   style?: ViewStyle;
+  /** DEC-341: as cores do tema claro tambem no escuro (a imagem nao muda). */
+  sempreClaro?: boolean;
 };
 
 /**
@@ -29,8 +31,9 @@ type Props = {
  * dizer esta no titulo e no texto do EstadoVazio — um leitor de tela que
  * anunciasse "imagem" aqui so atrasaria quem ja recebeu a informacao.
  */
-export function Doodle({ name, size = 132, accent, ink = DOODLE_INK, style }: Props) {
-  const { cores } = useTema();
+export function Doodle({ name, size = 132, accent, ink = DOODLE_INK, style, sempreClaro = false }: Props) {
+  const { cores: doTema } = useTema();
+  const cores = sempreClaro ? coresDoTema("claro") : doTema;
   const { art: Art, accent: defaultAccent } = DOODLES[name];
 
   return (
