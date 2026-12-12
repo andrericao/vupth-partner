@@ -152,6 +152,10 @@ env:
 - runFlow:
     file: etapas/06_meu_dia.yaml
     label: "00.18 · roda 06_meu_dia"
+# agenda-pelo-profissional (PR #190): marca, ve na lista e cancela um horario.
+- runFlow:
+    file: etapas/17_agenda_pelo_profissional.yaml
+    label: "00.18a · roda 17_agenda_pelo_profissional"
 - runFlow:
     file: etapas/07a_encaixe.yaml
     label: "00.19 · roda 07a_encaixe"

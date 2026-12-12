@@ -1,0 +1,129 @@
+# agenda-pelo-profissional (PAR-16, DEC-299/313, PR #190): o profissional marca um horario
+# para quem nao tem o app (Agendamentos -> Marcar horario), ve na lista e cancela.
+# Prints antes e depois de cada acao (DEC-326/333). Espera o profissional logado na Fila,
+# com o servico "Manicure ${output.TAG}" (04a).
+appId: ${APP_ID}
+---
+- evalScript:
+    script: "${(function(){var d=new Date(Date.now()+86400000);output.DIA_MARCADO=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)})()}"
+    label: "17.00 · o dia marcado e amanha (DD/MM)"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "17.01 · toca em aba-fila"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Opções da fila"
+    label: "17.02 · menu da fila"
+- scrollUntilVisible:
+    element: "Agendamentos"
+    direction: DOWN
+    label: "17.03 · rola ate Agendamentos"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Agendamentos"
+    label: "17.04 · abre Agendamentos"
+- extendedWaitUntil:
+    visible: "Os clientes marcados nos próximos.*"
+    timeout: 20000
+    label: "17.05 · a tela de Agendamentos abre"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: agenda-pelo-profissional_antes
+      O_QUE: Agendamentos antes de marcar, com o botao Marcar horario
+    label: "17.06 · print antes"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Marcar horário"
+    label: "17.07 · toca em Marcar horario"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "marcar-nome"
+    label: "17.08 · toca no nome"
+- inputText:
+    text: "Agenda ${output.TAG}"
+    label: "17.09 · digita o nome"
+- hideKeyboard
+- tapOn:
+    id: "marcar-dia"
+    waitToSettleTimeoutMs: 1000
+    label: "17.10 · toca no dia"
+- inputText:
+    text: ${output.DIA_MARCADO}
+    label: "17.11 · digita o dia (amanha)"
+- hideKeyboard
+- tapOn:
+    id: "marcar-hora"
+    waitToSettleTimeoutMs: 1000
+    label: "17.12 · toca na hora"
+- inputText:
+    text: "10:00"
+    label: "17.13 · digita 10:00"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "marcar-tolerancia-30"
+    direction: DOWN
+    label: "17.14 · a tolerancia aparece (padrao 30 min)"
+- scrollUntilVisible:
+    element: "Manicure ${output.TAG}"
+    direction: DOWN
+    label: "17.15 · rola ate o servico"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Manicure ${output.TAG}"
+    label: "17.16 · escolhe o servico"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: agenda-pelo-profissional_formulario
+      O_QUE: Marcar horario preenchido (nome, dia, hora, tolerancia e servico)
+    label: "17.17 · print do formulario"
+- scrollUntilVisible:
+    element: "Marcar"
+    direction: DOWN
+    label: "17.18 · rola ate Marcar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Marcar"
+    label: "17.19 · toca em Marcar"
+# Conflito com outro horario: "Marcar assim mesmo".
+- runFlow:
+    when:
+      visible: "Marcar assim mesmo"
+    commands:
+      - tapOn: "Marcar assim mesmo"
+    label: "17.20 · conflito: marca assim mesmo"
+- extendedWaitUntil:
+    visible: "Horário marcado"
+    timeout: 20000
+    label: "17.21 · aviso Horario marcado"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "17.22 · fecha o aviso"
+- extendedWaitUntil:
+    visible: "Agenda ${output.TAG}"
+    timeout: 20000
+    label: "17.23 · o horario aparece na lista de Agendamentos"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: agenda-pelo-profissional_depois
+      O_QUE: o horario marcado na lista, com Cancelar horario
+    label: "17.24 · print depois"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "agendado-cancelar"
+    label: "17.25 · toca em Cancelar horario"
+- runFlow:
+    file: ../apoio/confirmar.yaml
+    label: "17.26 · confirma Cancelar o horario"
+- extendedWaitUntil:
+    notVisible: "Agenda ${output.TAG}"
+    timeout: 20000
+    label: "17.27 · o horario sai da lista"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "17.28 · volta a fila"

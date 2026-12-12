@@ -144,3 +144,36 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: "quanto-cobrar-card"
     label: "06.10 · aba-de-custos · o cartao Quanto cobrar? esta escondido em Relatorios"
+# dados-da-fila-no-relatorio (PAR-17, DEC-310, PR #191): a 05a deixou entradas e uma saida
+# da fila hoje, entao a secao "A fila do periodo" aparece (recolhida). Print antes e depois.
+- scrollUntilVisible:
+    element:
+      id: "dados-da-fila-secao-titulo"
+    direction: DOWN
+    label: "06.20 · fila-do-periodo · a secao aparece"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: fila-do-periodo_fechada
+      O_QUE: "A fila do periodo, recolhida, no relatorio de hoje"
+    label: "06.21 · print antes"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dados-da-fila-secao-titulo"
+    label: "06.22 · abre A fila do periodo"
+- scrollUntilVisible:
+    element:
+      id: "dados-da-fila-saidas"
+    direction: DOWN
+    label: "06.23 · Saidas da fila"
+- scrollUntilVisible:
+    element:
+      id: "dados-da-fila-previsao"
+    direction: DOWN
+    label: "06.24 · Previsao"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: fila-do-periodo_aberta
+      O_QUE: "Saidas, queda brusca e previsao do periodo (posicao so com a exibicao ligada)"
+    label: "06.25 · print depois"

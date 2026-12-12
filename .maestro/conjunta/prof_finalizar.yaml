@@ -17,6 +17,9 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "PJ6.03 · toca em Iniciar proximo"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "PJ6.03a · codigo de inicio (DEC-303): sem codigo, se pedir"
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000

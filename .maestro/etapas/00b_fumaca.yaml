@@ -29,6 +29,9 @@ tags:
     waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "00b.04 · inicia o atendimento"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "00b.c · codigo de inicio (DEC-303): sem codigo, se pedir"
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000
