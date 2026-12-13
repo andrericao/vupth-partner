@@ -103,7 +103,8 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "17.22 · fecha o aviso"
 - extendedWaitUntil:
-    visible: "Agenda ${output.TAG}"
+    # Log 2026-12-13_111708: o card diz "10:00 · Agenda <TAG>"; o texto casa inteiro.
+    visible: ".*Agenda ${output.TAG}.*"
     timeout: 20000
     label: "17.23 · o horario aparece na lista de Agendamentos"
 - runFlow:
@@ -120,7 +121,7 @@ appId: ${APP_ID}
     file: ../apoio/confirmar.yaml
     label: "17.26 · confirma Cancelar o horario"
 - extendedWaitUntil:
-    notVisible: "Agenda ${output.TAG}"
+    notVisible: ".*Agenda ${output.TAG}.*"
     timeout: 20000
     label: "17.27 · o horario sai da lista"
 - tapOn:

@@ -50,3 +50,13 @@ appId: ${APP_ID}
     optional: true
 - runFlow:
     file: ciente_do_cpf.yaml
+# Log 2026-12-13_100040 (00b.B2): o "Agenda da semana que vem" (agendaLiberada.ts, uma vez por
+# dia, na abertura; no sabado, para a semana seguinte) cobre as abas e a espera da aba-fila
+# estourava. "Cancelar" (botao 0) so fecha: nao libera a agenda nem esconde o lembrete de vez.
+- runFlow:
+    when:
+      visible: "Agenda da semana que vem"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "dialogo-botao-0"
