@@ -67,8 +67,10 @@ describe("eas.json e CI: a variante vem do env", () => {
   it("preview e development declaram APP_VARIANT; producao e prod-apk nao", () => {
     expect(eas.build.preview.env.APP_VARIANT).toBe("preview");
     expect(eas.build.development.env.APP_VARIANT).toBe("development");
-    expect(eas.build.teste).toMatchObject({ extends: "preview", channel: "teste" });
-    expect(eas.build.teste.env).toMatchObject({ APP_VARIANT: "teste", EXPO_PUBLIC_API_ENV: "staging" });
+    // runtime-do-preview (13/12): o eas.json entra no fingerprint (easBuild). O perfil teste
+    // do #210 mudou o runtime da dev e o preview instalado parou de receber OTA; ele volta
+    // so junto do proximo build do preview (Proximo build, aba Partner).
+    expect(eas.build.teste).toBeUndefined();
     expect(eas.build.production.env.APP_VARIANT).toBeUndefined();
     expect(eas.build["prod-apk"].env.APP_VARIANT).toBeUndefined();
   });

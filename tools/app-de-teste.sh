@@ -31,6 +31,11 @@ for opcao in "$@"; do
 done
 (( $# <= 2 )) || recusar "argumentos demais"
 PACOTE="com.vupth.partner.$PERFIL"
+# runtime-do-preview (13/12): o eas.json entra no fingerprint; o perfil teste so volta
+# junto do proximo build do preview. Sem ele, o --teste nao tem o que gerar.
+if [[ "$PERFIL" == "teste" ]] && ! grep -q '"teste"' "$RAIZ/eas.json" 2>/dev/null; then
+  recusar "o perfil teste ainda não está no eas.json: ele volta junto do próximo build do preview (Próximo build, aba Partner)"
+fi
 
 achar_eas() {
   if [[ -n "${EAS:-}" ]]; then echo "$EAS"; return; fi

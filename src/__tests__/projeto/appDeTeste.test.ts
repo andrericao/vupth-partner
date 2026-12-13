@@ -86,8 +86,19 @@ describe("tools/app-de-teste.sh", () => {
     expect(marcas(c)).toBe("");
   });
 
+  it("--teste sem o perfil teste no eas.json: recusa (volta com o proximo build do preview)", () => {
+    const r = rodar(montar(), ["--teste", "--simular"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("próximo build do preview");
+  });
+
   it("--teste --simular: o VUPTH teste, perfil e canal teste (DEC-349)", () => {
     const c = montar();
+    fs.writeFileSync(path.join(c.raiz, "eas.json"), JSON.stringify({ build: { teste: { channel: "teste" } } }));
+    execSync(
+      "git add eas.json && git -c user.email=t@t -c user.name=t commit -q -m perfil && git push -q origin dev",
+      { cwd: c.raiz, stdio: "pipe" }
+    );
     const r = rodar(c, ["--teste", "--simular"]);
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("VUPTH teste (com.vupth.partner.teste)");
