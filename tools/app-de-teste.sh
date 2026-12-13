@@ -6,6 +6,9 @@
 # Uso, da pasta do repositorio:
 #   bash tools/app-de-teste.sh            # confere, pergunta "sim", gera e instala
 #   bash tools/app-de-teste.sh --simular  # mostra os passos, sem gerar nada
+#   bash tools/app-de-teste.sh --teste    # o APK "VUPTH teste" (com.vupth.partner.teste, canal teste),
+#                                         # que recebe a branch do item pelo tools/ota-teste.sh (DEC-349);
+#                                         # vale junto do --simular
 #
 # - So segue na dev limpa e igual a origin/dev (o app sai do commit que esta no GitHub).
 # - Instala sozinho so com exatamente UM aparelho no adb; senao, mostra o link.
@@ -14,13 +17,20 @@
 set -euo pipefail
 
 PERFIL="preview"
-PACOTE="com.vupth.partner.preview"
 RAIZ="${RAIZ:-$(cd "$(dirname "$0")/.." && pwd)}"
 
 recusar() { echo "❌ $*" >&2; exit 1; }
 
-modo="${1:-}"
-[[ -z "$modo" || "$modo" == "--simular" ]] || recusar "opção desconhecida: $modo (use --simular ou nada)"
+modo=""
+for opcao in "$@"; do
+  case "$opcao" in
+    --simular) modo="--simular" ;;
+    --teste) PERFIL="teste" ;;
+    *) recusar "opção desconhecida: $opcao (use --simular, --teste ou nada)" ;;
+  esac
+done
+(( $# <= 2 )) || recusar "argumentos demais"
+PACOTE="com.vupth.partner.$PERFIL"
 
 achar_eas() {
   if [[ -n "${EAS:-}" ]]; then echo "$EAS"; return; fi
@@ -37,8 +47,8 @@ remoto_sha="$(git -C "$RAIZ" rev-parse origin/dev)"
 [[ "$local_sha" == "$remoto_sha" ]] || recusar "a dev local não é a do GitHub ($(git -C "$RAIZ" rev-parse --short HEAD) × $(git -C "$RAIZ" rev-parse --short origin/dev)); faça git pull"
 
 commit="$(git -C "$RAIZ" log -1 --format='%h %s')"
-echo "📱 App:    VUPTH preview ($PACOTE)"
-echo "🧪 Perfil: $PERFIL (API de staging, canal preview)"
+echo "📱 App:    VUPTH $PERFIL ($PACOTE)"
+echo "🧪 Perfil: $PERFIL (API de staging, canal $PERFIL)"
 echo "🔖 Commit: $commit"
 
 if [[ "$modo" == "--simular" ]]; then

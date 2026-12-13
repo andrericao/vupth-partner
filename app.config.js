@@ -11,6 +11,7 @@
 //
 //   development -> com.vupth.partner.dev      "VUPTH dev"      Render, Metro local
 //   preview     -> com.vupth.partner.preview  "VUPTH preview"  Render, OTA da dev
+//   teste       -> com.vupth.partner.teste    "VUPTH teste"    Render, OTA da branch do item
 //   producao    -> com.vupth.partner          "Vupth Parceiros" Railway, OTA da main
 //
 // A variante vem de `APP_VARIANT` (eas.json, env do perfil: o eas-cli a aplica ate no
@@ -24,6 +25,10 @@ const { execSync } = require("child_process");
 const VARIANTES = {
   development: { sufixo: ".dev", nome: "VUPTH dev" },
   preview: { sufixo: ".preview", nome: "VUPTH preview" },
+  // app-de-teste (DEC-349, como o Client): a branch de um item no aparelho, antes do merge,
+  // pelo canal "teste" (tools/ota-teste.sh). O google-services dele e um arquivo a parte: o
+  // google-services.json fica como esta, sem mexer no preview instalado.
+  teste: { sufixo: ".teste", nome: "VUPTH teste", googleServicesFile: "./google-services-teste.json" },
 };
 
 // O commit do codigo, em `extra.commit`: a bateria Maestro confere que o app
@@ -82,6 +87,7 @@ module.exports = ({ config }) => {
     android: {
       ...config.android,
       package: `${config.android.package}${variante.sufixo}`,
+      ...(variante.googleServicesFile ? { googleServicesFile: variante.googleServicesFile } : {}),
     },
     ios: {
       ...config.ios,
