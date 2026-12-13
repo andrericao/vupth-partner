@@ -1,7 +1,13 @@
 # Cadastra uma refeicao todos os dias (horario-na-refeicao). env: NOME,
 # INICIO (so digitos, ex. 1200), DURACAO (minutos)
+#
+# maestro-39-pergunta-na-tela (pedido do Client, 13/12): com o INICIO na janela, a pergunta
+# "Hora de ..." abre na propria tela Refeicoes, logo depois de salvar, por cima da lista
+# (bateria 231321, FALHA_pj5.15). Se vier, toca "Iniciar" ali e marca REF_PELA_TELA: o
+# prof_iniciar_refeicao.yaml nao espera a pergunta na Fila de novo.
 appId: ${APP_ID}
 ---
+- evalScript: "${output.REF_PELA_TELA = '0'}"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
@@ -52,6 +58,29 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     text: "Adicionar"
     label: "PJ5.14 · toca em Adicionar"
+# Botoes da pergunta: Agora não, Não ver mais, Pular hoje, Iniciar (o 3).
+- extendedWaitUntil:
+    visible:
+      id: "dialogo-botao-3"
+    timeout: 10000
+    optional: true
+    label: "PJ5.14a · a pergunta Hora de ${NOME} abre na tela Refeicoes?"
+- runFlow:
+    when:
+      visible:
+        id: "dialogo-botao-3"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "dialogo-botao-3"
+          label: "PJ5.14b · toca em Iniciar"
+      - extendedWaitUntil:
+          notVisible:
+            id: "dialogo-botao-3"
+          timeout: 20000
+          label: "PJ5.14c · a pergunta fechou"
+      - evalScript: "${output.REF_PELA_TELA = '1'}"
+    label: "PJ5.14a · a pergunta veio na tela: inicia por ela"
 - extendedWaitUntil:
     visible: ${NOME}
     timeout: 20000
