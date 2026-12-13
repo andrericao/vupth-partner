@@ -61,7 +61,7 @@ export function PortaoDosTermos({ sair = () => BackHandler.exitApp(), avisoDoCpf
     return () => sub.remove();
   }, [logado, livre, refetch, avisoDoCpf]);
 
-  async function li() {
+  async function concordar() {
     if (registrando) return;
     setRegistrando(true);
     setErro(null);
@@ -103,7 +103,7 @@ export function PortaoDosTermos({ sair = () => BackHandler.exitApp(), avisoDoCpf
                 {erro}
               </Text>
             )}
-            <NwButton title="Li" onPress={li} isLoading={registrando} disabled={registrando} testID="portao-dos-termos-li" />
+            <NwButton title="Concordar" onPress={concordar} isLoading={registrando} disabled={registrando} testID="portao-dos-termos-li" />
           </View>
         </View>
       )}
