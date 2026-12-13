@@ -90,11 +90,9 @@ env:
     env:
       EMAIL: ${output.EMAIL_VERSAO}
     label: "00.05 · entra como o profissional da 00"
-- extendedWaitUntil:
-    visible:
-      id: "aba-perfil"
-    timeout: 30000
-    label: "00.06 · espera aba-perfil"
+- runFlow:
+    file: ../apoio/esperar_aba_perfil.yaml
+    label: "00.06 · espera aba-perfil (fechando o aviso por cima)"
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "00.07 · roda fechar_aviso"

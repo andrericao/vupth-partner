@@ -59,12 +59,8 @@ appId: ${APP_ID}
             - tapOn:
                 waitToSettleTimeoutMs: 3000
                 id: "dialogo-botao-0"
-      - extendedWaitUntil:
-          visible:
-            id: "aba-perfil"
-          timeout: 60000
       - runFlow:
-          file: fechar_aviso.yaml
+          file: esperar_aba_perfil.yaml
       - tapOn:
           waitToSettleTimeoutMs: 3000
           id: "aba-perfil"
