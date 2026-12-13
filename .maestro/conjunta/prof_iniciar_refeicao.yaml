@@ -7,9 +7,13 @@
 # nao veio (bateria 2026-12-12_162509, PJ11.02). Sem ela, a refeicao comeca pelo
 # "Iniciar refeição agora" de Perfil > Refeições (o mesmo PATCH .../next/start),
 # e o print vai para o Andre: o Client segue conferindo a espera com o almoco.
+#
+# maestro-39-pergunta-na-tela (13/12): se o prof_refeicao.yaml ja iniciou pela pergunta da
+# tela Refeicoes (REF_PELA_TELA), aqui so volta a Fila.
 appId: ${APP_ID}
 ---
-- evalScript: "${output.REF_INICIADA = '0'}"
+- evalScript: "${output.REF_INICIADA = output.REF_PELA_TELA == '1' ? '1' : '0'}"
+- evalScript: "${output.REF_PELA_TELA = '0'}"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-fila"
@@ -17,12 +21,17 @@ appId: ${APP_ID}
 # O rotulo agora e "Iniciar" (era "Iniciar agora"), igual ao botao "Iniciar" do
 # cartao da fila: o texto sozinho e ambiguo, entao a bateria usa o indice do
 # botao na caixa (Agora não, Não ver mais, Pular hoje, Iniciar).
-- extendedWaitUntil:
-    visible:
-      id: "dialogo-botao-3"
-    timeout: 30000
-    optional: true
-    label: "PJ11.02 · espera a pergunta Hora do ${NOME}"
+- runFlow:
+    when:
+      true: "${output.REF_INICIADA != '1'}"
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "dialogo-botao-3"
+          timeout: 30000
+          optional: true
+          label: "PJ11.02 · espera a pergunta Hora do ${NOME}"
+    label: "PJ11.02 · ja iniciada na tela Refeicoes? senao espera a pergunta da Fila"
 - runFlow:
     when:
       visible:
