@@ -39,7 +39,10 @@ export const TERMOS: Grupo[] = [
       {
         titulo: "4. Preços e recebimento",
         corpo:
-          "Os valores que você define em Meus serviços e preços são seus. Com chave Pix cadastrada, o cliente paga direto a você; ao finalizar o atendimento, confira no seu banco antes de confirmar que recebeu.",
+          // texto-dos-termos (Suporte #13, 5d1205d, DEC-351): o mesmo de suporte.vupth.com.
+          "Os valores que você define em Meus serviços e preços são o que você quer receber; o cliente paga esse valor mais as taxas do meio de pagamento e do Vupth. Enquanto o pagamento pelo app não estiver ligado, o cliente paga direto a você, pela chave Pix cadastrada; ao finalizar o atendimento, confira no seu banco antes de confirmar que recebeu.\n\n" +
+          "Com o pagamento pelo app ligado, o gateway Asaas divide cada cobrança: você recebe o valor que definiu, e as taxas, que são pagas por você, são descontadas do que o cliente pagou. Se você receber fora do app (Recebi), as taxas desse serviço ficam como dívida com o Vupth, abatida dos próximos pagamentos pelo app em até R$ 5,00 por serviço; a partir de R$ 25,00 o app avisa e gera um Pix de cobrança.\n\n" +
+          "Para receber pelo app é preciso informar o CPF em até 7 dias depois de ler estes termos. Passado o prazo sem CPF, não é possível abrir a loja nem a fila.",
       },
       {
         titulo: "5. Política de preços",
@@ -67,7 +70,7 @@ export const PRIVACIDADE: Grupo[] = [
       {
         titulo: "2. Com quem compartilhamos",
         corpo:
-          "Só com os serviços que fazem o app funcionar: a hospedagem do servidor e do banco de dados, o envio de notificações (Google Firebase e Expo) e o envio de e-mails, como o código de recuperação de senha. Não vendemos seus dados.",
+          "Só com os serviços que fazem o app funcionar: a hospedagem do servidor e do banco de dados, o envio de notificações (Google Firebase e Expo) e o envio de e-mails, como o código de recuperação de senha, e, quando o pagamento pelo app estiver ligado, o gateway de pagamento Asaas, que processa o pagamento. Não vendemos seus dados.",
       },
       {
         titulo: "3. Notificações",
