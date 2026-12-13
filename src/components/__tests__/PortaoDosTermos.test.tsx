@@ -5,7 +5,8 @@ import { useAuthStore } from "@store/auth.store";
 import { PortaoDosTermos } from "../PortaoDosTermos";
 
 jest.mock("nativewind", () => ({ vars: (v: object) => v }));
-jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => insets }));
 jest.mock("@lib/api", () => ({
   api: { get: jest.fn(), post: jest.fn() },
   getApiErrorMessage: (_e: any, fallback: string) => fallback,
@@ -46,6 +47,15 @@ describe("PortaoDosTermos", () => {
     expect(screen.getByTestId("portao-dos-termos-motivo")).toBeTruthy();
     // sem saida: a tela dos termos nao tem o voltar
     expect(screen.queryByTestId("back-button")).toBeNull();
+  });
+
+  it("botao-li-acima-da-barra: o rodape do Li fica acima da barra do Android", async () => {
+    insets.bottom = 48;
+    get.mockResolvedValue({ data: { version: "2026-11-15", required: true } });
+    montar();
+    const rodape = await screen.findByTestId("portao-dos-termos-rodape");
+    expect(rodape.props.style).toEqual(expect.objectContaining({ paddingBottom: 72 }));
+    insets.bottom = 0;
   });
 
   it("o Li registra a versao e a tela some", async () => {
