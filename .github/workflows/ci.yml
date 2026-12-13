@@ -75,6 +75,15 @@ jobs:
           AFETADOS: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' && '--afetados origin/dev' || '' }}
         run: bash tools/testes-ci.sh $AFETADOS
 
+      # aviso-de-runtime-no-pr (DEC-359, 13/12): o merge corta o OTA do preview instalado?
+      # Compara o fingerprint (APP_VARIANT=preview) com o do build instalado
+      # (fingerprint-do-preview.json). Mudou: vermelho, com o que mudou; precisa de build.
+      - name: Runtime do preview (DEC-359)
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        env:
+          APP_VARIANT: preview
+        run: node tools/runtimeDoPreview.js
+
   # EAS Update (OTA): publica a camada JavaScript (telas/logica/fixes) pela
   # internet, sem rebuild de loja.
   # push em dev  -> branch/canal "preview"    (testers, APK preview)
