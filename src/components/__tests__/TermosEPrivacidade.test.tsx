@@ -31,6 +31,9 @@ describe("TermosEPrivacidade", () => {
     fireEvent.press(screen.getByTestId("aba-privacidade"));
     for (const s of PRIVACIDADE.flatMap((g) => g.secoes)) expect(screen.getByText(s.titulo)).toBeTruthy();
     expect(screen.queryByText("4. Preços e recebimento")).toBeNull();
+    // nome-do-responsavel (DEC-352): pessoa fisica, so o nome, sem CPF.
+    expect(screen.getByText(/André Henrique de Oliveira Paulo, pessoa física/)).toBeTruthy();
+    expect(screen.queryByText(/Os Paulo's/)).toBeNull();
     fireEvent.press(screen.getByTestId("aba-uso"));
     expect(screen.getByText("4. Preços e recebimento")).toBeTruthy();
   });
