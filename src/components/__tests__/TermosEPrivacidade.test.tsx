@@ -34,8 +34,17 @@ describe("TermosEPrivacidade", () => {
     // nome-do-responsavel (DEC-352): pessoa fisica, so o nome, sem CPF.
     expect(screen.getByText(/André Henrique de Oliveira Paulo, pessoa física/)).toBeTruthy();
     expect(screen.queryByText(/Os Paulo's/)).toBeNull();
+    // texto-dos-termos (Suporte #13): o Asaas entre os servicos que recebem dados.
+    expect(screen.getByText(/o gateway de pagamento Asaas, que processa o pagamento/)).toBeTruthy();
     fireEvent.press(screen.getByTestId("aba-uso"));
     expect(screen.getByText("4. Preços e recebimento")).toBeTruthy();
+  });
+
+  it("Preços e recebimento: o texto do Suporte #13 (Asaas, dívida, CPF em 7 dias)", () => {
+    render(<TermosEPrivacidade />);
+    expect(screen.getByText(/são o que você quer receber; o cliente paga esse valor mais as taxas/)).toBeTruthy();
+    expect(screen.getByText(/abatida dos próximos pagamentos pelo app em até R\$ 5,00 por serviço/)).toBeTruthy();
+    expect(screen.getByText(/informar o CPF em até 7 dias depois de ler estes termos/)).toBeTruthy();
   });
 
   it("pode abrir direto na Privacidade e o voltar chama onBack", () => {
