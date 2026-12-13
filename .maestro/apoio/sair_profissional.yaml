@@ -1,6 +1,9 @@
 # Sai da conta pela aba Perfil e volta a tela de papeis.
 appId: ${APP_ID}
 ---
+# Log 2026-12-13_111708 (02.18): depois do cadastro o "Agenda da semana que vem" cobria
+# as abas; esperar_aba_perfil fecha o aviso antes do toque.
+- runFlow: esperar_aba_perfil.yaml
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
