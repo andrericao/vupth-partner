@@ -36,6 +36,7 @@ achar_eas() {
   if [[ -n "${EAS:-}" ]]; then echo "$EAS"; return; fi
   command -v eas 2>/dev/null || ls -1 "$HOME"/.nvm/versions/node/*/bin/eas 2>/dev/null | tail -1 || true
 }
+# ADB pode ser um comando com argumentos (ex.: flock /tmp/vupth-maestro.lock adb): sem aspas.
 ADB="${ADB:-adb}"
 
 ramo="$(git -C "$RAIZ" branch --show-current)"
@@ -69,12 +70,12 @@ saida="$(cd "$RAIZ" && "$eas_bin" build --profile "$PERFIL" --platform android -
 link="$(printf '%s' "$saida" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const b=JSON.parse(s);const x=Array.isArray(b)?b[0]:b;process.stdout.write((x&&x.artifacts&&(x.artifacts.applicationArchiveUrl||x.artifacts.buildUrl))||"")})')"
 [[ -n "$link" ]] || recusar "o EAS não devolveu o link do APK; veja em expo.dev → Builds"
 
-aparelhos="$("$ADB" devices 2>/dev/null | awk 'NR>1 && $2=="device"' | wc -l | tr -d ' ')"
+aparelhos="$($ADB devices 2>/dev/null | awk 'NR>1 && $2=="device"' | wc -l | tr -d ' ')"
 if [[ "$aparelhos" == "1" ]]; then
   apk="$(mktemp --suffix=.apk)"
   trap 'rm -f "$apk"' EXIT
   curl -fsSL "$link" -o "$apk" || recusar "não deu para baixar o APK; instale pelo link: $link"
-  "$ADB" install -r "$apk"
+  $ADB install -r "$apk"
   echo "✅ Instalado no aparelho: $PACOTE ($commit)"
 else
   echo "ℹ️  $aparelhos aparelho(s) no adb (precisa de exatamente 1). Instale pelo link:"

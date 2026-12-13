@@ -119,6 +119,17 @@ describe("tools/app-de-teste.sh", () => {
     expect(r.stdout).toContain("Instalado no aparelho");
   });
 
+  it("ADB com argumentos (flock … adb) tambem instala", () => {
+    const c = montar(1);
+    const r = spawnSync("bash", [SCRIPT], {
+      input: "sim\n",
+      encoding: "utf8",
+      env: { ...process.env, RAIZ: c.raiz, EAS: c.eas, ADB: `env ${c.adb}` },
+    });
+    expect(r.status).toBe(0);
+    expect(marcas(c)).toMatch(/adb install -r .+\.apk/);
+  });
+
   it.each([0, 2])("com %i aparelhos: nao instala, mostra o link", (n) => {
     const c = montar(n);
     const r = rodar(c, [], "sim\n");
