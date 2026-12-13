@@ -1,0 +1,18 @@
+# Espera a aba Perfil fechando o que estiver por cima dela.
+# Log 2026-12-13_094706 (00.06): no sabado o "Agenda da semana que vem" (uma vez por dia,
+# na abertura) cobre as abas; o Maestro nao ve a aba debaixo do Modal e a espera de 30 s
+# estourava. fechar_aviso toca o botao 0 (ali "Cancelar": so fecha, nao esconde de vez).
+appId: ${APP_ID}
+---
+- repeat:
+    while:
+      notVisible:
+        id: "aba-perfil"
+    times: 10
+    commands:
+      - runFlow:
+          file: fechar_aviso.yaml
+- extendedWaitUntil:
+    visible:
+      id: "aba-perfil"
+    timeout: 30000
