@@ -28,6 +28,14 @@
         "APP_VARIANT": "preview"
       }
     },
+    "teste": {
+      "extends": "preview",
+      "channel": "teste",
+      "env": {
+        "EXPO_PUBLIC_API_ENV": "staging",
+        "APP_VARIANT": "teste"
+      }
+    },
     "production": {
       "environment": "production",
       "autoIncrement": true,

@@ -86,6 +86,22 @@ describe("tools/app-de-teste.sh", () => {
     expect(marcas(c)).toBe("");
   });
 
+  it("--teste --simular: o VUPTH teste, perfil e canal teste (DEC-349)", () => {
+    const c = montar();
+    const r = rodar(c, ["--teste", "--simular"]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("VUPTH teste (com.vupth.partner.teste)");
+    expect(r.stdout).toContain("Perfil: teste (API de staging, canal teste)");
+    expect(r.stdout).toContain("eas build --profile teste --platform android");
+    expect(marcas(c)).toBe("");
+  });
+
+  it("recusa argumentos demais", () => {
+    const r = rodar(montar(), ["--teste", "--simular", "--teste"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("argumentos demais");
+  });
+
   it("sem o 'sim', nao gera", () => {
     const c = montar();
     const r = rodar(c, [], "nao\n");

@@ -43,4 +43,15 @@ describe("configuração do Firebase para push", () => {
       expect(c.api_key?.length ?? 0).toBeGreaterThan(0);
     }
   });
+
+  // app-de-teste (DEC-349): o VUPTH teste tem o arquivo dele; o google-services.json fica igual.
+  it("o google-services-teste.json registra com.vupth.partner.teste; o de sempre nao muda", () => {
+    const teste = JSON.parse(fs.readFileSync(path.join(RAIZ, "google-services-teste.json"), "utf8"));
+    const pacotes = teste.client.map((c: any) => c.client_info.android_client_info.package_name);
+    expect(pacotes).toContain("com.vupth.partner.teste");
+    const dados = JSON.parse(fs.readFileSync(arquivo, "utf8"));
+    expect(dados.client.map((c: any) => c.client_info.android_client_info.package_name)).not.toContain(
+      "com.vupth.partner.teste"
+    );
+  });
 });
