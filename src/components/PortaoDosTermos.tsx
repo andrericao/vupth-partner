@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppState, BackHandler, Modal, Text, View } from "react-native";
 import { vars } from "nativewind";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTema } from "@hooks/useTema";
 import { useAuthStore } from "@store/auth.store";
@@ -78,6 +79,10 @@ export function PortaoDosTermos({ sair = () => BackHandler.exitApp(), avisoDoCpf
     }
   }
 
+  // botao-li-acima-da-barra (André, 13/12): no Android a tela vai ate a borda e o "Li" ficava
+  // por baixo da barra de navegacao. O rodape respeita a area segura, como o StatusPill.
+  const insets = useSafeAreaInsets();
+
   return (
     <Modal visible={visivel} animationType="slide" onRequestClose={sair}>
       {visivel && (
@@ -85,7 +90,11 @@ export function PortaoDosTermos({ sair = () => BackHandler.exitApp(), avisoDoCpf
           <View className="flex-1">
             <TermosEPrivacidade />
           </View>
-          <View className="px-4 pb-6 pt-3 gap-2 border-t border-vupth-border">
+          <View
+            testID="portao-dos-termos-rodape"
+            className="px-4 pt-3 gap-2 border-t border-vupth-border"
+            style={{ paddingBottom: insets.bottom + 24 }}
+          >
             <Text testID="portao-dos-termos-motivo" className="font-body text-sm text-vupth-textSecondary">
               Os Termos de Uso e a Privacidade mudaram. Leia para continuar usando o app.
             </Text>
