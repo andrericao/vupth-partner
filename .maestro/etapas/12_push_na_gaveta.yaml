@@ -63,6 +63,7 @@ appId: ${APP_ID}
       O_QUE: "a notificacao Pedido de vinculo mostra o botao OK"
     label: "12.07a · print da gaveta com o botao do push"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Pedido de vínculo"
     label: "12.08 · toca no push"
 - extendedWaitUntil:

@@ -11,6 +11,7 @@
 //
 //   development -> com.vupth.partner.dev      "VUPTH dev"      Render, Metro local
 //   preview     -> com.vupth.partner.preview  "VUPTH preview"  Render, OTA da dev
+//   teste       -> com.vupth.partner.teste    "VUPTH teste"    Render, OTA da branch do item
 //   producao    -> com.vupth.partner          "Vupth Parceiros" Railway, OTA da main
 //
 // A variante vem de `APP_VARIANT` (eas.json, env do perfil: o eas-cli a aplica ate no
@@ -24,6 +25,10 @@ const { execSync } = require("child_process");
 const VARIANTES = {
   development: { sufixo: ".dev", nome: "VUPTH dev" },
   preview: { sufixo: ".preview", nome: "VUPTH preview" },
+  // app-de-teste (DEC-349, como o Client): a branch de um item no aparelho, antes do merge,
+  // pelo canal "teste" (tools/ota-teste.sh). O google-services dele e um arquivo a parte: o
+  // google-services.json fica como esta, sem mexer no preview instalado.
+  teste: { sufixo: ".teste", nome: "VUPTH teste", googleServicesFile: "./google-services-teste.json" },
 };
 
 // O commit do codigo, em `extra.commit`: a bateria Maestro confere que o app
@@ -40,12 +45,41 @@ function commitDoCodigo() {
   }
 }
 
+// links-abrem-o-app (DEC-270, como o Client na DEC-161): um link https://parceiro.vupth.com abre o
+// app de PRODUCAO, se instalado; sem o app, o navegador abre o site. `autoVerify` faz o Android
+// conferir o /.well-known/assetlinks.json do dominio (tools/gerar-assetlinks.js).
+// - So os caminhos exatos que o app abre (o inicio e o acesso). Nunca /apresentacao nem /baixar,
+//   e nunca vupth.com (DEC-257): esses seguem no navegador. Caminho exato (path, nao pathPrefix):
+//   nenhum caminho que o app nao conhece chega a ele.
+// - So na producao (production e prod-apk), nunca no preview/dev (DEC-180). A regra e "sem
+//   variante de teste", e nao "EAS_BUILD_PROFILE=production": o `eas update` da main no CI nao
+//   tem perfil, e o fingerprint dele precisa sair igual ao do build (DEC-152).
+const DOMINIO_DO_APP = "parceiro.vupth.com";
+const CAMINHOS_DO_APP = ["/", "/login", "/register", "/forgot-password"];
+const APP_LINK = {
+  action: "VIEW",
+  autoVerify: true,
+  data: [{ scheme: "https", host: DOMINIO_DO_APP }, ...CAMINHOS_DO_APP.map((p) => ({ path: p }))],
+  category: ["BROWSABLE", "DEFAULT"],
+};
+
+// reverter-filtro-de-links (DEC-295, Andre 02/12): DESLIGADO ate o AAB novo do acesso a
+// producao. O filtro muda o runtime da producao (b987de64 -> 177d4fc2) e os testadores do
+// teste fechado deixariam de receber OTA. Religar (true) so junto com o AAB novo.
+const APP_LINK_LIGADO = false;
+
 module.exports = ({ config }) => {
   const commit = commitDoCodigo();
   if (commit) config = { ...config, extra: { ...config.extra, commit } };
 
   const variante = VARIANTES[process.env.APP_VARIANT ?? process.env.EAS_BUILD_PROFILE];
-  if (!variante) return config;
+  if (!variante) {
+    if (!APP_LINK_LIGADO) return config;
+    return {
+      ...config,
+      android: { ...config.android, intentFilters: [...(config.android?.intentFilters ?? []), APP_LINK] },
+    };
+  }
 
   return {
     ...config,
@@ -53,6 +87,7 @@ module.exports = ({ config }) => {
     android: {
       ...config.android,
       package: `${config.android.package}${variante.sufixo}`,
+      ...(variante.googleServicesFile ? { googleServicesFile: variante.googleServicesFile } : {}),
     },
     ios: {
       ...config.ios,
@@ -60,3 +95,7 @@ module.exports = ({ config }) => {
     },
   };
 };
+
+module.exports.APP_LINK = APP_LINK;
+module.exports.APP_LINK_LIGADO = APP_LINK_LIGADO;
+module.exports.CAMINHOS_DO_APP = CAMINHOS_DO_APP;

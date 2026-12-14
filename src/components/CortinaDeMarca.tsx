@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import { movimentoReduzido } from "@lib/motion";
 import { useTema } from "@hooks/useTema";
 import { useCortinaStore } from "@store/cortina.store";
+import { useAuthStore } from "@store/auth.store";
+import { liberarDestino } from "@lib/destinoDoAviso";
 
 // A CORTINA DA MARCA (ver src/store/cortina.store.ts): um circulo da cor da marca nasce
 // no CANTO SUPERIOR DIREITO, cresce varrendo a tela na diagonal ate cobrir, a navegacao
@@ -47,6 +49,7 @@ export function CortinaDeMarca() {
       if (cancelado || !vivo.current) return;
       if (reduzido) {
         router.replace(alvo.rota as never);
+        liberarDestino(useAuthStore.getState().isAuthenticated);
         encerrar();
         return;
       }
@@ -61,6 +64,8 @@ export function CortinaDeMarca() {
         if (!finished || cancelado || !vivo.current) return;
         // A tela de destino entra com a tela coberta: o corte fica escondido.
         router.replace(alvo.rota as never);
+        // DEC-339: o toque no aviso que abriu o app entra agora, por cima da entrada.
+        liberarDestino(useAuthStore.getState().isAuthenticated);
         requestAnimationFrame(() => {
           if (cancelado || !vivo.current) return;
           // Fecha de volta no mesmo canto, revelando o app na diagonal.

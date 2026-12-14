@@ -190,6 +190,12 @@ describe("attendance.store", () => {
       expect(result.remainingMinutes).toBe(30);
     });
 
+    it("com o codigo do cliente, manda o corpo (DEC-303)", async () => {
+      mock.onPatch("/attendances/att-uuid-1/start").reply(200, IN_PROGRESS_RESPONSE);
+      await useAttendanceStore.getState().startAttendance("att-uuid-1", { code: "042" });
+      expect(JSON.parse(mock.history.patch[0].data)).toEqual({ code: "042" });
+    });
+
     it("throws on 400 invalid status transition", async () => {
       mock.onPatch("/attendances/att-uuid-1/start").reply(400, {
         code: "ATTENDANCE_INVALID_STATUS",

@@ -34,8 +34,11 @@ import {
   type PeriodoDePendente,
 } from "@lib/filtrosDePendentes";
 import { AbasDoRelatorio, type AbaDoRelatorio } from "@components/AbasDoRelatorio";
+import { DadosDaFilaCard } from "@components/DadosDaFilaCard";
+import { buscarDadosDaFila } from "@lib/dadosDaFila";
 import { DividasDoRelatorio } from "@components/DividasDoRelatorio";
-import { buscarDivida, CHAVE_DIVIDA } from "@lib/dividaPorFora";
+import { HistoricoDeDividas } from "@components/HistoricoDeDividas";
+import { buscarDivida, buscarHistoricoDaDivida, CHAVE_DIVIDA, ehAbatimento, itensDaDivida } from "@lib/dividaPorFora";
 import { buscarAvisoDeTaxas, CHAVE_AVISO_DE_TAXAS } from "@lib/avisoDeTaxas";
 import { LinhaDoPagamento } from "@components/LinhaDoPagamento";
 import { usePagamentosPendentes } from "@hooks/usePagamentosPendentes";
@@ -99,12 +102,12 @@ function LinhaDaConta({
   testID?: string;
 }) {
   return (
-    <View className="flex-row justify-between mt-1">
+    <View testID={riscada ? "conta-taxa-riscada" : undefined} className="flex-row justify-between mt-1">
       <Text className={`font-body text-xs ${forte ? "text-vupth-textPrimary font-semibold" : "text-vupth-textSecondary"}`}>
         {rotulo}
       </Text>
       <Text
-        testID={riscada ? "conta-taxa-riscada" : testID}
+        testID={testID}
         className={`font-body text-xs ${forte ? "text-vupth-textPrimary font-semibold" : "text-vupth-textSecondary"}`}
         style={riscada ? { textDecorationLine: "line-through" } : undefined}
       >
@@ -130,11 +133,11 @@ function ContaDoAtendimento({
   return (
     <View testID={testID} className="mt-3 pt-2 border-t border-vupth-border">
       <LinhaDaConta rotulo="Você recebe" valor={voceRecebeDaConta(conta, taxasAtivas)} forte testID="conta-voce-recebe" />
-      <LinhaDaConta rotulo="Empresa de pagamento" valor={conta.empresaDePagamento} riscada={!taxasAtivas} />
-      <LinhaDaConta rotulo="App Vupth (2%)" valor={conta.app} riscada={!taxasAtivas} />
-      <LinhaDaConta rotulo="Arredondamento" valor={conta.arredondamento} riscada={!taxasAtivas} />
-      <LinhaDaConta rotulo="Outros ajustes" valor={conta.outros} />
-      <LinhaDaConta rotulo="Cliente pagou" valor={conta.clientePagou} forte />
+      <LinhaDaConta rotulo="Empresa de pagamento" valor={conta.empresaDePagamento} riscada={!taxasAtivas} testID="conta-empresa-de-pagamento" />
+      <LinhaDaConta rotulo="App Vupth (2%)" valor={conta.app} riscada={!taxasAtivas} testID="conta-app" />
+      <LinhaDaConta rotulo="Arredondamento" valor={conta.arredondamento} riscada={!taxasAtivas} testID="conta-arredondamento" />
+      <LinhaDaConta rotulo="Outros ajustes" valor={conta.outros} testID="conta-outros" />
+      <LinhaDaConta rotulo="Cliente pagou" valor={conta.clientePagou} forte testID="conta-cliente-pagou" />
       {conta.estimados.length > 0 && (
         <Text className="font-body text-xs text-vupth-textSecondary mt-1">
           {`Estimado: ${conta.estimados.join(", ")} com preço antigo ou apagado.`}
@@ -322,6 +325,10 @@ export default function MyDayScreen() {
     carregando: reportLoading,
     recarregar: loadReport,
   } = useRelatorioDoPeriodo("profissional", professional?.id, period, fetchMyReport, diaEscolhido);
+  // dados-da-fila-no-relatorio (DEC-310): rota separada, mesmo periodo.
+  const { dados: dadosDaFila } = useRelatorioDoPeriodo("fila", professional?.id, period, buscarDadosDaFila, diaEscolhido);
+  // historico-de-dividas (DEC-348): as dividas e abatimentos do mesmo periodo.
+  const { dados: historicoDaDivida } = useRelatorioDoPeriodo("dividas", professional?.id, period, buscarHistoricoDaDivida, diaEscolhido);
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -453,7 +460,8 @@ export default function MyDayScreen() {
             aba={aba}
             onMudar={setAba}
             pendentes={pagamentos.length + premiosAbertos.length}
-            dividas={divida?.items?.length ?? 0}
+            // DEC-343: o abatimento nao e divida; a contagem da aba so leva as dividas.
+            dividas={itensDaDivida(divida?.items).filter((i) => !ehAbatimento(i)).length}
             precisaConferir={aguardando > 0}
           />
 
@@ -591,6 +599,8 @@ export default function MyDayScreen() {
                 <ComposicaoDosCortes report={report} />
                 <SaldosComOApp report={report} taxasAtivas={taxasAtivas} />
                 <NaoRealizadosCard naoRealizados={report?.notRealized} concluidosComAtraso={report?.finishedLate} />
+                <DadosDaFilaCard dados={dadosDaFila} />
+                <HistoricoDeDividas historico={historicoDaDivida} />
                 {avisoDoPrecoAntigo(precoAntigo) && (
                   <View className="bg-vupth-warning p-3 rounded-card">
                     <Text className="font-body text-xs text-vupth-onAccentPeach">{avisoDoPrecoAntigo(precoAntigo)}</Text>

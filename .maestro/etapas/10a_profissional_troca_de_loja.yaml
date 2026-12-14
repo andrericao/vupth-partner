@@ -6,6 +6,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "10.01 · toca em aba-perfil"
 - runFlow:
@@ -20,6 +21,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "10.03a · rola ate o Vinculo"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Vínculo"
     label: "10.03 · toca em Vinculo"
 - extendedWaitUntil:
@@ -27,6 +29,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "10.04 · espera ${output.LOJA}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Sair da loja"
     label: "10.05 · toca em Sair da loja"
 - runFlow:
@@ -47,6 +50,7 @@ appId: ${APP_ID}
 # bordas-do-card (Andre, 05/10 e 10/10): sem loja, a Fila mostra a caixa pessego
 # com borda e o botao com folga embaixo. O botao dela leva a mesma busca.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "10.09a · bordas-do-card · toca em aba-fila"
 - extendedWaitUntil:
@@ -63,6 +67,7 @@ appId: ${APP_ID}
 
 # find-establishment, aberto: busca e pede (pelo botao da caixa da Fila)
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Buscar estabelecimento"
     label: "10.10 · toca em Buscar estabelecimento"
 - extendedWaitUntil:
@@ -70,6 +75,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "10.11 · espera a busca aberta"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Nome do estabelecimento"
     label: "10.12 · toca na busca"
 - inputText:
@@ -91,6 +97,7 @@ appId: ${APP_ID}
 # Bateria 10:11: o toque no nome caia no proprio campo (o texto digitado e
 # igual) e reabria o teclado. Toca no estado da loja, que so o card tem.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "(Aberto|Fechado)"
     below:
       id: "campo-de-busca"
@@ -107,6 +114,7 @@ appId: ${APP_ID}
       notVisible: "Solicitar vinculação"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Barbearia"
           below:
             id: "campo-de-busca"
@@ -116,6 +124,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "10.17c · espera Solicitar vinculacao"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Solicitar vinculação"
     label: "10.18 · toca em Solicitar vinculacao"
 - extendedWaitUntil:
@@ -128,6 +137,7 @@ appId: ${APP_ID}
 
 # find-establishment, com o pedido em andamento: cancela
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "10.21 · toca em aba-perfil"
 # Emulador (log 2026-10-11_081612, 11.04): o "Vínculo" fica abaixo da tela.
@@ -138,9 +148,11 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 30000
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Vínculo"
     label: "10.22 · toca em Vinculo"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Buscar estabelecimento"
     label: "10.23 · toca em Buscar estabelecimento"
 - extendedWaitUntil:
@@ -148,6 +160,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "10.24 · espera Solicitacao em andamento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Cancelar solicitação"
     label: "10.25 · toca em Cancelar solicitacao"
 - runFlow:

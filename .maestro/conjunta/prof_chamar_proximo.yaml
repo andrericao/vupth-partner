@@ -4,6 +4,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "PJ10.01 · toca em aba-fila"
 - extendedWaitUntil:
@@ -11,6 +12,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "PJ10.02 · espera ${CLIENTE} na fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "PJ10.03 · toca em Iniciar proximo"
 # pagamento-pix: com alguem na cadeira, o Iniciar proximo finaliza o atual e
@@ -20,6 +22,9 @@ appId: ${APP_ID}
     env:
       RESPOSTA: "Recebi"
     label: "PJ10.03a · pix · Recebi, se perguntar"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "PJ10.03b · codigo de inicio (DEC-303): sem codigo, se pedir"
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000

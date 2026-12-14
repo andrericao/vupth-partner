@@ -18,18 +18,21 @@ appId: ${APP_ID}
     timeout: 70000
     label: "03.03 · espera tab-badge-menu"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "03.04 · toca em aba-menu"
 - assertVisible:
     id: "menu-badge-profissionais"
     label: "03.05 · confere menu-badge-profissionais"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Profissionais"
     label: "03.06 · toca em Profissionais"
 - assertVisible:
     id: "path-requests-badge"
     label: "03.07 · confere path-requests-badge"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "path-requests"
     label: "03.08 · toca em path-requests"
 - extendedWaitUntil:
@@ -37,12 +40,14 @@ appId: ${APP_ID}
     timeout: 20000
     label: "03.09 · espera ${output.PROF}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Aceitar"
     label: "03.10 · toca em Aceitar"
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "03.11 · roda fechar_aviso"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "03.12 · toca em aba-menu"
 - assertNotVisible:
@@ -69,9 +74,11 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "03.14b · fecha o aviso Pedido de vinculo"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Profissionais"
     label: "03.15 · toca em Profissionais"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "path-requests"
     label: "03.16 · toca em path-requests"
 - extendedWaitUntil:
@@ -79,6 +86,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "03.17 · espera ${output.PROF_RECUSADO}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Rejeitar"
     label: "03.18 · toca em Rejeitar"
 # Com ?status=ALL (historico-de-vinculo, 2a parte; BAK 7e3e21b) o recusado
@@ -101,11 +109,14 @@ appId: ${APP_ID}
     label: "03.21a · se caiu no Menu, toca em Profissionais"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Profissionais"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "path-invite"
     label: "03.22 · toca em Convidar um profissional"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Nome do profissional"
     label: "03.23 · toca na busca"
 - inputText:
@@ -120,6 +131,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "03.26 · espera o botao Convidar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Convidar"
     label: "03.27 · toca em Convidar"
 - runFlow:
@@ -130,6 +142,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "03.29 · espera Convite enviado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "03.30 · toca em aba-menu"
 - runFlow:

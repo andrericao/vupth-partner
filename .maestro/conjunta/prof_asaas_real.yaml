@@ -1,0 +1,177 @@
+# PAR-9 · maestro-asaas-real (DEC-332/333; contrato BAK-20, 11/12): teste ACOMPANHADO
+# do Asaas real. Roda so quando o Andre ligar o botao do Asaas, junto com o do Client
+# (CLI maestro-asaas-real: o cliente pede e ve a cobranca Pix; o Pix e do Andre).
+# Com o Asaas ligado o Backend divide a cobranca e o profissional paga a taxa: as taxas
+# deixam de vir riscadas e o "Voce recebe" e o preco do servico, sem as taxas.
+# O modal "Taxas de servico" volta depois do 1o corte feito apos o Asaas ligar.
+# Fica FORA daqui: a carteira (site do Asaas, conferida pela equipe com o Andre) e o
+# estorno (nunca automatico). Prints antes e depois de cada acao (DEC-326).
+# env: CLIENTE (nome no card; o Pix ja pago pelo Andre); VOCE_RECEBE (ex.: "R\\$ 30,00").
+appId: ${APP_ID}
+---
+# 1. Antes do corte: a previa do servico com as taxas valendo.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "PJA.01 · toca em aba-perfil"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "PJA.02 · fecha o aviso, se houver"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Meus serviços"
+    label: "PJA.03 · toca em Meus servicos"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Editar"
+    index: 0
+    label: "PJA.04 · toca em Editar (1o servico)"
+- scrollUntilVisible:
+    element:
+      id: "previa-voce-recebe"
+    direction: DOWN
+    label: "PJA.05 · rola ate Voce recebe"
+- assertVisible:
+    id: "previa-voce-recebe"
+    text: ${VOCE_RECEBE}
+    label: "PJA.06 · previa · Voce recebe sem as taxas"
+- assertVisible:
+    id: "previa-taxas"
+    label: "PJA.07 · previa · as taxas aparecem"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: ASAAS_previa-do-servico
+      O_QUE: com o Asaas ligado, as taxas valem (sem risco) e Voce recebe e o preco sem as taxas
+    label: "PJA.08 · print da previa"
+- back:
+    label: "PJA.09 · volta sem salvar"
+- back:
+    label: "PJA.10 · volta ao Perfil"
+
+# 2. O corte pago pelo app: Finalizar sem perguntar o pagamento (ja PAID).
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "PJA.11 · toca em aba-fila"
+- extendedWaitUntil:
+    visible: ${CLIENTE}
+    timeout: 60000
+    label: "PJA.12 · espera ${CLIENTE} na fila"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: ASAAS_fila-antes
+      O_QUE: o cliente que pagou pelo Pix real na fila
+    label: "PJA.13 · print da fila antes"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "PJA.14 · toca em Iniciar proximo"
+# PAR-2 (DEC-303): o modal do codigo do cliente. A bateria nao tem o codigo: inicia
+# "sem codigo" com o motivo de teste.
+- runFlow:
+    when:
+      visible:
+        id: "codigo-de-inicio"
+    commands:
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: ASAAS_codigo-de-inicio
+            O_QUE: o codigo de inicio pedido no corte pago pelo app
+      - tapOn:
+          id: "codigo-de-inicio-sem-codigo"
+      - tapOn:
+          id: "codigo-de-inicio-motivo"
+      - inputText: "teste Asaas real acompanhado"
+      - hideKeyboard
+      - tapOn:
+          id: "codigo-de-inicio-sem-codigo-confirmar"
+    label: "PJA.15 · codigo de inicio, se pedir"
+- extendedWaitUntil:
+    visible: "Finalizar"
+    timeout: 20000
+    label: "PJA.16 · espera Finalizar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Finalizar"
+    label: "PJA.17 · toca em Finalizar"
+- assertNotVisible:
+    text: "Recebeu o pagamento?"
+    label: "PJA.18 · pago pelo app: nao pergunta o pagamento"
+- extendedWaitUntil:
+    notVisible: ${CLIENTE}
+    timeout: 20000
+    label: "PJA.19 · ${CLIENTE} sai da fila"
+
+# 3. O modal unico das taxas (1o corte depois de ligar o Asaas).
+- extendedWaitUntil:
+    visible: "Taxas de serviço"
+    timeout: 15000
+    optional: true
+    label: "PJA.20 · espera o modal das taxas"
+- runFlow:
+    when:
+      visible: "Taxas de serviço"
+    commands:
+      - assertVisible: "As taxas dos relatórios serão cobradas.*"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: ASAAS_modal-das-taxas
+            O_QUE: o modal unico depois do 1o corte com o Asaas ligado (taxas cobradas)
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+    label: "PJA.21 · modal das taxas: confere, print e fecha"
+
+# 4. Seu dia: a conta do periodo com as taxas valendo.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-relatorios"
+    label: "PJA.22 · toca em aba-relatorios"
+- scrollUntilVisible:
+    element:
+      id: "conta-do-periodo-secao-titulo"
+    direction: DOWN
+    label: "PJA.23 · a conta do periodo aparece"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "conta-do-periodo-secao-titulo"
+    label: "PJA.24 · abre a conta do periodo"
+- scrollUntilVisible:
+    element:
+      id: "conta-voce-recebe"
+    direction: DOWN
+    label: "PJA.25 · rola ate Voce recebe"
+- assertNotVisible:
+    id: "conta-taxa-riscada"
+    label: "PJA.26 · com o Asaas ligado, nenhuma taxa riscada"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: ASAAS_conta-do-periodo
+      O_QUE: Voce recebe, Empresa de pagamento, App Vupth e Arredondamento valendo (sem risco)
+    label: "PJA.27 · print da conta do periodo"
+
+# 5. Saldo com o app (a receber, a pagar, liquido). A carteira do Asaas e conferida no
+# site do Asaas pela equipe com o Andre (DEC-335, opcao A), fora do Maestro.
+- scrollUntilVisible:
+    element:
+      id: "saldos-secao-titulo"
+    direction: DOWN
+    optional: true
+    label: "PJA.28 · o Saldo com o app aparece"
+- runFlow:
+    when:
+      visible:
+        id: "saldos-secao-titulo"
+    commands:
+      - tapOn:
+          id: "saldos-secao-titulo"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: ASAAS_saldo-com-o-app
+            O_QUE: a receber, a pagar e liquido depois do corte pago pelo Asaas real
+    label: "PJA.29 · print do Saldo com o app"

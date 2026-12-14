@@ -1,0 +1,32 @@
+# leitura-obrigatoria-na-virada (PAR-19, DEC-323/324/325): versao nova dos termos e, na
+# primeira abertura, a tela dos Termos e da Privacidade cobre o app ate o "Li". Sem versao
+# nova (ou o Backend sem a rota), nao ha tela e isto nao faz nada.
+# Rode ANTES do ciente_do_cpf: o aviso do CPF so abre depois do "Li".
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible:
+        id: "portao-dos-termos"
+    commands:
+      # DEC-326: confere o titulo, print, age, print.
+      - assertVisible: "Termos de Uso"
+      - assertVisible: "Os Termos de Uso e a Privacidade mudaram.*"
+      - assertNotVisible:
+          id: "back-button"
+      - runFlow:
+          file: para_o_andre.yaml
+          env:
+            NOME: TERMOS_leitura-obrigatoria
+            O_QUE: a tela dos termos sem saida, so com o Li (DEC-323)
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "portao-dos-termos-li"
+      - assertNotVisible:
+          id: "portao-dos-termos"
+      # DEC-326: print depois da acao (o app liberado, ou o aviso do CPF por cima).
+      - runFlow:
+          file: para_o_andre.yaml
+          env:
+            NOME: TERMOS_depois-do-li
+            O_QUE: depois do Li a tela dos termos some e o app abre (DEC-323)

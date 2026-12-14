@@ -6,6 +6,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "PJ14.01 · abre o Perfil"
 - scrollUntilVisible:
@@ -13,6 +14,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "PJ14.02 · rola ate Promoções"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Promoções"
     label: "PJ14.03 · abre Promoções"
 - extendedWaitUntil:
@@ -27,6 +29,7 @@ appId: ${APP_ID}
         id: "aba-promocoes-disponiveis"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-promocoes-disponiveis"
           label: "PJ14.04a · aba Disponíveis"
     label: "PJ14.04a · abre a aba Disponíveis"
@@ -40,9 +43,11 @@ appId: ${APP_ID}
           direction: DOWN
           label: "PJ14.05 · a campanha aparece entre as abertas"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: ${NOME_CAMPANHA}
           label: "PJ14.06 · toca no card: abre a explicacao"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Participar"
           label: "PJ14.07 · Participar"
     label: "PJ14.05a · ainda nao participa: entra na campanha"
@@ -53,6 +58,7 @@ appId: ${APP_ID}
         id: "aba-promocoes-ativas"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-promocoes-ativas"
           label: "PJ14.07a · aba Ativas"
     label: "PJ14.07a · volta para a aba Ativas"

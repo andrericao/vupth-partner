@@ -4,6 +4,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "PJ7.01 · toca em aba-perfil"
 - runFlow:
@@ -14,15 +15,18 @@ appId: ${APP_ID}
     direction: DOWN
     label: "PJ7.03 · rola ate Abrir meu estabelecimento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Abrir meu estabelecimento"
     label: "PJ7.04 · toca em Abrir meu estabelecimento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Ex: João Silva"
     label: "PJ7.05 · toca no nome do dono"
 - inputText:
     text: ${DONO}
     label: "PJ7.06 · digita ${DONO}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Rei do Corte LTDA"
     label: "PJ7.07 · toca no nome da loja"
 - inputText:
@@ -31,9 +35,11 @@ appId: ${APP_ID}
 - hideKeyboard:
     label: "PJ7.09 · fecha o teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Barbearia"
     label: "PJ7.10 · toca em Barbearia"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Criar estabelecimento"
     label: "PJ7.11 · toca em Criar estabelecimento"
 # conferencia-por-print (Andre, 10/10): a validacao visual da tela "Onde voce vai

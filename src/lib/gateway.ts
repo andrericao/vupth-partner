@@ -7,7 +7,17 @@ import { api } from "@lib/api";
 // fica o fluxo de sempre. Abaixo de R$ 5,00 o Backend nao cria cobranca.
 /** aviso-7-dias-banner (DEC-163, BAK 5a59cbd): enquanto o prazo de 7 dias corre; some depois. */
 export type AvisoDoGateway = { opened_at?: string | null; changes_at?: string | null };
-export type Gateway = { connected: boolean; mode?: "SANDBOX" | "REAL" | null; notice?: AvisoDoGateway | null };
+export type Gateway = {
+  connected: boolean;
+  mode?: "SANDBOX" | "REAL" | null;
+  notice?: AvisoDoGateway | null;
+  /** faixa-cpf-pendente (DEC-273): a trava do CPF ja vale (o prazo de 7 dias acabou). */
+  cpf_required?: boolean;
+  /** Com login: quem esta logado recebe dinheiro e esta sem CPF. */
+  cpf_pending?: boolean;
+  /** cpf-prazo-e-trava (BAK 825f7af5): a 00:00 do dia da trava, com Z. O ultimo dia para informar e a vespera. */
+  cpf_deadline?: string | null;
+};
 
 export const CHAVE_GATEWAY = ["payment-gateway"] as const;
 export const MINIMO_DA_COBRANCA = 5;
@@ -16,9 +26,16 @@ export const MINIMO_DA_COBRANCA = 5;
 export async function buscarGateway(): Promise<Gateway> {
   try {
     const r = await api.get<Gateway>("/payment-gateway");
-    return { connected: r?.data?.connected === true, mode: r?.data?.mode ?? null, notice: r?.data?.notice ?? null };
+    return {
+      connected: r?.data?.connected === true,
+      mode: r?.data?.mode ?? null,
+      notice: r?.data?.notice ?? null,
+      cpf_required: r?.data?.cpf_required === true,
+      cpf_pending: r?.data?.cpf_pending === true,
+      cpf_deadline: r?.data?.cpf_deadline ?? null,
+    };
   } catch {
-    return { connected: false, mode: null, notice: null };
+    return { connected: false, mode: null, notice: null, cpf_required: false, cpf_pending: false, cpf_deadline: null };
   }
 }
 
@@ -45,4 +62,17 @@ export function avisoDeSeteDias(gateway: Gateway | null | undefined, cpfInformad
   const dia = String(d.getDate()).padStart(2, "0");
   const mes = String(d.getMonth() + 1).padStart(2, "0");
   return `Pagamentos pelo app a partir de ${dia}/${mes}. Informe seu CPF em Configurações.`;
+}
+
+export const TEXTO_CPF_PENDENTE = "Mais ninguém pode entrar na sua fila até você informar o CPF.";
+
+/**
+ * faixa-cpf-pendente (DEC-273, BAK 825f7af5): passado o prazo, sem CPF, ninguem mais entra na
+ * fila (quem entrou antes e atendido) e a loja do dono some da lista. A faixa aparece com a loja marcada CPF_PENDING ou com a
+ * trava valendo para quem esta logado (cpf_required e cpf_pending). Antes do prazo quem fala e o
+ * aviso dos 7 dias; os dois nunca aparecem juntos.
+ */
+export function cpfPendente(gateway: Gateway | null | undefined, hiddenReason?: string | null): boolean {
+  if (hiddenReason === "CPF_PENDING") return true;
+  return gateway?.cpf_required === true && gateway?.cpf_pending === true;
 }

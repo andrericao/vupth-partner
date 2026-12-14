@@ -3,7 +3,6 @@ import { Alert, Platform } from "react-native";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
-import { router } from "expo-router";
 import {
   acquireExpoPushToken,
   registerDevice,
@@ -21,6 +20,9 @@ import {
   CATEGORIA_CONFIRMAR_RECUSAR,
   ACAO_CONFIRMAR,
   BOTAO_CONFIRMAR_PAGAMENTO,
+  CATEGORIA_LIBERAR_AGENDA,
+  ACAO_LIBERAR,
+  BOTAO_LIBERAR,
   BOTAO_NAO_RECEBI,
   ACAO_RECUSAR,
   ACAO_OK,
@@ -29,6 +31,8 @@ import {
   CANAL_ALERTAS,
 } from "@lib/push";
 import { resolverAcaoDoPush } from "@lib/pushDecisao";
+import { irParaODestino, primeiroToque } from "@lib/destinoDoAviso";
+import { jaMostrado } from "@lib/alertasNoApp";
 import { emModoSeguro } from "@lib/aberturas";
 import { definirTarefaDoPush, TAREFA_DO_PUSH } from "@lib/pushBackground";
 import { useAuthStore } from "@store/auth.store";
@@ -72,12 +76,17 @@ try {
     // Com o app aberto, a de CIENCIA vira aviso com "OK" (listener abaixo) — o
     // banner diria a mesma coisa duas vezes. A de DECISAO segue com o banner:
     // a tela dela (modal do pedido de corte, "quer fechar?") ja abre sozinha.
-    handleNotification: async (notificacao) => ({
-      shouldShowBanner: ehDeDecisao(notificacao.request.content.data?.type),
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
+    // modal-antes-de-push (DEC-305): o push que repete um aviso ja mostrado
+    // em modal (o recibo atrasou) nao aparece de novo.
+    handleNotification: async (notificacao) => {
+      const repetido = jaMostrado(notificacao.request.content.data);
+      return {
+        shouldShowBanner: !repetido && ehDeDecisao(notificacao.request.content.data?.type),
+        shouldShowList: !repetido,
+        shouldPlaySound: !repetido,
+        shouldSetBadge: false,
+      };
+    },
   });
 } catch {
   // binario sem o modulo nativo de push — segue sem handler.
@@ -140,6 +149,10 @@ export function usePushRegistration() {
         { identifier: ACAO_CONFIRMAR, buttonTitle: BOTAO_CONFIRMAR_PAGAMENTO, options: { opensAppToForeground: false } },
         { identifier: ACAO_RECUSAR, buttonTitle: BOTAO_NAO_RECEBI, options: { opensAppToForeground: false } },
       ]).catch(() => {});
+      // botoes-na-notificacao (DEC-321): "Liberar" no lembrete da agenda abre a agenda.
+      Notifications.setNotificationCategoryAsync(CATEGORIA_LIBERAR_AGENDA, [
+        { identifier: ACAO_LIBERAR, buttonTitle: BOTAO_LIBERAR, options: { opensAppToForeground: true } },
+      ]).catch(() => {});
     } catch {
       // binario sem o modulo nativo de push.
     }
@@ -152,7 +165,7 @@ export function usePushRegistration() {
     try {
       const sub = Notifications.addNotificationReceivedListener((notificacao) => {
         const conteudo = notificacao.request.content;
-        if (ehDeDecisao(conteudo.data?.type)) return;
+        if (ehDeDecisao(conteudo.data?.type) || jaMostrado(conteudo.data)) return;
         const aviso = avisoDoPush(conteudo);
         if (aviso) Alert.alert(aviso.titulo, aviso.mensagem, [{ text: "OK" }]);
       });
@@ -219,49 +232,69 @@ export function usePushRegistration() {
     if (!isAuthenticated) didRegister.current = false;
   }, [isAuthenticated]);
 
-  // Toque na notificacao -> navega conforme o data.type.
+  // Toque na notificacao -> navega conforme o data.type. O destino passa por
+  // irParaODestino (DEC-339): com o app fechado, ele espera a abertura terminar,
+  // senao a cortina trocaria a tela pela de entrada (o painel do dono).
   useEffect(() => {
     // addNotification... toca o modulo nativo: guardado p/ nao quebrar num binario
     // sem `expo-notifications` (OTA novo sobre APK velho).
     if (!Notifications) return;
+    const tratar = (response: any) => {
+      if (!primeiroToque(response?.notification?.request?.identifier)) return;
+      tratarToqueNoPush(response);
+    };
+    let sub: { remove: () => void } | null = null;
     try {
-      const sub = Notifications.addNotificationResponseReceivedListener(
-        (response) => {
-          const acao = acaoDoPush(response);
-          const data = response.notification.request.content.data;
-          // "OK" e "Continuar atendendo" so fecham a notificacao — nao navegam.
-          if (acao !== "abrir") {
-            Notifications.dismissNotificationAsync(response.notification.request.identifier).catch(() => {});
-          }
-          if (acao === "ok" || acao === "continuar") return;
-          if (acao === "aceitar" || acao === "recusar") {
-            // Decide em segundo plano; se a chamada falhar, abre a tela da pergunta.
-            resolverAcaoDoPush(response).then((r) => {
-              if (r !== "falhou") return;
-              const rota = notificationRoute(data, useEstablishmentStore.getState().establishment?.id);
-              if (rota) router.push(rota as any);
-            });
-            return;
-          }
-          const carencia = carenciaDoFechamento(data);
-          if (acao === "fechar-agora") {
-            // Fecha direto; se o backend barrar (atendimento em andamento), a
-            // Fila mostra o aviso de fechamento com o motivo.
-            useProfessionalStore
-              .getState()
-              .updateMyStatus("OFF")
-              .catch(() => useUiStore.getState().showClosingPrompt(carencia));
-            router.push("/(professional)/queue" as any);
-            return;
-          }
-          if (carencia) useUiStore.getState().showClosingPrompt(carencia);
-          const route = notificationRoute(data, useEstablishmentStore.getState().establishment?.id);
-          if (route) router.push(route as any);
-        }
-      );
-      return () => sub.remove();
+      sub = Notifications.addNotificationResponseReceivedListener(tratar);
     } catch {
       // binario sem o modulo nativo de push — sem listener de toque.
+      return;
     }
+    // O toque que ABRIU o app (estava fechado) pode chegar antes do listener:
+    // a ultima resposta cobre esse caso; o primeiroToque evita tratar duas vezes.
+    try {
+      Promise.resolve(Notifications.getLastNotificationResponseAsync?.())
+        .then((ultima: any) => {
+          if (ultima) tratar(ultima);
+        })
+        .catch(() => {});
+    } catch {
+      // sem a funcao nativa — segue so com o listener.
+    }
+    return () => sub?.remove();
   }, []);
+}
+
+/** O que o toque no push (corpo ou botao) faz. Exportado para os testes. */
+export function tratarToqueNoPush(response: any): void {
+  const acao = acaoDoPush(response);
+  const data = response.notification.request.content.data;
+  // "OK" e "Continuar atendendo" so fecham a notificacao — nao navegam.
+  if (acao !== "abrir") {
+    Notifications?.dismissNotificationAsync(response.notification.request.identifier).catch(() => {});
+  }
+  if (acao === "ok" || acao === "continuar") return;
+  if (acao === "aceitar" || acao === "recusar") {
+    // Decide em segundo plano; se a chamada falhar, abre a tela da pergunta.
+    resolverAcaoDoPush(response).then((r) => {
+      if (r !== "falhou") return;
+      const rota = notificationRoute(data, useEstablishmentStore.getState().establishment?.id);
+      if (rota) irParaODestino(rota);
+    });
+    return;
+  }
+  const carencia = carenciaDoFechamento(data);
+  if (acao === "fechar-agora") {
+    // Fecha direto; se o backend barrar (atendimento em andamento), a
+    // Fila mostra o aviso de fechamento com o motivo.
+    useProfessionalStore
+      .getState()
+      .updateMyStatus("OFF")
+      .catch(() => useUiStore.getState().showClosingPrompt(carencia));
+    irParaODestino("/(professional)/queue");
+    return;
+  }
+  if (carencia) useUiStore.getState().showClosingPrompt(carencia);
+  const route = notificationRoute(data, useEstablishmentStore.getState().establishment?.id);
+  if (route) irParaODestino(route);
 }

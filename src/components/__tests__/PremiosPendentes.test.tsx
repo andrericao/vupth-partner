@@ -27,7 +27,7 @@ describe("PremiosPendentes", () => {
     expect(r.getByTestId("premio-valor-k1").props.children).toBe("R$ 5,00");
     expect(r.getByTestId("premio-estado-k1").props.children).toBe("a liberar pelo VUPTH");
     expect(r.getByTestId("premio-estado-k2").props.children).toBe("a receber");
-    expect(r.getByTestId("premio-detalhe-k1").props.children).toBe("Ana · corte em 05/11");
+    expect(r.getByTestId("premio-detalhe-k1").props.children).toBe("Ana · atendimento em 05/11");
   });
 
   it("no topo do bloco, por campanha: N atendimentos geraram R$ X", () => {
@@ -51,7 +51,7 @@ describe("PremiosPendentes", () => {
     expect(r.getByTestId("premio-janela-resumo").props.children).toBe("2 atendimentos geraram R$ 10,00");
     expect(r.getByTestId("premio-janela-campanha").props.children).toBe("Teste de Lançamento");
     expect(r.getByTestId("premio-janela-cliente").props.children).toBe("Cliente: Ana");
-    expect(r.getByTestId("premio-janela-dia").props.children).toBe("Corte em 05/11");
+    expect(r.getByTestId("premio-janela-dia").props.children).toBe("Atendimento em 05/11");
     expect(r.getByTestId("premio-janela-valor").props.children).toBe("R$ 5,00 · a liberar pelo VUPTH");
     fireEvent.press(r.getByTestId("premio-janela-ver-dia"));
     expect(onVerDia).toHaveBeenCalledWith(P.finished_at);

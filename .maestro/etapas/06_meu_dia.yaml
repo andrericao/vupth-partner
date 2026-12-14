@@ -3,6 +3,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorios"
     label: "06.01 · toca em aba-relatorios"
 - extendedWaitUntil:
@@ -21,6 +22,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "06.03a · conta · o dropdown A conta do periodo aparece"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "conta-do-periodo-secao-titulo"
     label: "06.03a1 · conta · abre o dropdown"
 - scrollUntilVisible:
@@ -41,6 +43,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "06.03c · nao-realizados · o resumo traz Não realizados"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "nao-realizados-por-motivo-titulo"
     label: "06.03c1 · nao-realizados · abre o dropdown"
 # Log 2026-11-15_195146 (emulador): o dropdown abre, mas a linha do motivo fica abaixo da dobra,
@@ -58,6 +61,7 @@ appId: ${APP_ID}
     label: "06.05 · confere Finalizado"
 # explicar-o-relatorio (PAR-18): o toque no atendimento abre a conta.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: ${output.CLIENTE1}
     label: "06.05a · conta · toca no atendimento de ${output.CLIENTE1}"
 - scrollUntilVisible:
@@ -81,6 +85,33 @@ appId: ${APP_ID}
     id: "conta-voce-recebe"
     text: "R\\$ 32,90"
     label: "06.05c2 · conta · com a chave desligada, recebe o total pago"
+# contas-na-tela (DEC-315): cada linha da conta bate com a conta do Backend (PR #155) e com a
+# do app (composicao.test.ts): 32,90 = 30,00 + 1,99 (Pix) + 0,66 (2%) + 0,25 (arredondamento).
+- assertVisible:
+    id: "conta-empresa-de-pagamento"
+    text: "R\\$ 1,99"
+    label: "06.05c3 · contas · empresa de pagamento R$ 1,99"
+- assertVisible:
+    id: "conta-app"
+    text: "R\\$ 0,66"
+    label: "06.05c4 · contas · App Vupth (2%) R$ 0,66"
+- scrollUntilVisible:
+    element:
+      id: "conta-cliente-pagou"
+    direction: DOWN
+    label: "06.05c5 · contas · rola ate Cliente pagou"
+- assertVisible:
+    id: "conta-arredondamento"
+    text: "R\\$ 0,25"
+    label: "06.05c6 · contas · arredondamento R$ 0,25"
+- assertVisible:
+    id: "conta-outros"
+    text: "R\\$ 0,00"
+    label: "06.05c7 · contas · sem outros ajustes"
+- assertVisible:
+    id: "conta-cliente-pagou"
+    text: "R\\$ 32,90"
+    label: "06.05c8 · contas · cliente pagou R$ 32,90"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
@@ -92,6 +123,7 @@ appId: ${APP_ID}
     direction: UP
     label: "06.06 · rola ate Retirados"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Retirados"
     label: "06.07 · toca em Retirados"
 - scrollUntilVisible:
@@ -102,6 +134,7 @@ appId: ${APP_ID}
     text: "Retirado"
     label: "06.09 · confere Retirado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "nao-realizados-por-motivo-titulo"
     label: "06.03c1 · nao-realizados · abre o dropdown"
 - assertVisible:
@@ -111,3 +144,36 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: "quanto-cobrar-card"
     label: "06.10 · aba-de-custos · o cartao Quanto cobrar? esta escondido em Relatorios"
+# dados-da-fila-no-relatorio (PAR-17, DEC-310, PR #191): a 05a deixou entradas e uma saida
+# da fila hoje, entao a secao "A fila do periodo" aparece (recolhida). Print antes e depois.
+- scrollUntilVisible:
+    element:
+      id: "dados-da-fila-secao-titulo"
+    direction: DOWN
+    label: "06.20 · fila-do-periodo · a secao aparece"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: fila-do-periodo_fechada
+      O_QUE: "A fila do periodo, recolhida, no relatorio de hoje"
+    label: "06.21 · print antes"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dados-da-fila-secao-titulo"
+    label: "06.22 · abre A fila do periodo"
+- scrollUntilVisible:
+    element:
+      id: "dados-da-fila-saidas"
+    direction: DOWN
+    label: "06.23 · Saidas da fila"
+- scrollUntilVisible:
+    element:
+      id: "dados-da-fila-previsao"
+    direction: DOWN
+    label: "06.24 · Previsao"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: fila-do-periodo_aberta
+      O_QUE: "Saidas, queda brusca e previsao do periodo (posicao so com a exibicao ligada)"
+    label: "06.25 · print depois"

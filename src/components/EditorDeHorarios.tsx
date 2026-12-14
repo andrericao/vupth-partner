@@ -1,5 +1,5 @@
-import { useState, useEffect, type ReactNode } from "react";
-import { View, Text, Alert, ActivityIndicator } from "react-native";
+import { useState, useEffect, useRef, type ReactNode } from "react";
+import { View, Text, Alert, ActivityIndicator, type TextInput } from "react-native";
 import { NwButton } from "@components/nw/Button";
 import { DiaDaSemanaLinha, DataEspecialForm, ListaDeExcecoes } from "@components/HorarioSemana";
 import { getApiErrorMessage } from "@lib/api";
@@ -8,6 +8,8 @@ import { avisar } from "@lib/confirmar";
 import {
   semanaInicial,
   validarSemana,
+  diasEmBranco,
+  MENSAGEM_DIAS_EM_BRANCO,
   aplicarATodos,
   descreverHorario,
   nomeDoDia,
@@ -99,6 +101,11 @@ export function EditorDeHorarios({
     setTentativa((n) => n + 1);
   };
 
+  // horario-dias-em-branco (DEC-280): depois de tentar salvar, os vazios ficam destacados.
+  const [tentou, setTentou] = useState(false);
+  const primeiroVazio = useRef<TextInput>(null);
+  const diaDoPrimeiroVazio = diasEmBranco(semana)[0]?.day;
+
   const trocarDia = (dia: DiaSemanal) =>
     setSemana((s) => s.map((d) => (d.day === dia.day ? dia : d)));
 
@@ -107,7 +114,14 @@ export function EditorDeHorarios({
   const handleSalvarSemana = async () => {
     const erro = validarSemana(semana);
     if (erro) {
-      Alert.alert("Horário inválido", erro);
+      setTentou(true);
+      if (erro === MENSAGEM_DIAS_EM_BRANCO) {
+        // DEC-280: foca o primeiro campo vazio; no Android a tela rola ate ele.
+        setTimeout(() => primeiroVazio.current?.focus(), 0);
+        Alert.alert("Dias em branco", erro);
+      } else {
+        Alert.alert("Horário inválido", erro);
+      }
       return;
     }
     setSalvandoSemana(true);
@@ -181,7 +195,13 @@ export function EditorDeHorarios({
         <Text className="font-heading text-lg text-vupth-textPrimary">Semana</Text>
         <Text className="font-body text-sm text-vupth-textSecondary">{textoDaSemana}</Text>
         {semana.map((d) => (
-          <DiaDaSemanaLinha key={d.day} dia={d} onChange={trocarDia} />
+          <DiaDaSemanaLinha
+            key={d.day}
+            dia={d}
+            onChange={trocarDia}
+            tentou={tentou}
+            primeiroRef={d.day === diaDoPrimeiroVazio ? primeiroVazio : undefined}
+          />
         ))}
         {primeiroAberto && (
           <NwButton

@@ -4,9 +4,11 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "PJ3.01 · toca em aba-fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções da fila"
     label: "PJ3.02 · toca em Opcoes da fila"
 - scrollUntilVisible:
@@ -15,6 +17,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "PJ3.03 · rola ate modo-${MODO}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "modo-${MODO}"
     label: "PJ3.04 · escolhe ${MODO}"
 - runFlow:

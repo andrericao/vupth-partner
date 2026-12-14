@@ -52,7 +52,7 @@ export function linhasDoCalculo(b: Calculo | null | undefined): LinhaDoCalculo[]
   const cliente = num(b.client_pays);
   const profissional = num(b.pro_receives);
   const app = num(b.app_pays) ?? 0;
-  if (corte !== null) linhas.push({ rotulo: "Valor do corte", valor: formatarReais(corte) });
+  if (corte !== null) linhas.push({ rotulo: "Valor do atendimento", valor: formatarReais(corte) });
   if (desconto !== null) linhas.push({ rotulo: "Desconto", valor: formatarReais(-Math.abs(desconto)) });
   if (multa > 0) linhas.push({ rotulo: "Multa", valor: formatarReais(multa) });
   if (cliente !== null) {

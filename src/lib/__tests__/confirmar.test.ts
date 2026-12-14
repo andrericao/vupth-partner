@@ -1,6 +1,6 @@
 import { Alert } from "react-native";
 
-import { escolherOpcao, confirmar, avisar, confirmarComSaibaMais } from "../confirmar";
+import { escolherOpcao, confirmar, avisar, confirmarComSaibaMais, avisoComFechar } from "../confirmar";
 import { useDialogoStore } from "@store/dialogo.store";
 
 // 🔴 DEFEITO REAL (issue #25, teste manual de 30/08): "botao de remover servico
@@ -569,5 +569,32 @@ describe("confirmar() e avisar() com tipo", () => {
     await expect(p).resolves.toBe(true);
 
     useDialogoStore.getState().marcarHost(false);
+  });
+});
+
+describe("avisoComFechar (DEC-283)", () => {
+  const texto = { titulo: "Informe o seu CPF", mensagem: "Prazo", acao: "Atualizar" };
+  it("com o DialogoVupth: um botao e o X; 0 = acao, -1 = fechar", async () => {
+    const dialogo = jest.fn().mockResolvedValueOnce(0).mockResolvedValueOnce(-1);
+    const deps = { plataforma: "android" as const, hostMontado: () => true, dialogoImpl: dialogo };
+    await expect(avisoComFechar(texto, deps)).resolves.toBe("acao");
+    await expect(avisoComFechar(texto, deps)).resolves.toBe("fechar");
+    expect(dialogo.mock.calls[0][0]).toMatchObject({ botoes: [{ texto: "Atualizar" }], fechar: true });
+  });
+  it("sem o host: Alert com Fechar e a acao; tocar fora fecha", async () => {
+    const acao = jest.fn((_t, _m, botoes: any[]) => botoes[1].onPress());
+    await expect(avisoComFechar(texto, { plataforma: "android", hostMontado: () => false, alertImpl: acao as any })).resolves.toBe("acao");
+    expect(acao.mock.calls[0][2].map((b: any) => b.text)).toEqual(["Fechar", "Atualizar"]);
+    const fora = jest.fn((_t, _m, _b, opcoes: any) => opcoes.onDismiss());
+    await expect(avisoComFechar(texto, { plataforma: "android", hostMontado: () => false, alertImpl: fora as any })).resolves.toBe("fechar");
+    const fechar = jest.fn((_t, _m, botoes: any[]) => botoes[0].onPress());
+    await expect(avisoComFechar(texto, { plataforma: "android", hostMontado: () => false, alertImpl: fechar as any })).resolves.toBe("fechar");
+  });
+  it("web sem o shim: confirm do navegador; bloqueado fecha", async () => {
+    await expect(avisoComFechar(texto, { plataforma: "web", confirmImpl: () => true })).resolves.toBe("acao");
+    await expect(avisoComFechar(texto, { plataforma: "web", confirmImpl: () => false })).resolves.toBe("fechar");
+    await expect(
+      avisoComFechar(texto, { plataforma: "web", confirmImpl: () => { throw new Error("x"); } })
+    ).resolves.toBe("fechar");
   });
 });

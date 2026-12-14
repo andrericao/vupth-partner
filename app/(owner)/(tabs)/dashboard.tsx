@@ -24,10 +24,12 @@ import { serviceTypeLabel } from "@lib/serviceTypes";
 import { ReadinessFaixa } from "@components/ReadinessFaixa";
 import { CarrosselDeCampanhas } from "@components/CarrosselDeCampanhas";
 import { AvisoLojaSemPonto } from "@components/AvisoLojaSemPonto";
+import { FaixaCpfPendente } from "@components/FaixaCpfPendente";
 import type { ProfessionalWithQueue } from "@lib/types";
 import { confirmar } from "@lib/confirmar";
 import { avisoDeAberturaSemProfissional } from "@lib/abertura";
 import { confirmarComArtigo } from "@lib/confirmarComArtigo";
+import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
 import { linkDaLoja, mensagemDeDivulgacao } from "@lib/linkPublico";
 import { useTema } from "@hooks/useTema";
@@ -110,6 +112,7 @@ export default function OwnerDashboardScreen() {
     if (newStatus === "OPEN") {
       const aviso = avisoDeAberturaSemProfissional(professionals);
       if (aviso && !(await confirmarComArtigo({ ...aviso, artigo: "statusEFila" }))) return;
+      // O aviso do CPF saiu daqui: abre uma vez por dia, na abertura do app (DEC-323).
     }
 
     // A validacao de "estabelecimento pronto" (>=1 profissional com >=1 servico)
@@ -140,13 +143,17 @@ export default function OwnerDashboardScreen() {
           if (ok) router.push("/(owner)/establishment-hours" as any);
         });
       } else if (code === "ESTABLISHMENT_HAS_ACTIVE_ATTENDANCES") {
-        Alert.alert(
-          "Há atendimentos em andamento",
-          getApiErrorMessage(
-            error,
-            "Não é possível fechar enquanto há clientes em atendimento ou na fila. Conclua a fila antes de fechar."
-          )
-        );
+        // mensagem-fechar-loja-com-fila (01/12): aviso de atencao, a frase pedida e
+        // o atalho para a fila (onde se conclui ou remove o cliente).
+        confirmar({
+          titulo: "Ainda há clientes na fila",
+          mensagem: MENSAGEM_FECHAR_COM_FILA,
+          confirmar: "Ver a fila",
+          cancelar: "Agora não",
+          tipo: "atencao",
+        }).then((ok) => {
+          if (ok) router.push("/(owner)/queues" as any);
+        });
       } else {
         Alert.alert(
           "Erro",
@@ -236,6 +243,8 @@ export default function OwnerDashboardScreen() {
           />
 
           <CarrosselDeCampanhas de="owner" />
+
+          <FaixaCpfPendente hiddenReason={establishment.hidden_reason} />
 
           <AvisoLojaSemPonto endereco={establishment.address} onReler={relerLoja} />
   

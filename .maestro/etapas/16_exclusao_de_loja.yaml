@@ -15,6 +15,7 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "16.02 · fecha o aviso"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "16.10 · abre o menu"
 - scrollUntilVisible:
@@ -22,6 +23,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "16.11 · rola ate Dados do estabelecimento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados do estabelecimento"
     label: "16.12 · abre Dados do estabelecimento"
 # Log 2026-11-07_044841 (16.13): esta tela mostra so as iniciais da loja, nao o nome.
@@ -35,14 +37,17 @@ appId: ${APP_ID}
     direction: DOWN
     label: "16.20 · rola ate Excluir loja"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-store"
     label: "16.21 · toca em Excluir loja"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-store-password"
     label: "16.22 · toca na senha"
 - inputText: ${SENHA}
 - hideKeyboard
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-store-confirm"
     label: "16.23 · confirma"
 - assertNotVisible:
@@ -64,6 +69,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "16.40 · rola ate Dados pessoais (menu da tela sem loja)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "sem-loja-dados"
     label: "16.41 · abre Dados pessoais"
 - scrollUntilVisible:
@@ -72,17 +78,20 @@ appId: ${APP_ID}
     direction: DOWN
     label: "16.42 · rola ate Excluir conta"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-account"
     label: "16.43 · toca em Excluir conta"
 - assertVisible:
     text: ".*30 dias.*"
     label: "16.43a · apagar-meus-dados-no-app · o modal diz o que sai e o prazo de 30 dias (texto de 15/11)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-account-password"
     label: "16.44 · toca na senha"
 - inputText: ${SENHA}
 - hideKeyboard
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "delete-account-confirm"
     label: "16.45 · confirma"
 - assertNotVisible:

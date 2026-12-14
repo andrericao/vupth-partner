@@ -20,6 +20,7 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "15.03 · roda fechar_aviso"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "15.04 · abre o Perfil"
 - scrollUntilVisible:
@@ -27,14 +28,17 @@ appId: ${APP_ID}
     direction: DOWN
     label: "15.05 · rola ate Promoções"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Promoções"
     label: "15.06 · abre Promoções"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "cupom-codigo"
     label: "15.10 · toca no campo do cupom"
 - inputText: ${output.CODIGO}
 - hideKeyboard
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "cupom-usar"
     label: "15.11 · ativa o cupom"
 - runFlow:
@@ -63,6 +67,7 @@ appId: ${APP_ID}
       - assertVisible:
           text: "Válido até.*"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "cupom-saiba-mais-abrir"
           label: "15.13b · Saiba mais"
       - assertVisible:

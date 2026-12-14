@@ -1,32 +1,44 @@
 # Cadastra uma refeicao todos os dias (horario-na-refeicao). env: NOME,
 # INICIO (so digitos, ex. 1200), DURACAO (minutos)
+#
+# maestro-39-pergunta-na-tela (pedido do Client, 13/12): com o INICIO na janela, a pergunta
+# "Hora de ..." abre na propria tela Refeicoes, logo depois de salvar, por cima da lista
+# (bateria 231321, FALHA_pj5.15). Se vier, toca "Iniciar" ali e marca REF_PELA_TELA: o
+# prof_iniciar_refeicao.yaml nao espera a pergunta na Fila de novo.
 appId: ${APP_ID}
 ---
+- evalScript: "${output.REF_PELA_TELA = '0'}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "PJ5.01 · toca em aba-perfil"
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "PJ5.02 · fecha o aviso, se houver"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Refeições"
     label: "PJ5.03 · toca em Refeicoes"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Adicionar refeição"
     label: "PJ5.04 · toca em Adicionar refeicao"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Ex: Almoço"
     label: "PJ5.05 · toca no nome"
 - inputText:
     text: ${NOME}
     label: "PJ5.06 · digita ${NOME}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "12:00"
     label: "PJ5.07 · toca no inicio"
 - inputText:
     text: ${INICIO}
     label: "PJ5.08 · digita ${INICIO}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "60"
     label: "PJ5.09 · toca na duracao"
 - inputText:
@@ -35,6 +47,7 @@ appId: ${APP_ID}
 - hideKeyboard:
     label: "PJ5.11 · fecha o teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Todos os dias"
     label: "PJ5.12 · toca em Todos os dias"
 - scrollUntilVisible:
@@ -42,8 +55,32 @@ appId: ${APP_ID}
     direction: DOWN
     label: "PJ5.13 · rola ate Adicionar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Adicionar"
     label: "PJ5.14 · toca em Adicionar"
+# Botoes da pergunta: Agora não, Não ver mais, Pular hoje, Iniciar (o 3).
+- extendedWaitUntil:
+    visible:
+      id: "dialogo-botao-3"
+    timeout: 10000
+    optional: true
+    label: "PJ5.14a · a pergunta Hora de ${NOME} abre na tela Refeicoes?"
+- runFlow:
+    when:
+      visible:
+        id: "dialogo-botao-3"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "dialogo-botao-3"
+          label: "PJ5.14b · toca em Iniciar"
+      - extendedWaitUntil:
+          notVisible:
+            id: "dialogo-botao-3"
+          timeout: 20000
+          label: "PJ5.14c · a pergunta fechou"
+      - evalScript: "${output.REF_PELA_TELA = '1'}"
+    label: "PJ5.14a · a pergunta veio na tela: inicia por ela"
 - extendedWaitUntil:
     visible: ${NOME}
     timeout: 20000

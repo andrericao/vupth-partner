@@ -6,11 +6,11 @@ const item = (id: string, quando: Date): AttendanceHistoryItem =>
   ({ id, clientName: id, services: [], totalValue: 30, scheduledTime: quando.toISOString() }) as any;
 
 describe("agendados", () => {
-  it("pede SCHEDULED de hoje a hoje+7, ate 100", () => {
+  it("pede SCHEDULED de hoje a hoje+90, 100 por pagina", () => {
     expect(paramsDosAgendados("p1", agora)).toEqual({
       professionalId: "p1",
       dateFrom: "2026-10-23",
-      dateTo: "2026-10-30",
+      dateTo: "2027-01-21",
       status: "SCHEDULED",
       page: 0,
       size: 100,

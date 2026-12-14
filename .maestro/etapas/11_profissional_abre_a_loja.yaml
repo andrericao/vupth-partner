@@ -27,6 +27,7 @@ appId: ${APP_ID}
         id: "aba-perfil"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-menu"
       - tapOn: "Atender como profissional"
     label: "11.01b1 · na visao de dono, troca para a de profissional"
@@ -36,6 +37,7 @@ appId: ${APP_ID}
     timeout: 30000
     label: "11.01b · espera a area do profissional (aba-perfil)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "11.02 · toca em aba-perfil"
 - runFlow:
@@ -49,6 +51,7 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 30000
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Vínculo"
     label: "11.04 · toca em Vinculo"
 - extendedWaitUntil:

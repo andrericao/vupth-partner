@@ -68,3 +68,23 @@ export function faltaAbrirProximaSemana(hoje: Date, dias: DiaDaAgenda[]): boolea
   const ate = isoDate(domingo);
   return !dias.some((d) => d.openedByMe && d.date >= de && d.date <= ate);
 }
+
+/**
+ * calendario-abrir-agenda (Andre, 01/12): o estado de cada dia do calendario,
+ * cada um com a sua cor e uma linha na legenda. O dia de hoje ganha um
+ * contorno a mais (nao e estado: hoje pode estar aberto ou para abrir).
+ */
+export type EstadoDoDia = "passado" | "aberto" | "selecionado" | "livre" | "indisponivel";
+
+export function estadoDoDia(
+  date: string,
+  hoje: string,
+  dia: DiaDaAgenda | undefined,
+  marcado: boolean,
+): EstadoDoDia {
+  if (date < hoje) return "passado";
+  if (!dia) return "indisponivel";
+  if (dia.openedByMe) return "aberto";
+  if (!podeAbrir(dia)) return "indisponivel";
+  return marcado ? "selecionado" : "livre";
+}

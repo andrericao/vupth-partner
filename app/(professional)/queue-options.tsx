@@ -7,6 +7,7 @@ import { ModoDeFuncionamento, type Modo } from "@components/ModoDeFuncionamento"
 import { ExporPosicao } from "@components/ExporPosicao";
 import { useProfessionalStore } from "@store/professional.store";
 import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair } from "@lib/coerenciaFila";
+import { statusDoProfissional } from "@lib/workStatus";
 import { useIntervalStore, mealName } from "@store/interval.store";
 import { useProfessionalsWithQueueQuery } from "@hooks/useQueuePolling";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
@@ -76,7 +77,6 @@ export default function QueueOptionsScreen() {
   }, [profId, establishmentId, fetchIntervals, fetchMyServices]);
 
   // ---- Status (S1) ----
-  const WORK_TO_KEY = { WORKING: "trabalhando", ON_BREAK: "intervalo", OFF: "indisponivel" } as const;
   const KEY_TO_WORK = { trabalhando: "WORKING", intervalo: "ON_BREAK", indisponivel: "OFF" } as const;
   const myProfessional = data?.professionals?.find((p) => p.id === profId);
   const hasQueue = !!myProfessional?.current_attendance || (myProfessional?.waiting_list?.length ?? 0) > 0;
@@ -119,16 +119,15 @@ export default function QueueOptionsScreen() {
   };
 
   const statusControl = {
-    current: professional?.work_status ? WORK_TO_KEY[professional.work_status] : null,
+    current: statusDoProfissional(professional),
     onSelect: selectStatus,
   };
 
   // ---- Fechar / reabrir fila (S1 fatia 3) ----
   // accepting_new ausente => tratamos como aceitando (fila aberta).
   const acceptingNew = professional?.accepting_new ?? true;
-  const statusKey = professional?.work_status
-    ? WORK_TO_KEY[professional.work_status]
-    : "trabalhando";
+  // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
+  const statusKey = statusDoProfissional(professional) ?? "indisponivel";
   const runToggleQueue = async (value: boolean) => {
     try {
       // Mesma regra da tela da Fila, no outro lugar que mexe no mesmo
@@ -167,7 +166,8 @@ export default function QueueOptionsScreen() {
         if (ok) runToggleQueue(false);
       });
     } else {
-      // Reabrir e imediato, sem confirmar (acao inofensiva).
+      // Reabrir e imediato, sem confirmar (acao inofensiva). O aviso do CPF saiu daqui:
+      // abre uma vez por dia, na abertura do app (DEC-323, PortaoDosTermos).
       runToggleQueue(true);
     }
   };

@@ -15,6 +15,7 @@ import { ScreenHeader } from "@components/ScreenHeader";
 import { NwInput } from "@components/nw/Input";
 import { NwButton } from "@components/nw/Button";
 import { ServiceTypeGrid } from "@components/ServiceTypeGrid";
+import { ValorAoVivo } from "@components/ValorAoVivo";
 import { useProfessionalStore } from "@store/professional.store";
 import { getApiErrorMessage } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
@@ -116,7 +117,7 @@ function PreviaDePreco({
 
       <View className="flex-row justify-between mb-1">
         <Text className="font-body text-sm text-vupth-textSecondary">Cliente paga:</Text>
-        <Text className="font-heading text-lg text-vupth-textPrimary">{formatarReais(pricing.clientPrice)}</Text>
+        <Text testID="previa-cliente-paga" className="font-heading text-lg text-vupth-textPrimary">{formatarReais(pricing.clientPrice)}</Text>
       </View>
 
       <View className="flex-row justify-between mb-1">
@@ -136,13 +137,13 @@ function PreviaDePreco({
       {/* politica-de-preco-saiba-mais (DEC-91): de onde vem a taxa. */}
       <View className="flex-row justify-between mt-1">
         <Text className="font-body text-xs text-vupth-textSecondary">· Empresa de pagamento</Text>
-        <Text className="font-body text-xs text-vupth-textSecondary" style={riscada}>
+        <Text testID="previa-empresa-de-pagamento" className="font-body text-xs text-vupth-textSecondary" style={riscada}>
           {formatarReais(pricing.intermediaryFee)}
         </Text>
       </View>
       <View className="flex-row justify-between">
         <Text className="font-body text-xs text-vupth-textSecondary">· App Vupth</Text>
-        <Text className="font-body text-xs text-vupth-textSecondary" style={riscada}>
+        <Text testID="previa-app" className="font-body text-xs text-vupth-textSecondary" style={riscada}>
           {formatarReais(pricing.appFee)}
         </Text>
       </View>
@@ -426,6 +427,7 @@ export default function MyServicesScreen() {
                       keyboardType="number-pad"
                       testID="edit-service-minutes"
                     />
+                    <ValorAoVivo pricing={editPricing} taxasAtivas={taxasAtivas} testID="edit-valor-ao-vivo" />
                     <NwInput
                       label={taxasAtivas ? "Seu preço — você recebe" : "Seu preço"}
                       placeholder="R$ 35,00"
@@ -544,6 +546,7 @@ export default function MyServicesScreen() {
                 testID="service-minutes"
               />
 
+              <ValorAoVivo pricing={pricing} taxasAtivas={taxasAtivas} />
               <NwInput
                 label={taxasAtivas ? "Seu preço — você recebe" : "Seu preço"}
                 placeholder="R$ 35,00"

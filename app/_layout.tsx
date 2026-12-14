@@ -18,6 +18,7 @@ import * as NavigationBar from "expo-navigation-bar";
 import { useFonts } from "expo-font";
 import { Loading } from "@components/Loading";
 import { usePushRegistration } from "@hooks/usePushRegistration";
+import { useAlertasNoApp } from "@hooks/useAlertasNoApp";
 import { useContextoDoSentry } from "@hooks/useContextoDoSentry";
 import { instalarAlertWeb } from "../web-shims/alert";
 import { FaixaBaixarApp } from "@components/FaixaBaixarApp";
@@ -25,6 +26,7 @@ import { pedirParaNaoTraduzir } from "@lib/naoTraduzir";
 import { instalarDialogoNativo } from "@lib/alertNativo";
 import { DialogoVupth } from "@components/DialogoVupth";
 import { ReativarContaDoApp } from "@components/ReativarContaDoApp";
+import { PortaoDosTermos } from "@components/PortaoDosTermos";
 import { CortinaDeMarca } from "@components/CortinaDeMarca";
 import { useFonteStore } from "@store/fonte.store";
 import { useTemaStore } from "@store/tema.store";
@@ -121,6 +123,8 @@ export default function RootLayout() {
 
   // Push: registra o device quando autenticado e trata o toque na notificacao.
   usePushRegistration();
+  // modal-antes-de-push (DEC-305): com o app aberto, o aviso vira modal e nao gasta push.
+  useAlertasNoApp();
   useContextoDoSentry();
   useEffect(() => {
     aoCienciaDePrecoExigida(() => router.push("/(professional)/ciencia-de-preco" as any));
@@ -210,6 +214,9 @@ export default function RootLayout() {
             {/* desativar-conta (c0f5b17): "Reativar / So consultar" no login de
                 conta desativada e no 403 ACCOUNT_DEACTIVATED de qualquer tela. */}
             <ReativarContaDoApp />
+            {/* leitura-obrigatoria-na-virada (PAR-19, DEC-323): gateway ligado e termos nao
+                lidos -> a tela sem saida ate o "Li", para o dono e o profissional. */}
+            <PortaoDosTermos />
             {/* A cortina da abertura: ACIMA de tudo e fora do Slot, para sobreviver
                 a troca de rota enquanto cobre a tela (ver CortinaDeMarca.tsx). */}
             <CortinaDeMarca />

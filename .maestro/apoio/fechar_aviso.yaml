@@ -15,6 +15,7 @@ appId: ${APP_ID}
         id: "dialogo-botao-0"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "dialogo-botao-0"
 - runFlow:
     when:
@@ -22,4 +23,5 @@ appId: ${APP_ID}
         id: "android:id/button1"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "android:id/button1"

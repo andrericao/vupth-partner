@@ -112,17 +112,39 @@ export function semanaDosProximosDias(upcoming: DiaResolvido[]): DiaSemanal[] | 
   return semana.every((d) => d) ? (semana as DiaSemanal[]) : null;
 }
 
+// horario-dias-em-branco (DEC-280, Andre, 01/12): dia aberto com campo vazio e
+// "em branco" (uma frase so, sem listar os dias); a mensagem de HH:MM e so para
+// o horario digitado errado.
+export const MENSAGEM_DIAS_EM_BRANCO = "Existem dias em branco. Preencha ou marque como fechado.";
+
+export function emBranco(v: string | null | undefined): boolean {
+  return !(v ?? "").trim();
+}
+
+/** Digitado e errado: preenchido, mas nao e um HH:MM valido. Vazio nao conta. */
+export function malDigitado(v: string | null | undefined): boolean {
+  return !emBranco(v) && !isValidTime(v ?? "");
+}
+
 /** Por que um dia nao pode ser salvo; null = pode. */
 export function erroDoDia(h: HorarioDoDia): string | null {
   if (h.closed) return null;
+  if (emBranco(h.opens)) return "preencha a abertura ou marque como fechado.";
+  if (emBranco(h.closes)) return "preencha o fechamento ou marque como fechado.";
   if (!isValidTime(h.opens ?? "")) return "informe a abertura no formato HH:MM.";
   if (!isValidTime(h.closes ?? "")) return "informe o fechamento no formato HH:MM.";
   // fechar antes de abrir = vira a meia-noite; igual = 24h. Os dois valem.
   return null;
 }
 
+/** Os dias abertos com abertura ou fechamento em branco, na ordem da semana. */
+export function diasEmBranco(dias: DiaSemanal[]): DiaSemanal[] {
+  return dias.filter((d) => !d.closed && (emBranco(d.opens) || emBranco(d.closes)));
+}
+
 export function validarSemana(dias: DiaSemanal[]): string | null {
   if (dias.length !== 7) return "A semana precisa dos 7 dias.";
+  if (diasEmBranco(dias).length > 0) return MENSAGEM_DIAS_EM_BRANCO;
   for (const d of dias) {
     const e = erroDoDia(d);
     if (e) return `${nomeDoDia(d.day)}: ${e}`;

@@ -32,6 +32,9 @@ export function PendenciasDoRelatorio({
         ) : r.simulada > 0 ? (
           <Linha rotulo="Dívida (teste)" valor={formatarReais(r.simulada)} testID="pendencias-divida-teste" />
         ) : null}
+        {r.abatido > 0 && (
+          <Linha rotulo="Abatido da dívida" valor={formatarReais(r.abatido)} testID="pendencias-abatido" />
+        )}
       </View>
       {cortes.length > 0 && (
         <View testID="pendencias-cortes" className="mt-3 gap-2">

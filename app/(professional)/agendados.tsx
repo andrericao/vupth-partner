@@ -1,10 +1,14 @@
-import { View, Text, ScrollView, RefreshControl } from "react-native";
-import { useQuery } from "@tanstack/react-query";
+import { View, Text, ScrollView, RefreshControl, Pressable, Alert } from "react-native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { useProfessionalStore } from "@store/professional.store";
 import { buscarAgendados, agruparPorDia, horaDoAgendado, etiquetaDoAgendado, DIAS_A_FRENTE } from "@lib/agendados";
 import { formatarReais } from "@lib/dinheiro";
+import { NwButton } from "@components/nw/Button";
+import { cancelarHorario } from "@lib/marcarHorario";
+import { confirmar } from "@lib/confirmar";
+import { getApiErrorMessage } from "@lib/api";
 
 // agenda-do-profissional-partner: os agendamentos dos proximos dias, por dia.
 // "Minha agenda" (agenda.tsx) segue sendo onde ele monta os horarios em que atende.
@@ -17,6 +21,24 @@ export default function AgendadosScreen() {
     staleTime: 15_000,
   });
   const dias = agruparPorDia(data ?? []);
+  const queryClient = useQueryClient();
+
+  const cancelar = async (agendadoId: string, nome: string) => {
+    const sim = await confirmar({
+      titulo: "Cancelar o horário",
+      mensagem: `Cancelar o horário de ${nome}?`,
+      confirmar: "Cancelar o horário",
+      cancelar: "Voltar",
+      destrutivo: true,
+    });
+    if (!sim) return;
+    try {
+      await cancelarHorario(agendadoId);
+    } catch (error) {
+      Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível cancelar o horário."));
+    }
+    queryClient.invalidateQueries({ queryKey: ["agendados", id] });
+  };
 
   return (
     <ScrollView
@@ -31,6 +53,7 @@ export default function AgendadosScreen() {
           subtitle={`Os clientes marcados nos próximos ${DIAS_A_FRENTE} dias.`}
           onBack={() => router.navigate("/(professional)/settings" as any)}
         />
+        <NwButton title="Marcar horário" onPress={() => router.push("/(professional)/marcar-horario" as any)} />
         {dias.length === 0 && data !== undefined && (
           <Text testID="agendados-vazio" className="font-body text-vupth-textSecondary mt-6">
             Nenhum agendamento nos próximos dias.
@@ -51,6 +74,21 @@ export default function AgendadosScreen() {
                     <Text className="font-body text-xs text-vupth-textSecondary mt-0.5">
                       {(i.services ?? []).map((s) => s.customName).filter(Boolean).join(", ")}
                     </Text>
+                    {!!i.client_phone && (
+                      <Text className="font-body text-xs text-vupth-textSecondary mt-0.5">{i.client_phone}</Text>
+                    )}
+                    {i.booked_by_professional && (
+                      <Pressable
+                        testID="agendado-cancelar"
+                        accessibilityRole="button"
+                        accessibilityLabel={`Cancelar o horário de ${i.clientName}`}
+                        hitSlop={8}
+                        onPress={() => cancelar(i.id, i.clientName)}
+                        className="self-start mt-2"
+                      >
+                        <Text className="font-body text-xs text-vupth-danger">Cancelar horário</Text>
+                      </Pressable>
+                    )}
                     {etiquetaDoAgendado(i) && (
                       <View testID="agendado-adiantado" className="self-start mt-1 rounded-full bg-vupth-greenTint px-2 py-0.5">
                         <Text className="font-body text-xs text-vupth-onGreenTint">{etiquetaDoAgendado(i)}</Text>

@@ -6,4 +6,5 @@ appId: ${APP_ID}
       id: "dialogo-botao-1"
     timeout: 15000
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "dialogo-botao-1"

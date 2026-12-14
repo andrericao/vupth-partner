@@ -237,7 +237,7 @@ export function QueueOptions({
         badge={pendingRequests > 0 ? pendingRequests : undefined}
         onPress={() => {
           if (onOpenRequests) onOpenRequests();
-          else comingSoon("Aceitar ou recusar solicitações de corte");
+          else comingSoon("Aceitar ou recusar solicitações de atendimento");
         }}
       />
       <Row

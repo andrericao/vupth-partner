@@ -2,7 +2,7 @@ import { AccessibilityInfo, Animated, StyleSheet, type TextStyle, type ViewStyle
 import { render, fireEvent, act, screen, within } from "@testing-library/react-native";
 
 import { DialogoVupth } from "../DialogoVupth";
-import { useDialogoStore, abrirDialogo } from "@store/dialogo.store";
+import { useDialogoStore, abrirDialogo, FECHADO_PELO_X } from "@store/dialogo.store";
 import { useTemaStore } from "@store/tema.store";
 import { TIPOS_DE_DIALOGO, aparenciaDoTipo } from "@lib/tipoDeDialogo";
 import { coresDoTema, veuDoTema, type Tema } from "@theme/tema";
@@ -434,5 +434,40 @@ describe.each(TEMAS)("DialogoVupth no tema %s", (tema) => {
   it("o veu do dialogo COM tipo e sempre o do tema", () => {
     abrir({ titulo: "Com tipo", mensagem: "x", tipo: "informacao" });
     expect(veuNaTela()).toBe(veuDoTema(tema));
+  });
+});
+
+describe("DialogoVupth com X (DEC-283)", () => {
+  beforeEach(() => useDialogoStore.getState().fechar());
+
+  it("sem `fechar`, nao ha X", () => {
+    const { rerender } = render(<DialogoVupth />);
+    act(() => void abrirDialogo({ titulo: "Oi", botoes: [{ texto: "OK" }] }));
+    rerender(<DialogoVupth />);
+    expect(screen.queryByTestId("dialogo-fechar")).toBeNull();
+  });
+
+  it("o X responde -1; o botao responde o indice", async () => {
+    const { rerender } = render(<DialogoVupth />);
+    let r!: Promise<number>;
+    act(() => {
+      r = abrirDialogo({ titulo: "Informe o seu CPF", botoes: [{ texto: "Atualizar" }], fechar: true, tipo: "atencao" });
+    });
+    rerender(<DialogoVupth />);
+    fireEvent.press(screen.getByTestId("dialogo-fechar"));
+    await expect(r).resolves.toBe(FECHADO_PELO_X);
+    expect(FECHADO_PELO_X).toBe(-1);
+  });
+
+  it("o Voltar do Android faz o mesmo que o X", async () => {
+    const { rerender, UNSAFE_getByType } = render(<DialogoVupth />);
+    let r!: Promise<number>;
+    act(() => {
+      r = abrirDialogo({ titulo: "Informe o seu CPF", botoes: [{ texto: "Atualizar" }], fechar: true });
+    });
+    rerender(<DialogoVupth />);
+    const { Modal } = jest.requireActual("react-native");
+    act(() => UNSAFE_getByType(Modal).props.onRequestClose());
+    await expect(r).resolves.toBe(-1);
   });
 });

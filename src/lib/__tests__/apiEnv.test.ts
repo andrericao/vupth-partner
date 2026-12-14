@@ -29,7 +29,8 @@ describe('de qual backend o bundle fala', () => {
     });
 
     it('cobre todos os canais declarados no eas.json', () => {
-      expect(Object.keys(CANAL_PARA_ENV).sort()).toEqual(['development', 'preview', 'production']);
+      expect(Object.keys(CANAL_PARA_ENV).sort()).toEqual(['development', 'preview', 'production', 'teste']);
+      expect(CANAL_PARA_ENV.teste).toBe('staging');
     });
   });
 

@@ -37,7 +37,15 @@ export type PedidoDialogo = {
   tipo?: TipoDeDialogo;
   /** Troca o rótulo do selo sem trocar o tipo ("Multa" em vez de "Pagamento"). */
   selo?: string;
+  /**
+   * Um X no canto superior direito (aviso-cpf-atualizar-ou-fechar, DEC-283). O X
+   * e o Voltar do Android respondem FECHADO_PELO_X (-1).
+   */
+  fechar?: boolean;
 };
+
+/** O índice com que o X (e o Voltar, quando há X) responde. */
+export const FECHADO_PELO_X = -1;
 
 export type DialogoNaTela = {
   titulo: string;
@@ -46,6 +54,7 @@ export type DialogoNaTela = {
   botoes: Required<BotaoDialogo>[];
   tipo?: TipoDeDialogo;
   selo?: string;
+  fechar?: boolean;
   resolver: (indice: number) => void;
 };
 
@@ -99,6 +108,7 @@ export function abrirDialogo(pedido: PedidoDialogo): Promise<number> {
       // melhor a caixa de sempre do que uma tela sem selo e sem explicação.
       tipo: tipoValido(pedido.tipo) ? pedido.tipo : undefined,
       selo: pedido.selo,
+      fechar: pedido.fechar,
       resolver: resolve,
     });
   });

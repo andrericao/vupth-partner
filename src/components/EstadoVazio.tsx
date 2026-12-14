@@ -28,12 +28,14 @@ type Props = {
   texto: string;
   /** Espacamento externo — o cartao nao decide onde ele mora na tela. */
   className?: string;
+  /** DEC-341: o desenho com as cores do claro tambem no tema escuro. */
+  doodleSempreClaro?: boolean;
 };
 
-export function EstadoVazio({ doodle, titulo, texto, className = "" }: Props) {
+export function EstadoVazio({ doodle, titulo, texto, className = "", doodleSempreClaro = false }: Props) {
   return (
     <View className={`bg-vupth-surface rounded-card p-5 gap-1.5 items-center ${className}`}>
-      <Doodle name={doodle} size={132} />
+      <Doodle name={doodle} size={132} sempreClaro={doodleSempreClaro} />
       <Titulo nivel={2}>{titulo}</Titulo>
       <Text className="font-body text-sm leading-5 text-vupth-textSecondary text-center">
         {texto}

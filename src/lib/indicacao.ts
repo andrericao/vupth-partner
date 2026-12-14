@@ -121,7 +121,7 @@ export function numerosDaCampanha(c: Numeros): { chegaram: number; concluiram: n
 export function andamentoDaCampanha(c: Numeros): string {
   const { chegaram, concluiram } = numerosDaCampanha(c);
   const a = chegaram === 1 ? "1 chegou" : `${chegaram} chegaram`;
-  const b = concluiram === 1 ? "1 concluiu o corte" : `${concluiram} concluíram o corte`;
+  const b = concluiram === 1 ? "1 concluiu o atendimento" : `${concluiram} concluíram o atendimento`;
   return `${a} · ${b}`;
 }
 
@@ -150,6 +150,6 @@ export function aReceber(meu: Pick<MeuLink, "credited_clients" | "to_receive">):
   if (n === undefined || n === null) return null;
   const valor = Number(meu.to_receive ?? 0);
   const reais = formatarReais(Number.isFinite(valor) ? valor : 0);
-  const quem = n === 1 ? "1 concluiu o corte" : `${n} concluíram o corte`;
+  const quem = n === 1 ? "1 concluiu o atendimento" : `${n} concluíram o atendimento`;
   return `${quem} · ${reais} a receber`;
 }

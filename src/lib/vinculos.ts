@@ -22,8 +22,19 @@ export function historicoDeVinculos<T extends VinculoResolvido>(lista: T[] | nul
     .sort((a, b) => quando(b).localeCompare(quando(a)));
 }
 
-/** "05/10" — o dia em que o vinculo foi resolvido; vazio sem data valida. */
+/**
+ * "05/10" — o dia em que o vinculo foi resolvido; vazio sem data valida.
+ * DEC-274 (hora-em-utc): com fuso explicito ("...Z" ou "-03:00") o dia e o do fuso de quem ve
+ * (as 22h de Brasilia o UTC ja esta no dia seguinte). Sem fuso (Backend antigo), o dia do texto.
+ */
 export function diaDoVinculo(iso: string | null | undefined): string {
-  const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso ?? "");
-  return m ? `${m[2]}/${m[1]}` : "";
+  const m = /^\d{4}-(\d{2})-(\d{2})(T[^Z+-]*(Z|[+-]\d{2}:?\d{2}))?/.exec(iso ?? "");
+  if (!m) return "";
+  if (m[4]) {
+    const d = new Date(iso as string);
+    if (!isNaN(d.getTime())) {
+      return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+  }
+  return `${m[2]}/${m[1]}`;
 }

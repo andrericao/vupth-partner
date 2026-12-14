@@ -4,17 +4,19 @@ import { baseDoWebCliente, linkDaLoja, linkDoProfissional, compartilharLink, men
 // Client publicou as paginas publicas em 26/09 (84983b0c) e mandou o formato:
 //   loja:         {WEB}/loja/{establishmentId}
 //   profissional: {WEB}/loja/{establishmentId}?profissional={professionalId}
-// {WEB} = https://vupth.pages.dev (producao) ou https://dev.vupth.pages.dev (staging).
+// {WEB} = https://app.vupth.com (producao, desde 30/11; antes vupth.pages.dev) ou https://dev.vupth.pages.dev (staging).
 describe("links publicos", () => {
   it("staging e local usam o web de teste; producao o de producao", () => {
-    expect(baseDoWebCliente("prod")).toBe("https://vupth.pages.dev");
+    expect(baseDoWebCliente("prod")).toBe("https://app.vupth.com");
     expect(baseDoWebCliente("staging")).toBe("https://dev.vupth.pages.dev");
     expect(baseDoWebCliente("dev")).toBe("https://dev.vupth.pages.dev");
     expect(baseDoWebCliente("local")).toBe("https://dev.vupth.pages.dev");
   });
 
   it("o formato combinado com o Client", () => {
-    expect(linkDaLoja("prod", "e1")).toBe("https://vupth.pages.dev/loja/e1");
+    expect(linkDaLoja("prod", "e1")).toBe("https://app.vupth.com/loja/e1");
+    // links-compartilhados-app-vupth: o dominio que o App Link do Client cobre (abre o app se instalado).
+    expect(linkDoProfissional("prod", "e1", "p9")).toBe("https://app.vupth.com/loja/e1?profissional=p9");
     expect(linkDoProfissional("staging", "e1", "p9")).toBe(
       "https://dev.vupth.pages.dev/loja/e1?profissional=p9"
     );

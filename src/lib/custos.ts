@@ -51,9 +51,9 @@ export function faltaParaSugerido(preco: number, sugerido: number): number | nul
 /** O "Saiba mais": a conta com os numeros da pessoa, a porcentagem so aqui. */
 export function explicacaoDaConta(r: ResultadoDeCustos, e: EntradaDeCustos): string[] {
   return [
-    `${formatarReais(e.fixos)} de custo fixo ÷ ${r.cortesNoMes} cortes = ${formatarReais(r.fixoPorCorte)} por corte.`,
-    `Mais ${formatarReais(e.custoPorCorte)} de custo do corte = mínimo de ${formatarReais(r.minimo)}.`,
-    `${formatarReais(e.ganho)} que você quer ganhar ÷ ${r.cortesNoMes} cortes = ${formatarReais(r.ganhoPorCorte)} por corte.`,
+    `${formatarReais(e.fixos)} de custo fixo ÷ ${r.cortesNoMes} atendimentos = ${formatarReais(r.fixoPorCorte)} por atendimento.`,
+    `Mais ${formatarReais(e.custoPorCorte)} de custo do atendimento = mínimo de ${formatarReais(r.minimo)}.`,
+    `${formatarReais(e.ganho)} que você quer ganhar ÷ ${r.cortesNoMes} atendimentos = ${formatarReais(r.ganhoPorCorte)} por atendimento.`,
     `Mínimo mais o ganho = sugerido de ${formatarReais(r.sugerido)}. Sobram ${r.sobraPct}% do preço para você.`,
   ];
 }

@@ -6,8 +6,10 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "${QUAL}-editar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "${QUAL}-galeria"
 # Seletor de fotos do sistema: a 1a foto da grade e a mais recente
 - extendedWaitUntil:
@@ -18,6 +20,7 @@ appId: ${APP_ID}
       visible: "(Foto|Photo|Imagem|Image) .+"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "(Foto|Photo|Imagem|Image) .+"
           index: 0
 # No emulador (Android 11, log 2026-10-11_013321, 08.36) o seletor e o
@@ -27,6 +30,7 @@ appId: ${APP_ID}
       visible: "(Recent|Recentes)"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           point: "20%,31%"
 # foto-ux (Andre, 15/10): o recorte do Android saiu; o "Ajuste a foto" e do
 # app, com Cancelar e Usar foto escritos.
@@ -44,6 +48,7 @@ appId: ${APP_ID}
       - assertVisible:
           id: "${QUAL}-recorte-cancelar"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "${QUAL}-usar"
 - runFlow:
     file: fechar_aviso.yaml

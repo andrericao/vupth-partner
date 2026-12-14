@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { View, Text, TextInput, Pressable, Platform, type TextInputProps } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
@@ -17,6 +17,10 @@ type Props = TextInputProps & {
   secure?: boolean;
   /** Icone a esquerda (Pencil: Mail no e-mail, Lock na senha). */
   icon?: LucideIcon;
+  /** Borda de erro sem texto (ex.: campo em branco ao salvar, DEC-280). */
+  destacado?: boolean;
+  /** React 19: ref como prop, para focar o campo (ex.: o primeiro em branco). */
+  ref?: Ref<TextInput>;
 };
 
 // `autoCapitalize` default "words" replica o Input v1 (que embutia isso no
@@ -36,11 +40,11 @@ type Props = TextInputProps & {
 // por cima (o `rest.style` vem depois).
 export const RESET_WEB = Platform.OS === "web" ? ({ outlineStyle: "none", outlineWidth: 0, borderWidth: 0 } as const) : null;
 
-export function NwInput({ label, error, secure, icon: Icon, autoCapitalize = "words", style, ...rest }: Props) {
+export function NwInput({ label, error, secure, icon: Icon, autoCapitalize = "words", style, destacado, ref, ...rest }: Props) {
   const { cores } = useTema();
   const [focused, setFocused] = useState(false);
   const [show, setShow] = useState(false);
-  const invalid = !!error;
+  const invalid = !!error || !!destacado;
 
   // Foco em textPrimary (forest no claro, quase branco no escuro: design.html,
   // "foco (input)") e erro no vupth-danger: o `border-brand` era a paleta
@@ -61,6 +65,7 @@ export function NwInput({ label, error, secure, icon: Icon, autoCapitalize = "wo
       <View className={`flex-row items-center gap-2 bg-vupth-background rounded-xl px-4 min-h-[50px] ${border}`}>
         {Icon && <Icon size={18} color={cores.textSecondary} />}
         <TextInput
+          ref={ref}
           className="flex-1 font-body text-vupth-textPrimary"
           style={[RESET_WEB, style] as TextInputProps["style"]}
           placeholderTextColor={cores.textPlaceholder}
@@ -82,7 +87,7 @@ export function NwInput({ label, error, secure, icon: Icon, autoCapitalize = "wo
           </Pressable>
         )}
       </View>
-      {invalid && (
+      {!!error && (
         <Text className="font-body text-xs text-vupth-danger mt-1">{error}</Text>
       )}
     </View>

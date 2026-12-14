@@ -6,6 +6,7 @@
 appId: ${APP_ID}
 ---
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "PJ6.01 · toca em aba-fila"
 - extendedWaitUntil:
@@ -13,13 +14,18 @@ appId: ${APP_ID}
     timeout: 20000
     label: "PJ6.02 · espera ${CLIENTE} na fila"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "PJ6.03 · toca em Iniciar proximo"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "PJ6.03a · codigo de inicio (DEC-303): sem codigo, se pedir"
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000
     label: "PJ6.04 · espera Finalizar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Finalizar"
     label: "PJ6.05 · toca em Finalizar"
 - runFlow:

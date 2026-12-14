@@ -13,9 +13,11 @@ appId: ${APP_ID}
     label: "01.B2 · espera ${output.LOJA}"
 # Horario: segunda 00:00-00:00 (= 24 horas) e o mesmo nos outros dias.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "01.14 · toca em aba-menu"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Dados do estabelecimento"
     label: "01.15 · toca em Dados do estabelecimento"
 # Log 2026-10-31_174548 (01.17): "Horário de funcionamento" também é uma linha da
@@ -27,6 +29,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "01.15a · rola até Abertura e fechamento"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Abertura e fechamento"
     label: "01.16 · toca em Horário de Funcionamento"
 - extendedWaitUntil:
@@ -34,12 +37,14 @@ appId: ${APP_ID}
     timeout: 20000
     label: "01.17 · espera Semana"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Segunda abre"
     label: "01.18 · toca em Segunda abre"
 - inputText:
     text: "0000"
     label: "01.19 · digita 0000"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Segunda fecha"
     label: "01.20 · toca em Segunda fecha"
 - inputText:
@@ -57,6 +62,7 @@ appId: ${APP_ID}
     timeout: 30000
     label: "01.23 · rola ate Repetir segunda"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Repetir segunda"
     label: "01.24 · toca em Repetir segunda"
 - scrollUntilVisible:
@@ -64,6 +70,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "01.25 · rola ate Salvar semana"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Salvar semana"
     label: "01.26 · toca em Salvar semana"
 - extendedWaitUntil:

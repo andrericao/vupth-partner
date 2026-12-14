@@ -37,10 +37,10 @@ describe("indicacao", () => {
 
   // a-receber-da-indicacao (Backend e5dc2e8).
   it("o a receber: quantos concluiram e o valor", () => {
-    expect(aReceber({ credited_clients: 2, to_receive: 10 })).toBe("2 concluíram o corte · R$ 10,00 a receber");
-    expect(aReceber({ credited_clients: 1, to_receive: "5.5" })).toBe("1 concluiu o corte · R$ 5,50 a receber");
-    expect(aReceber({ credited_clients: 0, to_receive: null })).toBe("0 concluíram o corte · R$ 0,00 a receber");
-    expect(aReceber({ credited_clients: 1, to_receive: "x" })).toBe("1 concluiu o corte · R$ 0,00 a receber");
+    expect(aReceber({ credited_clients: 2, to_receive: 10 })).toBe("2 concluíram o atendimento · R$ 10,00 a receber");
+    expect(aReceber({ credited_clients: 1, to_receive: "5.5" })).toBe("1 concluiu o atendimento · R$ 5,50 a receber");
+    expect(aReceber({ credited_clients: 0, to_receive: null })).toBe("0 concluíram o atendimento · R$ 0,00 a receber");
+    expect(aReceber({ credited_clients: 1, to_receive: "x" })).toBe("1 concluiu o atendimento · R$ 0,00 a receber");
   });
 
   it("Backend antigo, sem os campos: sem a linha", () => {
@@ -74,15 +74,15 @@ describe("indicacao", () => {
   });
 
   it("o andamento da campanha", () => {
-    expect(andamentoDaCampanha({ referred: 2, credited: 1 })).toBe("2 chegaram · 1 concluiu o corte");
-    expect(andamentoDaCampanha({ referred: 1, credited: 2 })).toBe("1 chegou · 2 concluíram o corte");
-    expect(andamentoDaCampanha({})).toBe("0 chegaram · 0 concluíram o corte");
+    expect(andamentoDaCampanha({ referred: 2, credited: 1 })).toBe("2 chegaram · 1 concluiu o atendimento");
+    expect(andamentoDaCampanha({ referred: 1, credited: 2 })).toBe("1 chegou · 2 concluíram o atendimento");
+    expect(andamentoDaCampanha({})).toBe("0 chegaram · 0 concluíram o atendimento");
   });
 
   it("premio-nao-aparece-no-app: le os numeros com o nome que o staging manda (referred_clients)", () => {
     // o /referrals/me da conta do Fabiano (08/11)
     expect(numerosDaCampanha({ referred_clients: 1, credited_clients: 1 })).toEqual({ chegaram: 1, concluiram: 1 });
-    expect(andamentoDaCampanha({ referred_clients: 2, credited_clients: 1 })).toBe("2 chegaram · 1 concluiu o corte");
+    expect(andamentoDaCampanha({ referred_clients: 2, credited_clients: 1 })).toBe("2 chegaram · 1 concluiu o atendimento");
     expect(numerosDaCampanha({ referred: 3, referred_clients: 9 })).toEqual({ chegaram: 3, concluiram: 0 });
   });
 });

@@ -50,7 +50,7 @@ function diaDoCorte(iso: string | null | undefined): string | null {
 /** A linha: "Teste de Lançamento" · "R$ 5,00" · "a liberar pelo VUPTH" · "Ana · corte em 05/11". */
 export function linhaDoPremio(p: PremioDeIndicacao): { titulo: string; valor: string; estado: string; detalhe: string | null } {
   const dia = diaDoCorte(p.finished_at);
-  const detalhe = [p.client_name?.trim() || null, dia ? `corte em ${dia}` : null].filter(Boolean).join(" · ");
+  const detalhe = [p.client_name?.trim() || null, dia ? `atendimento em ${dia}` : null].filter(Boolean).join(" · ");
   return {
     titulo: p.campaign_name,
     valor: formatarReais(Number(p.amount)),

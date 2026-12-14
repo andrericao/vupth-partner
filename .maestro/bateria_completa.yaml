@@ -101,12 +101,14 @@ env:
 # termos-telas-no-app (PAR-2, DEC-207): o botao abre a tela propria, com as abas, por cima da
 # entrada; o voltar do Android fecha e devolve a entrada.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "link-termos"
     label: "00.12i · termos-telas-no-app · link Termos de uso do rodape abre a tela com as abas"
 - assertVisible:
     text: "4. Preços e recebimento"
     label: "00.12j · termos-telas-no-app · aba Termos de Uso com o texto do profissional"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-privacidade"
     label: "00.12k · termos-telas-no-app · troca para a aba Privacidade"
 - assertVisible:
@@ -150,6 +152,14 @@ env:
 - runFlow:
     file: etapas/06_meu_dia.yaml
     label: "00.18 · roda 06_meu_dia"
+# agenda-pelo-profissional (PR #190): marca, ve na lista e cancela um horario.
+- runFlow:
+    file: etapas/17_agenda_pelo_profissional.yaml
+    label: "00.18a · roda 17_agenda_pelo_profissional"
+# aviso-abre-tela-do-profissional (DEC-339): o toque no push do pedido abre Solicitacoes.
+- runFlow:
+    file: etapas/18_aviso_abre_tela_do_profissional.yaml
+    label: "00.18b · roda 18_aviso_abre_tela_do_profissional"
 - runFlow:
     file: etapas/07a_encaixe.yaml
     label: "00.19 · roda 07a_encaixe"

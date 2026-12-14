@@ -14,6 +14,7 @@ appId: ${APP_ID}
     label: "04.B2 · espera aba-perfil"
 # Refeicao e o interruptor do aviso
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "04.31 · toca em aba-perfil"
 # Log 2026-10-11_120324 (04.32): entrando de novo, o aviso "Cadastro completo"
@@ -22,12 +23,15 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "04.31a · roda fechar_aviso (Cadastro completo)"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Refeições"
     label: "04.32 · toca em Refeições"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Adicionar refeição"
     label: "04.33 · toca em Adicionar refeição"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Ex: Almoço"
     label: "04.34 · toca em Ex: Almoço"
 - inputText:
@@ -43,6 +47,7 @@ appId: ${APP_ID}
     centerElement: true
     timeout: 30000
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "12:00"
     label: "04.36 · toca em 12:00"
 - inputText:
@@ -50,6 +55,7 @@ appId: ${APP_ID}
     label: "04.37 · digita 0400"
 - hideKeyboard
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "60"
     label: "04.38 · toca em 60"
 - inputText:
@@ -58,6 +64,7 @@ appId: ${APP_ID}
 - hideKeyboard:
     label: "04.40 · fecha o teclado"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Todos os dias"
     label: "04.41 · toca em Todos os dias"
 - scrollUntilVisible:
@@ -65,6 +72,7 @@ appId: ${APP_ID}
     direction: DOWN
     label: "04.42 · rola ate Adicionar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Adicionar"
     label: "04.43 · toca em Adicionar"
 - extendedWaitUntil:
@@ -77,18 +85,30 @@ appId: ${APP_ID}
     direction: DOWN
     label: "04.45 · rola ate interruptor-aviso-refeicao"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "interruptor-aviso-refeicao"
     label: "04.46 · toca em interruptor-aviso-refeicao"
 - assertVisible:
     text: "Desligado.*"
     label: "04.47 · confere Desligado…"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "interruptor-aviso-refeicao"
     label: "04.48 · toca em interruptor-aviso-refeicao"
 - assertVisible:
     text: "Ligado.*"
     label: "04.49 · confere Ligado…"
 
+# profissional-nasce-fora (DEC-344, 12/12): o profissional recem-criado nasce
+# "Fora"; antes a Fila dizia "Trabalhando" com a fila fechada.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "04.49a · vai a Fila"
+- extendedWaitUntil:
+    visible: "Você está: Fora.*"
+    timeout: 20000
+    label: "04.49b · confere Você está: Fora (nasce Fora)"
 # Trabalhando: a loja abre com a chegada do primeiro profissional
 - runFlow:
     file: ../apoio/status.yaml
@@ -101,6 +121,7 @@ appId: ${APP_ID}
 # loja-nasce-fechada-e-reset (BAK 5f00a07): profissional novo nasce com a fila fechada e a abre na mao.
 # Condicional: antes do deploy do Backend a fila ja vem aberta.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Opções da fila"
     label: "04.52 · menu da fila"
 - runFlow:
@@ -108,8 +129,12 @@ appId: ${APP_ID}
       visible: "Reabrir fila"
     commands:
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Reabrir fila"
           label: "04.53 · abre a fila"
+      - runFlow:
+          file: ../apoio/ciente_do_cpf.yaml
+          label: "04.53a · Ciente do CPF, se aparecer (DEC-273)"
       - runFlow:
           file: ../apoio/fechar_aviso.yaml
           label: "04.54 · roda fechar_aviso"
@@ -122,5 +147,6 @@ appId: ${APP_ID}
     timeout: 20000
     label: "04.56 · a fila esta aberta"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "04.57 · volta a fila"

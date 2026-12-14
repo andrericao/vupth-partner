@@ -36,7 +36,7 @@ describe("linhasDoCalculo", () => {
 
   it("com desconto: corte, desconto, cliente (sem multa), voce recebe e o que o app cobre", () => {
     expect(linhasDoCalculo(COM_DESCONTO)).toEqual([
-      { rotulo: "Valor do corte", valor: "R$ 32,90" },
+      { rotulo: "Valor do atendimento", valor: "R$ 32,90" },
       { rotulo: "Desconto", valor: "-R$ 10,00" },
       { rotulo: "Cliente paga (sem multa)", valor: "R$ 22,90" },
       { rotulo: "Você recebe", valor: "R$ 30,00" },
@@ -64,7 +64,7 @@ describe("linhasDoCalculo", () => {
   it("o texto da caixa abre com a flag", () => {
     const t = textoDoCalculo(COM_DESCONTO);
     expect(t.split("\n")[0]).toBe(FLAG_COM_DESCONTO);
-    expect(t).toContain("Valor do corte: R$ 32,90");
+    expect(t).toContain("Valor do atendimento: R$ 32,90");
   });
 });
 

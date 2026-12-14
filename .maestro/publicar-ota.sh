@@ -44,4 +44,6 @@ if ! (cd "$RAIZ" && "$EAS" update --branch preview --environment preview --platf
   echo "ERRO: o EAS Update falhou. A bateria NAO vai rodar. Publique a mao (comando no topo deste arquivo) e rode a bateria de novo."
   exit 1
 fi
+# sentry-sourcemaps-ota (DEC-277): os mapas ao Sentry (sem SENTRY_AUTH_TOKEN exportado, so avisa).
+(cd "$RAIZ" && bash tools/sourcemaps-sentry.sh) || echo "AVISO: os source maps nao foram ao Sentry; o OTA esta publicado."
 echo "OTA publicado. A bateria confere o commit na tela de Configuracoes antes de comecar."

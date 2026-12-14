@@ -6,6 +6,8 @@ import * as SecureStore from "expo-secure-store";
 import { WS_URL } from "@lib/api";
 import type { EstablishmentWithProfessionals, QueueNotification } from "@lib/types";
 import { isCutRequestEvent, isAgendaReleasePromptEvent } from "@lib/cutRequests";
+import { avisoDaResposta } from "@lib/codigoDeInicio";
+import { avisar } from "@lib/confirmar";
 import { isPaymentEvent } from "@lib/pagamento";
 import { isClosingPromptEvent } from "@lib/closing";
 import { needsRefresh, tokenRecusado } from "@lib/socketAuth";
@@ -175,6 +177,11 @@ export function useQueueSocket(establishmentId: string | null) {
                 // pagamento-pix (adendo 1a0616c): "Ja paguei" do cliente, mesmo
                 // outro dia -> o dot e a lista se atualizam sem recarregar.
                 queryClient.invalidateQueries({ queryKey: ["pending-payments"] });
+              } else if (avisoDaResposta(notification.type)) {
+                // codigo-de-inicio (DEC-303): o cliente confirmou ou contestou o inicio sem codigo.
+                const aviso = avisoDaResposta(notification.type)!;
+                void avisar({ titulo: aviso.titulo, mensagem: aviso.mensagem });
+                queryClient.invalidateQueries({ queryKey: ["professional-queue"] });
               } else if (isClosingPromptEvent(notification.type)) {
                 // Auto-fechamento (BUG1): abre o prompt "quer fechar?" com o
                 // countdown do graceUntil. O backend fecha sozinho no fim.

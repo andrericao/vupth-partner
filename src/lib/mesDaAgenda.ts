@@ -25,3 +25,43 @@ export function rotuloDoMes(datas: string[]): string | null {
   if (a.ano === b.ano) return `${capitalizar(MESES[a.mes])} e ${MESES[b.mes]} de ${a.ano}`;
   return `${capitalizar(MESES[a.mes])} de ${a.ano} e ${MESES[b.mes]} de ${b.ano}`;
 }
+
+// calendario-abrir-agenda (Andre, 01/12): o calendario mostra UM mes inteiro
+// (do dia 1 ao ultimo) e uma seta troca o mes, so entre os meses da janela.
+export type Mes = { ano: number; mes: number };
+
+export function rotuloDeUmMes({ ano, mes }: Mes): string {
+  return `${capitalizar(MESES[mes])} de ${ano}`;
+}
+
+/** Os meses que a janela `from`..`to` toca, em ordem (ex.: nov e dez). */
+export function mesesDaJanela(from: string, to: string): Mes[] {
+  const a = partes(from);
+  const b = partes(to);
+  const meses: Mes[] = [];
+  for (let ano = a.ano, mes = a.mes; ano < b.ano || (ano === b.ano && mes <= b.mes); ) {
+    meses.push({ ano, mes });
+    mes += 1;
+    if (mes === 12) {
+      mes = 0;
+      ano += 1;
+    }
+  }
+  return meses;
+}
+
+/**
+ * As semanas do mes (domingo a sabado): cada casa e a data ISO ou null (casa
+ * vazia antes do dia 1 e depois do ultimo dia).
+ */
+export function semanasDoMes({ ano, mes }: Mes): (string | null)[][] {
+  const p = (n: number) => String(n).padStart(2, "0");
+  const primeiro = new Date(ano, mes, 1).getDay();
+  const total = new Date(ano, mes + 1, 0).getDate();
+  const casas: (string | null)[] = Array(primeiro).fill(null);
+  for (let d = 1; d <= total; d++) casas.push(`${ano}-${p(mes + 1)}-${p(d)}`);
+  while (casas.length % 7 !== 0) casas.push(null);
+  const semanas: (string | null)[][] = [];
+  for (let i = 0; i < casas.length; i += 7) semanas.push(casas.slice(i, i + 7));
+  return semanas;
+}

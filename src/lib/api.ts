@@ -4,6 +4,7 @@ import * as Updates from "expo-updates";
 
 import { resolveApiEnv } from "@lib/apiEnv";
 import { cookiesDoNavegador, modoCookieLigado, prepararPedidoCookie } from "@lib/modoCookieWeb";
+import { MENSAGEM_FECHAR_COM_FILA, MENSAGEM_FORA_COM_FILA } from "@lib/fecharComFila";
 
 // Render = ambiente de TESTE; PRODUCAO = api.vupth.com (DEC-180). Quem testa bate no Render:
 // o app via Expo/APK de `preview` e a web pelo link `dev*` (Andre 2026-09-06).
@@ -92,8 +93,8 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   // desativar-conta, fatia 1 (Backend 6a5d3ab): a loja do dono desativado.
   ESTABLISHMENT_UNAVAILABLE:
     "Esta loja está desativada. Ela volta quando o dono reativar a conta.",
-  ESTABLISHMENT_HAS_ACTIVE_ATTENDANCES:
-    "Não é possível fechar enquanto há clientes em atendimento ou na fila. Conclua a fila antes de fechar.",
+  // mensagem-fechar-loja-com-fila (Andre, 01/12): a frase e a do fecharComFila (o servidor manda a mesma).
+  ESTABLISHMENT_HAS_ACTIVE_ATTENDANCES: MENSAGEM_FECHAR_COM_FILA,
   INTERVAL_INVALID_TIME:
     "Horário da refeição fora do horário de funcionamento do estabelecimento.",
   INTERVAL_CONFLICT:
@@ -102,8 +103,8 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   // S1 — status do profissional (fatia 1).
   PROFESSIONAL_HAS_NO_SERVICE:
     "Cadastre pelo menos um serviço antes de entrar em expediente.",
-  PROFESSIONAL_HAS_ACTIVE_ATTENDANCES:
-    "Não da para ficar indisponível com cliente em atendimento ou na fila. Termine a fila primeiro.",
+  // frase-fora-com-fila (DEC-290): a frase e a do fecharComFila.
+  PROFESSIONAL_HAS_ACTIVE_ATTENDANCES: MENSAGEM_FORA_COM_FILA,
   // Esqueci minha senha (S7). O backend nao distingue "e-mail desconhecido" de
   // "codigo errado" de proposito (anti-enumeracao) — a mensagem cobre os dois.
   RESET_CODE_INVALID:
@@ -160,8 +161,8 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   NO_SHOW_TOO_EARLY: "Ainda é cedo para marcar a falta.",
   LATE_TOO_EARLY: "Primeiro horário do dia: ainda está na tolerância de 10 minutos.",
   NO_SHOW_REMOVED: "Este atendimento já foi retirado da fila.",
-  CUT_REQUEST_EXPIRED: "Este pedido de corte expirou.",
-  CUT_REQUEST_NOT_PENDING: "Este pedido de corte já foi respondido.",
+  CUT_REQUEST_EXPIRED: "Este pedido de atendimento expirou.",
+  CUT_REQUEST_NOT_PENDING: "Este pedido de atendimento já foi respondido.",
   QUEUE_SWAP_ALREADY_PENDING: "Já existe um pedido de troca de lugar pendente.",
   QUEUE_SWAP_NOT_FOUND: "Pedido de troca de lugar não encontrado.",
   QUEUE_SWAP_OFFER_NOT_FOUND: "Oferta de troca de lugar não encontrada.",
@@ -179,6 +180,11 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   ADDRESS_INVALID_UF: "Estado inválido. Use a sigla, por exemplo SP.",
   GEOCODING_ADDRESS_NOT_FOUND: "Não encontramos esse endereço no mapa. Confira os dados.",
   ESTABLISHMENT_INVALID_FILTER: "Filtro inválido.",
+  // agenda-pelo-profissional (DEC-299); o AGENDA_CONFLICT a tela trata antes.
+  AGENDA_CONFLICT: "Há um conflito neste horário.",
+  BOOKING_CLIENT_NAME_REQUIRED: "Informe o nome do cliente.",
+  BOOKING_CLIENT_NOT_KNOWN: "Este cliente ainda não foi atendido por você. Marque pelo nome.",
+  BOOKING_NOT_CANCELLABLE: "Este horário não pode mais ser cancelado: o cliente já entrou na fila.",
   INTENTION_BEFORE_QUEUE_END: "Escolha um horário depois do fim da fila.",
   INTENTION_HORIZON_EXCEEDED: "Esse horário está longe demais. Escolha uma data mais próxima.",
   INTENTION_OUTSIDE_BUSINESS_HOURS: "Esse horário está fora do funcionamento da loja.",

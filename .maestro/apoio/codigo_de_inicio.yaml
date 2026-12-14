@@ -1,0 +1,36 @@
+# codigo-de-inicio (PAR-2, DEC-303, PR #189): o "Iniciar" de cliente com app abre o modal
+# "Codigo do cliente". A bateria nao tem o codigo do cliente: inicia "sem codigo", com o
+# motivo de teste. Cliente sem app (has_app=false) inicia direto e isto nao faz nada.
+# Rode logo depois de tocar em "Iniciar proximo" (ou "Iniciar").
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: "codigo-de-inicio"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "codigo-de-inicio"
+    commands:
+      - assertVisible: "Código do cliente"
+      - assertVisible:
+          id: "codigo-de-inicio-campo"
+      - runFlow:
+          file: para_o_andre.yaml
+          env:
+            NOME: codigo-de-inicio
+            O_QUE: o modal do codigo do cliente, com Cliente sem app e Iniciar sem codigo (DEC-303)
+      - tapOn:
+          id: "codigo-de-inicio-sem-codigo"
+      - tapOn:
+          id: "codigo-de-inicio-motivo"
+      - inputText: "teste automatico da bateria"
+      - hideKeyboard
+      - tapOn:
+          id: "codigo-de-inicio-sem-codigo-confirmar"
+      - extendedWaitUntil:
+          notVisible:
+            id: "codigo-de-inicio"
+          timeout: 15000

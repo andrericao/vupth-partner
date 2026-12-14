@@ -1,0 +1,82 @@
+// codigo-de-inicio (DEC-303, contrato do Backend de 10/12, PRs #146 e #147).
+// O cliente com app mostra um codigo de 3 digitos; o profissional digita para
+// iniciar. Sem o celular do cliente: "Iniciar sem código" com motivo (o cliente
+// e avisado e pode contestar). Cliente sem app: inicia sem corpo, como antes.
+import { getApiErrorMessage } from "@lib/api";
+
+export type CorpoDoInicio = { code: string } | { without_code_reason: string } | undefined;
+
+export const MOTIVO_MINIMO = 3;
+
+export function soDigitos(texto: string): string {
+  return texto.replace(/\D/g, "").slice(0, 3);
+}
+
+export function codigoValido(codigo: string): boolean {
+  return /^\d{3}$/.test(codigo);
+}
+
+export function motivoValido(motivo: string): boolean {
+  return motivo.trim().length >= MOTIVO_MINIMO;
+}
+
+export type ErroDoInicio = {
+  mensagem: string;
+  /** 5 erros: so sobra "Iniciar sem código". */
+  travado: boolean;
+  /** O cliente tem app: precisa do codigo ou do motivo. */
+  exigeCodigo: boolean;
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function lerErroDoInicio(error: any): ErroDoInicio {
+  const data = error?.response?.data;
+  const code = data?.code;
+  if (code === "START_CODE_INVALID") {
+    return { mensagem: data?.message || "Código errado. Confira com o cliente.", travado: false, exigeCodigo: true };
+  }
+  if (code === "START_CODE_LOCKED") {
+    return {
+      mensagem: "O código errou 5 vezes e foi bloqueado. Use “Iniciar sem código”.",
+      travado: true,
+      exigeCodigo: true,
+    };
+  }
+  if (code === "START_CODE_REQUIRED") {
+    return {
+      mensagem: "Este cliente tem o app: peça o código ou inicie sem código.",
+      travado: false,
+      exigeCodigo: true,
+    };
+  }
+  if (code === "START_BEFORE_APPOINTMENT") {
+    const d = data?.available_at ? new Date(data.available_at) : null;
+    const hora = d && !Number.isNaN(d.getTime()) ? ` (${pad(d.getHours())}:${pad(d.getMinutes())})` : "";
+    return {
+      mensagem: `Ainda não é a hora marcada${hora}. Com o código do cliente, dá para começar antes.`,
+      travado: false,
+      exigeCodigo: true,
+    };
+  }
+  return { mensagem: getApiErrorMessage(error, "Não foi possível iniciar."), travado: false, exigeCodigo: false };
+}
+
+/** A resposta do cliente ao inicio sem codigo (WS START_CONFIRMED / START_CONTESTED). */
+export function avisoDaResposta(tipo: string | null | undefined): { titulo: string; mensagem: string } | null {
+  if (tipo === "START_CONFIRMED") {
+    return { titulo: "Início confirmado", mensagem: "O cliente confirmou o início sem código." };
+  }
+  if (tipo === "START_CONTESTED") {
+    return {
+      titulo: "Início contestado",
+      mensagem: "O cliente disse que não foi ele. Cupom, bonificação e prêmio deste atendimento não valem.",
+    };
+  }
+  return null;
+}
+
+/** Pedir o codigo? So quando o cliente pode ter o app; has_app ausente (Backend antigo) = pede. */
+export function pedeCodigo(att: { has_app?: boolean | null }): boolean {
+  return att.has_app !== false;
+}

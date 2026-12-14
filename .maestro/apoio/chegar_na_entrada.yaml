@@ -21,6 +21,7 @@ appId: ${APP_ID}
               id: "apresentacao-pular"
           commands:
             - tapOn:
+                waitToSettleTimeoutMs: 3000
                 id: "apresentacao-pular"
       - waitForAnimationToEnd:
           timeout: 2000

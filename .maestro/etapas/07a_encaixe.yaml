@@ -23,6 +23,25 @@ appId: ${APP_ID}
       TAG: ${output.TAG}
       QUEM: Recusado
     label: "07.03 · script pedido_de_encaixe (o que sera recusado)"
+# modal-antes-de-push (PAR-3, DEC-305, PR #188; DEC-338: um aparelho so): com o app aberto,
+# o pedido chega pelo /user/queue/alerts e vira modal (sem push). Print e fecha.
+- extendedWaitUntil:
+    visible:
+      id: "dialogo-cartao"
+    timeout: 30000
+    optional: true
+    label: "07.03m · espera o aviso em modal"
+- runFlow:
+    when:
+      visible:
+        id: "dialogo-cartao"
+    commands:
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: aviso-em-modal
+            O_QUE: "com o app aberto, o pedido chega como modal, sem a notificacao do sistema (DEC-305)"
+    label: "07.03n · print do aviso em modal"
 # card-vale-ate: o pedido de hoje sem horario vence as 23:59 (BAK-1); longe
 # disso (mais de 60 min), o card da Fila diz a hora, nao os minutos. Perto da
 # meia-noite o card mostra os minutos e a conferencia nao roda.
@@ -56,10 +75,13 @@ appId: ${APP_ID}
           file: ../apoio/fechar_aviso.yaml
       # DEC-142: a aba Encaixes morreu; Solicitacoes mora em Opcoes da fila.
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           id: "aba-fila"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Opções da fila"
       - tapOn:
+          waitToSettleTimeoutMs: 3000
           text: "Solicitações"
       - extendedWaitUntil:
           visible:
@@ -80,6 +102,7 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "07.05b · fecha a caixa do push, se vier agora"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Recusar"
     label: "07.06 · toca em Recusar"
 - extendedWaitUntil:
@@ -87,7 +110,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.07 · espera o pedido sumir"
 - assertVisible:
-    text: "Nenhum pedido de corte"
+    text: "Nenhum pedido de atendimento"
     label: "07.08 · confere a lista vazia"
 # aviso-de-corte-sem-ok (11d393f): com o app aberto, o push do pedido vira
 # caixa com OK. pedido-de-corte-outro-dia (817b0c5) e pedido-vence-no-horario
@@ -133,6 +156,7 @@ appId: ${APP_ID}
     text: ".*(fica agendado para esse dia|abre a agenda desse dia).*"
     label: "07.08f2 · confere fica agendado para esse dia"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Recusar"
     label: "07.08g · recusa o de amanha"
 - extendedWaitUntil:
@@ -160,9 +184,11 @@ appId: ${APP_ID}
     timeout: 60000
     label: "07.10 · espera …${output.CLIENTE_ENCAIXE}…"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Aceitar"
     label: "07.11 · toca em Aceitar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-fila"
     label: "07.12 · toca em aba-fila"
 - extendedWaitUntil:
@@ -174,13 +200,18 @@ appId: ${APP_ID}
     timeout: 30000
     label: "07.14 · espera ${output.CLIENTE_ENCAIXE}"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
     label: "07.15 · toca em Iniciar próximo"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "07.15a · codigo de inicio (DEC-303): sem codigo, se pedir"
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000
     label: "07.16 · espera Finalizar"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Finalizar"
     label: "07.17 · toca em Finalizar"
 - runFlow:
@@ -201,6 +232,7 @@ appId: ${APP_ID}
 # expediente-no-card (b6dad1b; precisa do ece217a do Backend no staging): o
 # profissional trabalhou e foi para Fora — Hoje mostra a faixa HH:MM–HH:MM.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorios"
     label: "07.20 · expediente-no-card · toca em aba-relatorios"
 - extendedWaitUntil:
@@ -232,6 +264,7 @@ appId: ${APP_ID}
 # dividas-e-pendentes-no-relatorio (Andre, 29/10): Pagamentos pendentes e Dividas viraram
 # abas no topo do Relatorios; o pendente esta na aba Pendentes.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-pendentes"
     label: "07.23a0 · pix · abre a aba Pendentes"
 - scrollUntilVisible:
@@ -241,9 +274,11 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.23a · pix · o encaixe esta nos Pagamentos pendentes"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Recebi de ${output.CLIENTE_ENCAIXE}"
     label: "07.23b · pix · toca em Recebi do encaixe"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "dialogo-botao-1"
     label: "07.23c · pix · confirma"
 - extendedWaitUntil:
@@ -251,18 +286,54 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.23d · pix · o encaixe saiu dos pendentes"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-historico"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-dividas"
     label: "07.23e0 · abre a aba Dívidas"
 - extendedWaitUntil:
     visible:
       id: "dividas-do-relatorio"
     timeout: 20000
-    label: "07.23e1 · a aba Dívidas abre (lista ou 'Nenhuma dívida')"
+    label: "07.23e1 · a aba Dívidas abre (lista ou 'Não existem pagamentos pendentes')"
+# modal-da-divida (DEC-347): com divida, a linha abre o modal do atendimento; sem nada,
+# a aba diz so "Não existem pagamentos pendentes".
+- runFlow:
+    when:
+      visible:
+        id: "(divida|abatimento)-.*"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "(divida|abatimento)-.*"
+          index: 0
+          label: "07.23e2 · toca na primeira linha da divida"
+      - extendedWaitUntil:
+          visible: "(Taxa do app não paga|.*abatidos da dívida).*"
+          timeout: 15000
+          label: "07.23e3 · o modal mostra a taxa somada a divida (ou o abatimento)"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: 07.23e3_modal-da-divida
+            O_QUE: o modal da divida (servico, cliente, data e hora, pago, forma, sua parte, taxa)
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+    label: "07.23e2 · modal da divida, se houver divida"
+- runFlow:
+    when:
+      notVisible:
+        id: "(divida|abatimento)-.*"
+    commands:
+      - assertVisible:
+          id: "dividas-vazio"
+          text: "Não existem pagamentos pendentes"
+    label: "07.23e4 · sem divida: Não existem pagamentos pendentes"
 # Log 2026-10-31_222450 (07.24): o passo de voltar ao Histórico tinha ficado só como
 # um `label` repetido, e a Semana/Mês (do Histórico) não aparecia na aba Dívidas.
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-historico"
     label: "07.23e · volta para a aba Histórico"
 
@@ -274,6 +345,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "07.24 · expediente · rola ate os periodos"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Semana"
     label: "07.25 · expediente · toca em Semana"
 - runFlow:
@@ -283,6 +355,7 @@ appId: ${APP_ID}
       O_QUE: o card Expediente na Semana (total trabalhado)
     label: "07.26 · expediente · print Semana"
 - tapOn:
+    waitToSettleTimeoutMs: 3000
     text: "Mes"
     label: "07.27 · expediente · toca em Mes"
 - runFlow:
@@ -291,3 +364,25 @@ appId: ${APP_ID}
       NOME: 07.28_expediente-mes
       O_QUE: o card Expediente no Mes (total trabalhado)
     label: "07.28 · expediente · print Mes"
+
+# historico-de-dividas (DEC-348): as dividas e abatimentos do periodo ficam no Historico.
+- scrollUntilVisible:
+    element:
+      id: "historico-de-dividas-titulo"
+    direction: DOWN
+    timeout: 30000
+    label: "07.29 · rola ate Dívidas do período"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "historico-de-dividas-titulo"
+    label: "07.30 · abre Dívidas do período"
+- extendedWaitUntil:
+    visible: "Dívida no período"
+    timeout: 15000
+    label: "07.31 · os totais do periodo aparecem"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: 07.31_dividas-do-periodo
+      O_QUE: Dívidas do período no Mes (totais e linhas)
+    label: "07.31 · print Dívidas do período"

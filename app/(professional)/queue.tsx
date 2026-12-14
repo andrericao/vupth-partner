@@ -45,7 +45,8 @@ import { CarrosselDeCampanhas } from "@components/CarrosselDeCampanhas";
 import { AvisoCienciaDePreco } from "@components/AvisoCienciaDePreco";
 import { AvisoDeAgenda } from "@components/AvisoDeAgenda";
 import { AvisoDeSeteDias } from "@components/AvisoDeSeteDias";
-import { useAvisoDaVespera } from "@hooks/useAvisoDaVespera";
+import { FaixaCpfPendente } from "@components/FaixaCpfPendente";
+import { useLembreteDaAgenda } from "@hooks/useLembreteDaAgenda";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -57,7 +58,7 @@ import {
   atrasoTravado,
   avisoDoPrimeiroDoDia,
 } from "@lib/tolerancia";
-import { WORK_TO_KEY, KEY_TO_WORK, avisoDeLoja, type StatusKey } from "@lib/workStatus";
+import { KEY_TO_WORK, avisoDeLoja, statusDoProfissional, type StatusKey } from "@lib/workStatus";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
 import { SolicitacoesCard } from "@components/SolicitacoesCard";
 import { resumoDeSolicitacoes } from "@lib/cutRequests";
@@ -72,6 +73,8 @@ import { linkDoProfissional, mensagemDeDivulgacao } from "@lib/linkPublico";
 import * as SecureStore from "expo-secure-store";
 import { useTema } from "@hooks/useTema";
 import { formatarReais } from "@lib/dinheiro";
+import { CodigoDeInicioModal } from "@components/CodigoDeInicioModal";
+import { pedeCodigo } from "@lib/codigoDeInicio";
 
 // Card "ATENDENDO AGORA" (design Andre 2026-07-18, mockup
 // design/queue-layout-combined.html). Fica no TOPO da tela e concentra as acoes
@@ -355,6 +358,13 @@ export default function ProfessionalQueueScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // Cliente cujo menu ⋮ esta aberto (action sheet), ou null.
   const [menuTarget, setMenuTarget] = useState<AttendanceInQueue | null>(null);
+  // codigo-de-inicio (DEC-303): o modal do codigo resolve a promessa do Iniciar.
+  const [pedidoDeCodigo, setPedidoDeCodigo] = useState<{
+    att: AttendanceInQueue;
+    resolver: (iniciou: boolean) => void;
+  } | null>(null);
+  const pedirCodigoEIniciar = (att: AttendanceInQueue) =>
+    new Promise<boolean>((resolver) => setPedidoDeCodigo({ att, resolver }));
   // DEC-185: atendimento -> available_at do 409 LATE_TOO_EARLY (primeiro agendado do dia).
   const [atrasoLiberaEm, setAtrasoLiberaEm] = useState<Record<string, string>>({});
 
@@ -517,9 +527,8 @@ export default function ProfessionalQueueScreen() {
 
   // DS3 (c) — a fila aceita gente nova? Ausente => aceitando.
   const aceitandoNovos = professional?.accepting_new ?? true;
-  const statusAtual: StatusKey = professional?.work_status
-    ? WORK_TO_KEY[professional.work_status]
-    : "trabalhando";
+  // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
+  const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const aplicarAceitando = async (valor: boolean) => {
     try {
       // A porta de tras da mesma regra: abrir a fila estando "Fora" recriaria o
@@ -550,6 +559,7 @@ export default function ProfessionalQueueScreen() {
     // continua, mas ninguem novo entra — e pode fechar a loja junto.
     // (Confirmacao assimetrica: e a decisao da design no DS3, 31/08.)
     if (!aceitandoNovos) {
+      // O aviso do CPF saiu daqui: abre uma vez por dia, na abertura do app (DEC-323).
       aplicarAceitando(true);
       return;
     }
@@ -681,7 +691,7 @@ export default function ProfessionalQueueScreen() {
       } catch (error: any) {
         Alert.alert(
           "Atendimento finalizado",
-          getApiErrorMessage(error, "O corte foi finalizado, mas não deu para registrar o recebimento. Marque em Relatórios.")
+          getApiErrorMessage(error, "O atendimento foi finalizado, mas não deu para registrar o recebimento. Marque em Relatórios.")
         );
         return;
       }
@@ -699,7 +709,8 @@ export default function ProfessionalQueueScreen() {
           await finalizarComPagamento(currentAttendance.id);
           clearAttendanceStart(currentAttendance.id);
         }
-        await startAttendance(att.id);
+        if (!pedeCodigo(att)) await startAttendance(att.id);
+        else if (!(await pedirCodigoEIniciar(att))) return;
         // Comecar a atender E dizer que voce esta trabalhando (decisao da
         // Alexia, 2026-08-26). Antes o `work_status` so mudava pela mao: dava
         // pra estar com um cliente na cadeira e o status em "Fora" — e a loja,
@@ -801,8 +812,9 @@ export default function ProfessionalQueueScreen() {
   // handleAction, que traduz a mensagem.
   // aceitar-encaixe: os encaixes novos somam no badge do menu ⋯ (DEC-142).
   const { count: encaixesNovos, paraResponder: encaixesParaResponder } = usePendingFitIns();
-  // abrir-agenda (DEC-130): no domingo, a caixa da vespera para quem esta em modo agenda.
-  useAvisoDaVespera(professional?.operation_mode === "AGENDA_ONLY");
+  // agenda-liberada-e-solicitacao (DEC-302): na primeira abertura do dia, os pedidos que
+  // vencem em ate 3 dias ou o lembrete da semana que vem (substitui a caixa da vespera).
+  useLembreteDaAgenda(!!professional?.id);
   // C2: contagem de encaixes pendentes pelo hook compartilhado — a MESMA
   // queryKey do rodape e da tela de Encaixes, entao e um cache so. O WS
   // pessoal (eventos CUT_*, assinado no useQueueSocket) invalida; o refetch
@@ -917,7 +929,7 @@ export default function ProfessionalQueueScreen() {
                   existia dentro da tela de Opcoes: era preciso ABRIR o menu pra
                   descobrir se voce estava trabalhando. */}
               <StatusPill
-                current={professional?.work_status ? WORK_TO_KEY[professional.work_status] : null}
+                current={statusDoProfissional(professional)}
                 onSelect={selectStatus}
               />
               {/* 🔴 Na WEB nao existe puxar-para-atualizar: o gesto e de dedo, e o
@@ -987,6 +999,7 @@ export default function ProfessionalQueueScreen() {
   
           <AvisoCienciaDePreco />
           <AvisoDeAgenda />
+          <FaixaCpfPendente />
           <AvisoDeSeteDias />
           <CarrosselDeCampanhas />
 
@@ -1308,6 +1321,19 @@ export default function ProfessionalQueueScreen() {
         </View>
       </Modal>
 
+      {pedidoDeCodigo && (
+        <CodigoDeInicioModal
+          cliente={pedidoDeCodigo.att.clientName}
+          iniciar={async (corpo) => {
+            await startAttendance(pedidoDeCodigo.att.id, corpo);
+          }}
+          aoTerminar={(iniciou) => {
+            const { resolver } = pedidoDeCodigo;
+            setPedidoDeCodigo(null);
+            resolver(iniciou);
+          }}
+        />
+      )}
     </View>
   );
 }
