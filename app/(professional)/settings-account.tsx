@@ -20,14 +20,13 @@ import { useLimparAoSair } from "@hooks/useLimparAoSair";
 import { ExcluirContaModal } from "@components/ExcluirContaModal";
 import { DesativarContaModal } from "@components/DesativarContaModal";
 import { mensagemDaExclusao, mensagemDaDesativacao } from "@lib/exclusaoDeConta";
-import { maskCPF, maskPhone } from "@lib/masks";
+import { maskCPF } from "@lib/masks";
 import { cpfParaMostrar, erroDoCpf } from "@lib/cpf";
 import { useQueryClient } from "@tanstack/react-query";
 import { CHAVE_GATEWAY } from "@lib/gateway";
 import { useEstablishmentStore } from "@store/establishment.store";
-import { erroDoTelefoneDeContato, telefoneParaMostrar } from "@lib/telefoneDeContato";
 
-type Editing = null | "name" | "nickname" | "phone" | "cpf" | "email" | "password";
+type Editing = null | "name" | "nickname" | "cpf" | "email" | "password";
 
 // Nav v2 etapa 3 (Andre 2026-07-23): "as configuracoes do profissional deve ser
 // melhor dividida". Esta tela concentra os DADOS CADASTRAIS (nome, apelido,
@@ -94,7 +93,6 @@ export default function SettingsAccountScreen() {
   const minhaFoto = useMinhaFoto();
   const updateMyProfile = useProfessionalStore((s) => s.updateMyProfile);
   const updateNickname = useProfessionalStore((s) => s.updateNickname);
-  const setContactPhone = useProfessionalStore((s) => s.setContactPhone);
   const setCpf = useProfessionalStore((s) => s.setCpf);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -154,7 +152,6 @@ export default function SettingsAccountScreen() {
   const [nickname, setNickname] = useState(
     editar === "nickname" ? professional?.nickname ?? "" : ""
   );
-  const [phone, setPhone] = useState("");
   const [cpf, setCpfTexto] = useState("");
   const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -166,8 +163,6 @@ export default function SettingsAccountScreen() {
     setFieldError(null);
     setName(field === "name" ? professional?.name ?? "" : "");
     setNickname(field === "nickname" ? professional?.nickname ?? "" : "");
-    const atual = telefoneParaMostrar(professional?.contact_phone);
-    setPhone(field === "phone" && atual !== "—" ? atual : "");
     setCpfTexto("");
     setEmail("");
     setCurrentPassword("");
@@ -190,7 +185,6 @@ export default function SettingsAccountScreen() {
     setFieldError(null);
     setName("");
     setNickname("");
-    setPhone("");
     setCpfTexto("");
     setEmail("");
     setCurrentPassword("");
@@ -240,8 +234,6 @@ export default function SettingsAccountScreen() {
     }
   };
 
-  // telefone-de-contato (Andre, 05/10): opcional. Vazio = o cliente nao ve
-  // telefone nenhum em "Informacoes do profissional".
   // campo-cpf-no-perfil (DEC-164): opcional; vazio apaga. O CPF nunca vai a log.
   const handleSaveCpf = async () => {
     const erro = erroDoCpf(cpf);
@@ -263,30 +255,6 @@ export default function SettingsAccountScreen() {
     } catch (error: any) {
       const invalido = error?.response?.data?.code === "CPF_INVALID";
       Alert.alert("Erro", invalido ? "CPF inválido. Confira os 11 números." : getApiErrorMessage(error, "Não foi possível salvar o CPF."));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleSavePhone = async () => {
-    const erro = erroDoTelefoneDeContato(phone);
-    if (erro) {
-      setFieldError(erro);
-      return;
-    }
-    setFieldError(null);
-    setIsSaving(true);
-    try {
-      await setContactPhone(phone);
-      setEditing(null);
-      Alert.alert(
-        "Telefone de contato",
-        phone.trim()
-          ? "Seu número foi salvo. O cliente vê em Informações do profissional."
-          : "Seu número foi removido. O cliente não vê mais telefone."
-      );
-    } catch (error: any) {
-      Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível salvar o telefone."));
     } finally {
       setIsSaving(false);
     }
@@ -453,30 +421,8 @@ export default function SettingsAccountScreen() {
               />
             </FieldCard>
 
-            <FieldCard
-              label="Telefone de contato (opcional)"
-              value={telefoneParaMostrar(professional?.contact_phone)}
-              editing={editing === "phone"}
-              onEdit={() => startEdit("phone")}
-              onCancel={cancelEdit}
-              onSave={handleSavePhone}
-              isSaving={isSaving}
-              error={fieldError}
-            >
-              <NwInput
-                label="Telefone de contato"
-                placeholder="(11) 98888-7777"
-                value={phone}
-                onChangeText={(t) => setPhone(maskPhone(t))}
-                keyboardType="phone-pad"
-                testID="telefone-de-contato"
-              />
-              <Text className="font-body text-xs text-vupth-textSecondary mb-2">
-                Aparece em “Informações do profissional”, no app do cliente. Deixe vazio
-                para não mostrar.
-              </Text>
-            </FieldCard>
-
+            {/* sem-telefone-do-profissional (DEC-395): o telefone do profissional nao e
+                exibido ao cliente; o campo do telefone saiu daqui. */}
             <FieldCard
               label="CPF (opcional)"
               value={cpfParaMostrar(professional?.cpf)}

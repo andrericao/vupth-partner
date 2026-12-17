@@ -127,7 +127,7 @@ appId: ${APP_ID}
     label: "09.21f · fecha o aviso"
 - back:
     label: "09.21g · volta para o Perfil"
-# telefone-de-contato (89d2d5c): o campo existe em Dados cadastrais
+# sem-telefone-do-profissional (DEC-395): Dados cadastrais nao tem mais o telefone de contato
 - scrollUntilVisible:
     element: "Dados cadastrais"
     direction: DOWN
@@ -137,9 +137,12 @@ appId: ${APP_ID}
     text: "Dados cadastrais"
     label: "09.21i · toca em Dados cadastrais"
 - scrollUntilVisible:
-    element: "Telefone de contato \\(opcional\\)"
+    element: "CPF \\(opcional\\)"
     direction: DOWN
-    label: "09.21j · confere Telefone de contato"
+    label: "09.21j · rola ate o CPF"
+- assertNotVisible:
+    text: "Telefone de contato.*"
+    label: "09.21j2 · confere que nao ha Telefone de contato (DEC-395)"
 - back:
     label: "09.21k · volta para o Perfil"
 # feedback-caixa-maior (Andre, 07/11): a caixa convida a escrever.

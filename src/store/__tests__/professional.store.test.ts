@@ -72,7 +72,6 @@ describe("professional.store", () => {
         ...REGISTER_RESPONSE,
         operation_mode: "QUEUE",
         show_position: true,
-        contact_phone: null,
         cpf: null,
         rating_average: null,
         rating_count: null,
@@ -482,42 +481,6 @@ describe("professional.store", () => {
       useProfessionalStore.setState({ professional: AFFILIATE_RESPONSE });
       mock.onPatch("/professional/me").reply(422, { code: "CPF_INVALID" });
       await expect(useProfessionalStore.getState().setCpf("529.982.247-26")).rejects.toBeTruthy();
-    });
-  });
-
-  describe("setContactPhone (telefone-de-contato, Backend 02dd5ef)", () => {
-    it("PATCH /professional/me {contact_phone} e re-le no /me", async () => {
-      useProfessionalStore.setState({ professional: AFFILIATE_RESPONSE });
-      mock.onPatch("/professional/me").reply(200, {});
-      mock
-        .onGet("/professional/me")
-        .reply(200, { ...AFFILIATE_RESPONSE, contact_phone: "(11) 98888-7777" });
-
-      await useProfessionalStore.getState().setContactPhone("(11) 98888-7777");
-
-      expect(JSON.parse(mock.history.patch[0].data)).toEqual({
-        contact_phone: "(11) 98888-7777",
-      });
-      expect(useProfessionalStore.getState().professional?.contact_phone).toBe("(11) 98888-7777");
-    });
-
-    it("apagar: envia string vazia (em branco = nao expoe) e fica null", async () => {
-      useProfessionalStore.setState({
-        professional: { ...AFFILIATE_RESPONSE, contact_phone: "(11) 98888-7777" } as any,
-      });
-      mock.onPatch("/professional/me").reply(200, {});
-      mock.onGet("/professional/me").reply(200, { ...AFFILIATE_RESPONSE, contact_phone: null });
-
-      await useProfessionalStore.getState().setContactPhone("  ");
-
-      expect(JSON.parse(mock.history.patch[0].data)).toEqual({ contact_phone: "" });
-      expect(useProfessionalStore.getState().professional?.contact_phone).toBeNull();
-    });
-
-    it("le contactPhone (camelCase) tambem", async () => {
-      mock.onGet("/professional/me").reply(200, { ...AFFILIATE_RESPONSE, contactPhone: "(11) 3333-4444" });
-      await useProfessionalStore.getState().fetchMe();
-      expect(useProfessionalStore.getState().professional?.contact_phone).toBe("(11) 3333-4444");
     });
   });
 
