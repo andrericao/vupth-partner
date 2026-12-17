@@ -99,11 +99,9 @@
       "src/hooks/useTema.ts",
       "src/hooks/useAplicarTema.ts",
       "src/components/Aparencia.tsx",
-      "src/components/comingSoon.ts",
       "src/components/PendingDot.tsx",
       "src/components/ReadinessFaixa.tsx",
       "src/components/QueueOptions.tsx",
-      "src/components/BenchIcon.tsx",
       "src/components/FotoRemota.tsx",
       "src/components/FotoEditavel.tsx",
       "src/components/Skeleton.tsx",
@@ -116,8 +114,7 @@
       "!src/**/*.d.ts",
       "!src/lib/types.ts",
       "!src/lib/styles.ts",
-      "!src/lib/queryClient.ts",
-      "!src/utils/productDatas.ts"
+      "!src/lib/queryClient.ts"
     ],
     "coveragePathIgnorePatterns": [
       "/node_modules/",
