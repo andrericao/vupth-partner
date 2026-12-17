@@ -67,8 +67,18 @@ appId: ${APP_ID}
     text: "Iniciar próximo"
     label: "05.05 · toca em Iniciar próximo"
 - runFlow:
+    when:
+      true: "${output.CODIGO1 != ''}"
+    file: ../apoio/codigo_de_inicio_certo.yaml
+    env:
+      CERTO: ${output.CODIGO1}
+      ERRADO: ${output.ERRADO1}
+    label: "05.05a · codigo de inicio (DEC-303/368): o errado e recusado, o certo inicia"
+- runFlow:
+    when:
+      true: "${output.CODIGO1 == ''}"
     file: ../apoio/codigo_de_inicio.yaml
-    label: "05.05a · codigo de inicio (DEC-303): sem codigo, se pedir"
+    label: "05.05b · codigo de inicio: etapa repetida, sem codigo"
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000

@@ -5,7 +5,8 @@
 // PELO_ANDRE ("1" na bateria supervisionada com os dois usuarios, DEC-15): o
 // ULTIMO cliente so ganha a conta e o nome — quem entra na fila e o Andre,
 // pelo app Client, no segundo celular.
-// Saidas: output.CLIENTE1..N (primeiro nome, como aparece no card)
+// Saidas: output.CLIENTE1..N (primeiro nome, como aparece no card), output.CODIGO1..N (o codigo
+// de inicio do cliente) e output.ERRADO1..N (um codigo errado)
 
 function pedir(metodo, url, corpo, token) {
   var headers = { "Content-Type": "application/json" };
@@ -45,10 +46,16 @@ for (var i = 1; i <= qtd; i++) {
   pedir("PATCH", "/profile/general-infos", { first_name: nome }, token);
   output["CLIENTE" + i] = nome;
   if (i === qtd && peloAndre === "1") break;
-  pedirSeNaoHouver("POST", "/attendances", {
+  var atendimento = pedirSeNaoHouver("POST", "/attendances", {
     professionalId: prof.id,
     establishmentId: prof.establishment_id,
     serviceItemIds: [servicos[0].id],
     scheduledTime: new Date().toISOString()
   }, token, ["CLIENT_ALREADY_IN_QUEUE"]);
+  // codigo-de-inicio (DEC-303/368): o papel do app do cliente, que pede o codigo ao entrar na
+  // fila. ERRADO e outro numero de 3 digitos. Etapa repetida (ja na fila): vazios, e o fluxo
+  // segue pelo "Iniciar sem codigo".
+  var codigo = atendimento && atendimento.id ? pedir("GET", "/attendances/" + atendimento.id + "/start-code", null, token).code : "";
+  output["CODIGO" + i] = codigo;
+  output["ERRADO" + i] = codigo ? ("00" + ((parseInt(codigo, 10) + 1) % 1000)).slice(-3) : "";
 }

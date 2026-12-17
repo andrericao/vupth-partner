@@ -1,0 +1,39 @@
+# codigo-de-inicio (DEC-303/368): o codigo errado e recusado e o certo inicia o atendimento.
+# Rode logo depois de tocar em "Iniciar proximo". Vale com a obrigatoriedade ligada ou
+# desligada: o Backend confere o codigo digitado nos dois casos.
+# Entradas: CERTO e ERRADO (do scripts/clientes_na_fila.js).
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: "codigo-de-inicio"
+    timeout: 15000
+    label: "o modal do codigo abre"
+- assertVisible: "Código do cliente"
+- tapOn:
+    id: "codigo-de-inicio-campo"
+- inputText: ${ERRADO}
+- hideKeyboard
+- tapOn:
+    id: "codigo-de-inicio-iniciar"
+- extendedWaitUntil:
+    visible: "Código errado.*"
+    timeout: 15000
+    label: "o codigo errado e recusado"
+- runFlow:
+    file: para_o_andre.yaml
+    env:
+      NOME: codigo-de-inicio-errado
+      O_QUE: o codigo errado recusado, com as tentativas que restam (DEC-303)
+- tapOn:
+    id: "codigo-de-inicio-campo"
+- eraseText: 3
+- inputText: ${CERTO}
+- hideKeyboard
+- tapOn:
+    id: "codigo-de-inicio-iniciar"
+- extendedWaitUntil:
+    notVisible:
+      id: "codigo-de-inicio"
+    timeout: 15000
+    label: "o codigo certo inicia"
