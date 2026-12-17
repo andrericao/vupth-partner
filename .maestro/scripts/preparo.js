@@ -80,6 +80,22 @@ if (etapa >= 3) {
   prof = me.corpo;
 }
 
+// maestro-sem-refeicao-padrao (aviso do Client, 17/12): o profissional nasce com "Lunch Break" 12:00
+// e "Dinner Break" 18:00 (dias uteis), e perto dessas horas a pergunta "Hora de..." abre por cima
+// da Fila. Tira so as duas: a "Almoco" das 04:00 que a 04b cadastra fica.
+if (prof) {
+  var refeicoes = "/api/v1/professionals/" + prof.id + "/intervals";
+  var tiradas = 0;
+  // A listagem traz as de dias uteis tambem no sabado.
+  var dia = new Date().toISOString().slice(0, 10);
+  (pedir("GET", refeicoes + "?date=" + dia, null, tokenProf) || []).forEach(function (r) {
+    if (r.description !== "Lunch Break" && r.description !== "Dinner Break") return;
+    pedir("DELETE", refeicoes + "/" + r.intervalId, null, tokenProf);
+    tiradas++;
+  });
+  console.log("refeicoes padrao tiradas: " + tiradas);
+}
+
 // O pedido pendente do profissional, lido do lado dele: a lista da loja nem
 // sempre casa com o id de /professional/me (a 03 caiu num 409 com o pedido la).
 function pedidoPendente() {
