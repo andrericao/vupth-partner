@@ -46,3 +46,8 @@ yarn-error.*
 .maestro/aprovados.txt
 .maestro/aprovados.txt.tmp
 .maestro/.commit_verificado
+
+# logs-so-no-pc (17/12): prints e registros da bateria mostram o celular do Andre e o
+# repositorio e publico. Nada daqui vai ao GitHub.
+.maestro/logs/
+/logs/
