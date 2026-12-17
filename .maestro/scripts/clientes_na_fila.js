@@ -6,7 +6,7 @@
 // ULTIMO cliente so ganha a conta e o nome — quem entra na fila e o Andre,
 // pelo app Client, no segundo celular.
 // Saidas: output.CLIENTE1..N (primeiro nome, como aparece no card), output.CODIGO1..N (o codigo
-// de inicio do cliente) e output.ERRADO1..N (um codigo errado)
+// de inicio do cliente) output.ERRADO1..N (um codigo errado) e output.CODIGO_LIGADO ("1" ou "0")
 
 function pedir(metodo, url, corpo, token) {
   var headers = { "Content-Type": "application/json" };
@@ -35,6 +35,10 @@ var tokenProf = entrar(EMAIL_PROF);
 var prof = pedir("GET", "/professional/me", null, tokenProf);
 var servicos = pedir("GET", "/professional/" + prof.id + "/service-items", null, tokenProf);
 if (!servicos || servicos.length === 0) throw new Error("o profissional nao tem servico");
+
+// DEC-375: com a obrigatoriedade ligada o app pede o codigo; desligada, inicia direto.
+var recursos = pedir("GET", "/features/me", null, tokenProf);
+output.CODIGO_LIGADO = recursos && recursos.enabled && recursos.enabled.indexOf("codigo_de_inicio") >= 0 ? "1" : "0";
 
 var qtd = parseInt(QTD, 10);
 var peloAndre = typeof PELO_ANDRE === "undefined" ? "" : String(PELO_ANDRE);

@@ -74,7 +74,8 @@ import * as SecureStore from "expo-secure-store";
 import { useTema } from "@hooks/useTema";
 import { formatarReais } from "@lib/dinheiro";
 import { CodigoDeInicioModal } from "@components/CodigoDeInicioModal";
-import { pedeCodigo } from "@lib/codigoDeInicio";
+import { iniciarAtendimento } from "@lib/codigoDeInicio";
+import { CHAVE_DO_CODIGO_DE_INICIO, useRecurso } from "@lib/recursos";
 
 // Card "ATENDENDO AGORA" (design Andre 2026-07-18, mockup
 // design/queue-layout-combined.html). Fica no TOPO da tela e concentra as acoes
@@ -358,7 +359,9 @@ export default function ProfessionalQueueScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // Cliente cujo menu ⋮ esta aberto (action sheet), ou null.
   const [menuTarget, setMenuTarget] = useState<AttendanceInQueue | null>(null);
-  // codigo-de-inicio (DEC-303): o modal do codigo resolve a promessa do Iniciar.
+  // codigo-de-inicio (DEC-303): o modal do codigo resolve a promessa do Iniciar. Com a
+  // obrigatoriedade desligada (DEC-375), o Iniciar comeca direto, sem modal.
+  const codigoLigado = useRecurso(CHAVE_DO_CODIGO_DE_INICIO);
   const [pedidoDeCodigo, setPedidoDeCodigo] = useState<{
     att: AttendanceInQueue;
     resolver: (iniciou: boolean) => void;
@@ -709,8 +712,13 @@ export default function ProfessionalQueueScreen() {
           await finalizarComPagamento(currentAttendance.id);
           clearAttendanceStart(currentAttendance.id);
         }
-        if (!pedeCodigo(att)) await startAttendance(att.id);
-        else if (!(await pedirCodigoEIniciar(att))) return;
+        const iniciou = await iniciarAtendimento({
+          att,
+          ligado: codigoLigado,
+          iniciar: () => startAttendance(att.id),
+          pedirCodigo: () => pedirCodigoEIniciar(att),
+        });
+        if (!iniciou) return;
         // Comecar a atender E dizer que voce esta trabalhando (decisao da
         // Alexia, 2026-08-26). Antes o `work_status` so mudava pela mao: dava
         // pra estar com um cliente na cadeira e o status em "Fora" — e a loja,

@@ -7,6 +7,8 @@ import { useAuthStore } from "@store/auth.store";
 // (ou sem resposta), nada do encaixe aparece e o app nem pede a lista ao servidor.
 
 export const CHAVE_DO_ENCAIXE = "encaixe";
+/** codigo-de-inicio (DEC-375): vem quando o André liga a obrigatoriedade; sem ela, nada de codigo. */
+export const CHAVE_DO_CODIGO_DE_INICIO = "codigo_de_inicio";
 
 /** As chaves ligadas para quem esta logado. Falhou: nenhuma (o recurso fica escondido). */
 export async function recursosLigados(): Promise<string[]> {

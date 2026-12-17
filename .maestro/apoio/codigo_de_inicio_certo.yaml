@@ -1,6 +1,6 @@
 # codigo-de-inicio (DEC-303/368): o codigo errado e recusado e o certo inicia o atendimento.
-# Rode logo depois de tocar em "Iniciar proximo". Vale com a obrigatoriedade ligada ou
-# desligada: o Backend confere o codigo digitado nos dois casos.
+# Rode logo depois de tocar em "Iniciar proximo", so com a obrigatoriedade ligada
+# (DEC-375): desligada, o app nao pede o codigo.
 # Entradas: CERTO e ERRADO (do scripts/clientes_na_fila.js).
 appId: ${APP_ID}
 ---
