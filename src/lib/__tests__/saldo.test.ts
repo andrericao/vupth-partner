@@ -144,6 +144,22 @@ describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
     ]);
   });
 
+  it("cupom com multa, pelo app: recebe o que sobra e a diferenca fica a receber (DEC-412)", () => {
+    const d = detalheDaLinha(
+      linha({
+        amount: 25.91, paid_outside: false, paid_amount: 27.9,
+        parts: [{ ...PARTES[0], amount: 25.91 }, { ...PARTES[1], amount: 1.99 }],
+      })
+    );
+    expect(d?.linhas).toEqual([
+      { rotulo: "Cliente pagou", valor: "R$ 27,90" },
+      { rotulo: "Taxa do app", valor: "− R$ 1,99" },
+      { rotulo: "Você recebeu", valor: "R$ 25,91" },
+    ]);
+    const falta = { type: "COUPON_REFUND", direction: "IN" as const, amount: 4.09, expected_on: "2026-12-23" };
+    expect(textoDoPendente(falta)).toEqual({ titulo: "Reembolso do cupom", detalhe: "serviço · paga quarta, 23/12" });
+  });
+
   it("parte nova do servidor: aparece como parte do app", () => {
     const d = detalheDaLinha(linha({ paid_amount: 10, amount: 8, parts: [{ type: "NOVA", owner: "APP", amount: 2 }] }));
     expect(d?.linhas[1]).toEqual({ rotulo: "Parte do app", valor: "− R$ 2,00" });
