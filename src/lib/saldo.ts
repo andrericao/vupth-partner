@@ -186,7 +186,8 @@ const PARTES_DO_APP: Record<string, string> = {
 /**
  * DEC-410: o detalhe de um atendimento do extrato. Pelo app, o que o cliente pagou, cada desconto e
  * o que o profissional recebeu; por fora, o recebido, a parte dele e a do app (que foi para a
- * divida). Os valores vem do servidor. Sem as partes: null (a linha nao abre).
+ * divida). Sem gateway nada gera divida (DEC-411): sem parte do app, a linha dela nao aparece. Os
+ * valores vem do servidor. Sem as partes: null (a linha nao abre).
  */
 export function detalheDaLinha(l: LinhaDoExtrato): { titulo: string; mensagem: string; linhas: LinhaDoDialogo[] } | null {
   const partes = l.parts ?? [];
@@ -202,7 +203,7 @@ export function detalheDaLinha(l: LinhaDoExtrato): { titulo: string; mensagem: s
       linhas: [
         { rotulo: "Recebido", valor: pago },
         { rotulo: "Sua parte", valor: formatarReais(soma(partes.filter((p) => p.owner !== "APP"))) },
-        { rotulo: "Parte do app (foi para a dívida)", valor: formatarReais(soma(doApp)) },
+        ...(soma(doApp) > 0 ? [{ rotulo: "Parte do app (foi para a dívida)", valor: formatarReais(soma(doApp)) }] : []),
       ],
     };
   }

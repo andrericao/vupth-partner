@@ -119,7 +119,7 @@ export function SaldoDoProfissional({
             <Text className="font-body text-sm text-vupth-textSecondary">{`${rotuloDoPeriodo} ⌄`}</Text>
           </Pressable>
           <View className="mt-3">
-            <RotuloComInfo rotulo="Disponível" testID="saldo-info" />
+            <RotuloComInfo rotulo="Recebido" testID="saldo-info" />
           </View>
           <Text testID="saldo-total" className="font-display text-xxl text-vupth-textPrimary mt-1">
             {saldo.data ? formatarReais(saldo.data.balance) : "—"}

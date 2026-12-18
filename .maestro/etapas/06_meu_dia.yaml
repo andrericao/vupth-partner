@@ -204,8 +204,8 @@ appId: ${APP_ID}
       - runFlow:
           file: ../apoio/para_o_andre.yaml
           env:
-            NOME: saldo_disponivel
-            O_QUE: "Saldo: disponivel, o aviso do i e o extrato"
+            NOME: saldo_recebido
+            O_QUE: "Saldo: recebido no periodo, o aviso do i e o extrato"
           label: "06.35 · print do Saldo"
       - tapOn:
           waitToSettleTimeoutMs: 3000

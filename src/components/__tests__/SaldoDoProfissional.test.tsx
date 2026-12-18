@@ -45,6 +45,7 @@ describe("SaldoDoProfissional (DEC-399)", () => {
     const { getByTestId, getByText, findByText } = comQuery(<SaldoDoProfissional />);
     expect(await findByText("R$ 1.280,00")).toBeTruthy();
     expect(getByText("Este mês ⌄")).toBeTruthy();
+    expect(getByText("Recebido")).toBeTruthy();
     expect(await findByText("Corte · João")).toBeTruthy();
     expect(getByText("+ R$ 42,90")).toBeTruthy();
     expect(getByText("− R$ 5,00")).toBeTruthy();

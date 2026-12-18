@@ -136,6 +136,14 @@ describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
     ]);
   });
 
+  it("por fora, sem gateway: tudo e dele e nada vai para a divida (DEC-411)", () => {
+    const l = linha({ amount: 37.9, paid_outside: true, paid_amount: 37.9, parts: [{ ...PARTES[0], amount: 37.9 }] });
+    expect(detalheDaLinha(l)?.linhas).toEqual([
+      { rotulo: "Recebido", valor: "R$ 37,90" },
+      { rotulo: "Sua parte", valor: "R$ 37,90" },
+    ]);
+  });
+
   it("parte nova do servidor: aparece como parte do app", () => {
     const d = detalheDaLinha(linha({ paid_amount: 10, amount: 8, parts: [{ type: "NOVA", owner: "APP", amount: 2 }] }));
     expect(d?.linhas[1]).toEqual({ rotulo: "Parte do app", valor: "− R$ 2,00" });
