@@ -58,6 +58,8 @@ export type LinhaDoExtrato = {
   paid_outside?: boolean | null;
   paid_amount?: number | null;
   parts?: ParteDoAtendimento[] | null;
+  /** O motivo pronto para mostrar; so vem no SPLIT_CANCELED (DEC-415). */
+  reason?: string | null;
 };
 
 export type Extrato = { page: number; size: number; total: number; items: LinhaDoExtrato[] };
@@ -160,6 +162,9 @@ export function textoDaLinha(l: LinhaDoExtrato): { titulo: string; detalhe: stri
       const titulo = [l.title?.trim() || "Serviço", l.client_first_name?.trim()].filter(Boolean).join(" · ");
       return { titulo, detalhe: `${dia} · ${l.paid_outside ? "pago por fora" : "serviço"}` };
     }
+    case "SPLIT_CANCELED":
+      // DEC-415: o Asaas desfez o repasse do corte; a linha e a saida do que tinha entrado.
+      return { titulo: l.title?.trim() || "Serviço", detalhe: `${dia} · ${l.reason?.trim() || "cancelada pelo próprio Asaas"}` };
     case "COUPON_REFUND":
       return { titulo: "Reembolso do cupom", detalhe: `${dia} · serviço` };
     case "COUPON_REFUND_REVERSAL":

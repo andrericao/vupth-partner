@@ -160,6 +160,14 @@ describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
     expect(textoDoPendente(falta)).toEqual({ titulo: "Reembolso do cupom", detalhe: "serviço · paga quarta, 23/12" });
   });
 
+  it("repasse cancelado pelo Asaas: saida com o motivo do servidor, sem detalhe (DEC-415)", () => {
+    const l = linha({ type: "SPLIT_CANCELED", direction: "OUT", amount: 30, title: "Corte", reason: "motivo do servidor" });
+    expect(textoDaLinha(l)).toEqual({ titulo: "Corte", detalhe: "17/12 · motivo do servidor" });
+    expect(textoDaLinha({ ...l, title: null, reason: null })).toEqual({ titulo: "Serviço", detalhe: "17/12 · cancelada pelo próprio Asaas" });
+    expect(valorComSinal(l.direction, l.amount)).toBe("− R$ 30,00");
+    expect(detalheDaLinha(l)).toBeNull();
+  });
+
   it("parte nova do servidor: aparece como parte do app", () => {
     const d = detalheDaLinha(linha({ paid_amount: 10, amount: 8, parts: [{ type: "NOVA", owner: "APP", amount: 2 }] }));
     expect(d?.linhas[1]).toEqual({ rotulo: "Parte do app", valor: "− R$ 2,00" });
