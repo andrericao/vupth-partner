@@ -18,6 +18,8 @@ import { SkeletonList } from "@components/Skeleton";
 import { ExpedienteCard } from "@components/ExpedienteCard";
 import { QuantoCobrarCard, MOSTRAR_QUANTO_COBRAR } from "@components/QuantoCobrarCard";
 import { PendenciasDoRelatorio } from "@components/PendenciasDoRelatorio";
+import { CartaoDoSaldo } from "@components/CartaoDoSaldo";
+import { CHAVE_SALDO } from "@lib/saldo";
 import { SaldosComOApp } from "@components/SaldosComOApp";
 import { ComposicaoDosCortes } from "@components/ComposicaoDosCortes";
 import { PagamentosPendentes } from "@components/PagamentosPendentes";
@@ -417,9 +419,9 @@ export default function MyDayScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([loadReport(), loadHistory()]);
+    await Promise.all([loadReport(), loadHistory(), queryClient.invalidateQueries({ queryKey: [CHAVE_SALDO] })]);
     setRefreshing(false);
-  }, [loadReport, loadHistory]);
+  }, [loadReport, loadHistory, queryClient]);
 
   const periods: { key: Period; label: string }[] = [
     { key: "day", label: "Hoje" },
@@ -455,6 +457,8 @@ export default function MyDayScreen() {
             title="Seu dia"
             onBack={() => router.navigate("/(professional)/queue" as any)}
           />
+
+          <CartaoDoSaldo />
 
           <AbasDoRelatorio
             aba={aba}

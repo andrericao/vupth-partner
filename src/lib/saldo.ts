@@ -1,9 +1,10 @@
 import { api } from "@lib/api";
 import { formatarReais } from "@lib/dinheiro";
+import type { LinhaDoDialogo } from "@store/dialogo.store";
 
 // saldo-em-duas-abas (DEC-399; DEC-385/386/389/400/401/403/404; contrato BAK-13 saldo-com-filtro):
-// aba Saldo = o que ja foi pago, com periodo e origem; aba Pendentes = o que falta receber e pagar
-// (de hoje, nao segue o periodo). GET /professional/me/balance e GET /professional/me/statement.
+// aba Saldo = o que ja foi pago, com periodo e origem; aba Balanco (DEC-410, antes "Pendentes") = o
+// que falta receber e pagar (de hoje, nao segue o periodo). GET /professional/me/balance e GET /professional/me/statement.
 
 export type Origem = "SERVICE" | "BONUS";
 export type Direcao = "IN" | "OUT";
@@ -35,6 +36,13 @@ export type Saldo = {
   pending: Pendente[];
 };
 
+/** Uma parte do que o cliente pagou (DEC-410): de quem e, e quanto. A soma das partes e o pago. */
+export type ParteDoAtendimento = {
+  type: "SERVICE" | "APP_FEE" | "PENALTY" | "DEBT_ABATEMENT" | string;
+  owner: "PROFESSIONAL" | "APP";
+  amount: number;
+};
+
 export type LinhaDoExtrato = {
   date: string;
   origin: Origem;
@@ -46,6 +54,10 @@ export type LinhaDoExtrato = {
   client_first_name?: string | null;
   campaign_name?: string | null;
   attendance_id?: string | null;
+  // DEC-410, o detalhe ao tocar. Sem estes campos (Backend antigo), a linha nao abre.
+  paid_outside?: boolean | null;
+  paid_amount?: number | null;
+  parts?: ParteDoAtendimento[] | null;
 };
 
 export type Extrato = { page: number; size: number; total: number; items: LinhaDoExtrato[] };
@@ -146,7 +158,7 @@ export function textoDaLinha(l: LinhaDoExtrato): { titulo: string; detalhe: stri
   switch (l.type) {
     case "CUT": {
       const titulo = [l.title?.trim() || "Serviço", l.client_first_name?.trim()].filter(Boolean).join(" · ");
-      return { titulo, detalhe: `${dia} · serviço` };
+      return { titulo, detalhe: `${dia} · ${l.paid_outside ? "pago por fora" : "serviço"}` };
     }
     case "COUPON_REFUND":
       return { titulo: "Reembolso do cupom", detalhe: `${dia} · serviço` };
@@ -165,19 +177,51 @@ export function textoDaLinha(l: LinhaDoExtrato): { titulo: string; detalhe: stri
   }
 }
 
-/** O titulo e a linha de baixo de cada pendente (aba Pendentes). */
+const PARTES_DO_APP: Record<string, string> = {
+  APP_FEE: "Taxa do app",
+  PENALTY: "Multa do cliente (do app)",
+  DEBT_ABATEMENT: "Abatimento da dívida",
+};
+
+/**
+ * DEC-410: o detalhe de um atendimento do extrato. Pelo app, o que o cliente pagou, cada desconto e
+ * o que o profissional recebeu; por fora, o recebido, a parte dele e a do app (que foi para a
+ * divida). Os valores vem do servidor. Sem as partes: null (a linha nao abre).
+ */
+export function detalheDaLinha(l: LinhaDoExtrato): { titulo: string; mensagem: string; linhas: LinhaDoDialogo[] } | null {
+  const partes = l.parts ?? [];
+  if (l.type !== "CUT" || partes.length === 0 || l.paid_amount == null) return null;
+  const { titulo } = textoDaLinha(l);
+  const doApp = partes.filter((p) => p.owner === "APP");
+  const soma = (ps: ParteDoAtendimento[]) => ps.reduce((n, p) => n + num(p.amount), 0);
+  const pago = formatarReais(num(l.paid_amount));
+  if (l.paid_outside) {
+    return {
+      titulo,
+      mensagem: `${diaEMes(l.date)} · pago por fora`,
+      linhas: [
+        { rotulo: "Recebido", valor: pago },
+        { rotulo: "Sua parte", valor: formatarReais(soma(partes.filter((p) => p.owner !== "APP"))) },
+        { rotulo: "Parte do app (foi para a dívida)", valor: formatarReais(soma(doApp)) },
+      ],
+    };
+  }
+  return {
+    titulo,
+    mensagem: `${diaEMes(l.date)} · pago pelo app`,
+    linhas: [
+      { rotulo: "Cliente pagou", valor: pago },
+      ...doApp.map((p) => ({ rotulo: PARTES_DO_APP[p.type] ?? "Parte do app", valor: valorComSinal("OUT", num(p.amount)) })),
+      { rotulo: "Você recebeu", valor: formatarReais(l.amount) },
+    ],
+  };
+}
+
+/** O titulo e a linha de baixo de cada pendente (aba Balanco). */
 export function textoDoPendente(p: Pendente): { titulo: string; detalhe: string } {
   if (p.type === "DEBT") return { titulo: "Dívida com o app", detalhe: "até R$ 5 abatidos por serviço" };
   const quando = p.expected_on ? ` · paga ${diaDaSemanaEMes(p.expected_on)}` : "";
   if (p.type === "COUPON_REFUND") return { titulo: "Reembolso do cupom", detalhe: `serviço${quando}` };
   // DEC-386: sem "em analise": travado ou a pagar, e "a receber"; toda bonificacao traz a campanha.
   return { titulo: p.campaign_name?.trim() || "Bonificação", detalhe: `bonificação${quando}` };
-}
-
-/** Os pendentes separados: o que entra (a receber) e o que sai (a pagar). */
-export function pendentesPorDirecao(pendentes: Pendente[]): { aReceber: Pendente[]; aPagar: Pendente[] } {
-  return {
-    aReceber: pendentes.filter((p) => p.direction !== "OUT"),
-    aPagar: pendentes.filter((p) => p.direction === "OUT"),
-  };
 }

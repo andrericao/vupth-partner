@@ -4,7 +4,7 @@ import {
   buscarSaldo,
   datasDoPeriodo,
   diaDaSemanaEMes,
-  pendentesPorDirecao,
+  detalheDaLinha,
   textoDaLinha,
   textoDoPendente,
   valorComSinal,
@@ -97,11 +97,53 @@ describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
     expect(textoDoPendente({ type: "BONUS", direction: "IN", amount: 40, status: "LOCKED" })).toEqual({ titulo: "Bonificação", detalhe: "bonificação" });
     expect(textoDoPendente({ type: "DEBT", direction: "OUT", amount: 5 })).toEqual({ titulo: "Dívida com o app", detalhe: "até R$ 5 abatidos por serviço" });
     expect(textoDoPendente({ type: "COUPON_REFUND", direction: "IN", amount: 8, expected_on: "2026-12-23" }).detalhe).toBe("serviço · paga quarta, 23/12");
-    const { aReceber, aPagar } = pendentesPorDirecao([
-      { type: "BONUS", direction: "IN", amount: 40 },
-      { type: "DEBT", direction: "OUT", amount: 5 },
+  });
+
+  // Corte de R$ 32,90 com multa de R$ 5: o cliente paga R$ 37,90 (DEC-406 e 410).
+  const PARTES = [
+    { type: "SERVICE", owner: "PROFESSIONAL" as const, amount: 30 },
+    { type: "APP_FEE", owner: "APP" as const, amount: 2.9 },
+    { type: "PENALTY", owner: "APP" as const, amount: 5 },
+  ];
+
+  it("detalhe pelo app: o pago, cada desconto e o que recebeu", () => {
+    const d = detalheDaLinha(
+      linha({
+        title: "Corte", client_first_name: "João", amount: 25, paid_outside: false, paid_amount: 37.9,
+        parts: [{ ...PARTES[0], amount: 25 }, PARTES[1], PARTES[2], { type: "DEBT_ABATEMENT", owner: "APP", amount: 5 }],
+      })
+    );
+    expect(d).toEqual({
+      titulo: "Corte · João",
+      mensagem: "17/12 · pago pelo app",
+      linhas: [
+        { rotulo: "Cliente pagou", valor: "R$ 37,90" },
+        { rotulo: "Taxa do app", valor: "− R$ 2,90" },
+        { rotulo: "Multa do cliente (do app)", valor: "− R$ 5,00" },
+        { rotulo: "Abatimento da dívida", valor: "− R$ 5,00" },
+        { rotulo: "Você recebeu", valor: "R$ 25,00" },
+      ],
+    });
+  });
+
+  it("detalhe por fora: o recebido, a parte dele e a do app; a linha diz pago por fora", () => {
+    const l = linha({ title: "Corte", amount: 37.9, paid_outside: true, paid_amount: 37.9, parts: PARTES });
+    expect(textoDaLinha(l).detalhe).toBe("17/12 · pago por fora");
+    expect(detalheDaLinha(l)?.linhas).toEqual([
+      { rotulo: "Recebido", valor: "R$ 37,90" },
+      { rotulo: "Sua parte", valor: "R$ 30,00" },
+      { rotulo: "Parte do app (foi para a dívida)", valor: "R$ 7,90" },
     ]);
-    expect(aReceber).toHaveLength(1);
-    expect(aPagar[0].type).toBe("DEBT");
+  });
+
+  it("parte nova do servidor: aparece como parte do app", () => {
+    const d = detalheDaLinha(linha({ paid_amount: 10, amount: 8, parts: [{ type: "NOVA", owner: "APP", amount: 2 }] }));
+    expect(d?.linhas[1]).toEqual({ rotulo: "Parte do app", valor: "− R$ 2,00" });
+  });
+
+  it("sem as partes, ou outra linha: sem detalhe", () => {
+    expect(detalheDaLinha(linha({}))).toBeNull();
+    expect(detalheDaLinha(linha({ parts: PARTES }))).toBeNull();
+    expect(detalheDaLinha(linha({ type: "BONUS", paid_amount: 5, parts: PARTES }))).toBeNull();
   });
 });
