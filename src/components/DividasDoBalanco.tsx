@@ -7,6 +7,7 @@ import {
   ehAbatimento,
   abatimentoAAbater,
   itensDaDivida,
+  textoDaDivida,
   type DividaPorFora,
 } from "@lib/dividaPorFora";
 import { formatarReais } from "@lib/dinheiro";
@@ -64,7 +65,7 @@ function reais(v: unknown): string {
 }
 
 /**
- * DEC-347: a linha da aba Dividas mostra data, valor e servico. O abatimento (ate R$ 5 de
+ * DEC-347: a linha da divida mostra data, valor e servico. O abatimento (ate R$ 5 de
  * um servico pago pelo Asaas) vem com sinal de menos; o que ainda espera a cobranca ser
  * paga vem marcado "a abater" (DEC-343).
  */
@@ -89,7 +90,7 @@ export function linhaDaDivida(i: Item): { titulo: string; detalhe: string; valor
 /**
  * DEC-347: o modal do atendimento — servico, cliente, data e hora, quanto e como foi pago,
  * a parte do profissional e a taxa do app que foi para a divida; no abatimento, a data em
- * que foi abatido. O mesmo modal serve a aba Dividas e o historico do periodo (DEC-348).
+ * que foi abatido. O mesmo modal serve o Balanco e o historico do periodo (DEC-348).
  */
 export function detalheDaDivida(i: Item): { titulo: string; mensagem: string; linhas: LinhaDoDialogo[] } {
   const linhas: LinhaDoDialogo[] = [];
@@ -122,7 +123,7 @@ export function detalheDaDivida(i: Item): { titulo: string; mensagem: string; li
   };
 }
 
-/** As linhas de dividas (aba Dividas e historico do periodo); cada uma abre o modal. */
+/** As linhas de dividas (Balanco e historico do periodo); cada uma abre o modal. */
 export function ListaDeDividas({
   itens,
   abrir = abrirDialogo,
@@ -170,10 +171,11 @@ export function ListaDeDividas({
 }
 
 /**
- * A aba Dividas e o retrato atual (DEC-348): so o que esta pendente. Sem aba nem marca de
- * quitada; sem nada a pagar, so "Não existem pagamentos pendentes" (DEC-347).
+ * relatorios-sem-repetidas (DEC-410): a aba Dividas saiu do Relatorios e o conteudo dela veio para o
+ * Balanco: o aviso com o Pix de cobranca (passou do limite) e cada divida em aberto, com o modal.
+ * Retrato atual (DEC-348), nao segue o periodo. Sem divida nem aviso: nada.
  */
-export function DividasDoRelatorio({ abrir = abrirDialogo }: { abrir?: typeof abrirDialogo }) {
+export function DividasDoBalanco({ abrir = abrirDialogo }: { abrir?: typeof abrirDialogo }) {
   const { data } = useQuery({
     queryKey: CHAVE_DIVIDA,
     queryFn: buscarDivida,
@@ -181,18 +183,13 @@ export function DividasDoRelatorio({ abrir = abrirDialogo }: { abrir?: typeof ab
     retry: false,
   });
   const itens = itensDaDivida(data?.items);
+  if (itens.length === 0 && !textoDaDivida(data)) return null;
 
   return (
-    <View testID="dividas-do-relatorio" className="mt-4 gap-3">
+    <View testID="dividas-do-balanco" className="mt-6 gap-3">
       <Text className="font-heading text-xl text-vupth-textPrimary">Dívidas</Text>
       <AvisoDeDivida />
-      {itens.length === 0 ? (
-        <Text testID="dividas-vazio" className="font-body text-sm text-vupth-textSecondary">
-          Não existem pagamentos pendentes
-        </Text>
-      ) : (
-        <ListaDeDividas itens={itens} abrir={abrir} />
-      )}
+      {itens.length > 0 && <ListaDeDividas itens={itens} abrir={abrir} />}
     </View>
   );
 }
