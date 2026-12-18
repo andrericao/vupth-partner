@@ -58,7 +58,7 @@ export function lerErroDoInicio(error: any): ErroDoInicio {
   }
   if (code === "START_BEFORE_APPOINTMENT") {
     return {
-      mensagem: `Ainda não é a hora marcada${horaMarcada(data)}. Com o código do cliente, dá para começar antes.`,
+      mensagem: `Ainda não é a hora marcada${horaMarcada(data)}. Com o código de atendimento, dá para começar antes.`,
       travado: false,
       exigeCodigo: true,
     };
