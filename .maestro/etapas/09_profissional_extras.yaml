@@ -140,6 +140,11 @@ appId: ${APP_ID}
     element: "Telefone de contato \\(opcional\\)"
     direction: DOWN
     label: "09.21j · confere Telefone de contato"
+# instagram-do-profissional (DEC-405): opcional, logo depois do telefone
+- scrollUntilVisible:
+    element: "Instagram \\(opcional\\)"
+    direction: DOWN
+    label: "09.21j2 · confere Instagram (opcional)"
 - back:
     label: "09.21k · volta para o Perfil"
 # feedback-caixa-maior (Andre, 07/11): a caixa convida a escrever.
