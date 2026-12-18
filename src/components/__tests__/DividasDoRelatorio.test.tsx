@@ -139,3 +139,27 @@ describe("abatimento-na-divida (DEC-343) no modal (DEC-347)", () => {
     expect(detalheDaDivida(i).mensagem).toBe("R$ 0,00 abatidos da dívida em 11/12 (teste).");
   });
 });
+
+describe("multa-e-divida-por-fora (DEC-406): corte de R$ 32,90, multa de R$ 5", () => {
+  const porFora = {
+    attendance_id: "m1", amount: 7.9, origin: "PAID_OUTSIDE", status: "OPEN",
+    created_at: "2026-12-18T15:00:00Z", payment_method: "DINHEIRO",
+    service_names: ["Corte"], paid_amount: 37.9, app_fee: 7.9,
+  };
+  const abatimento = {
+    attendance_id: "m2", amount: -5, origin: "ABATEMENT", status: "OPEN",
+    created_at: "2026-12-19T15:00:00Z", service_names: ["Corte"], abated_at: "2026-12-19T15:30:00Z",
+  };
+
+  it("por fora: a linha da dívida traz 2,90 + 5 = R$ 7,90 e o modal soma à dívida", () => {
+    expect(linhaDaDivida(porFora).valor).toBe("R$ 7,90");
+    const d = detalheDaDivida(porFora);
+    expect(d.mensagem).toContain("R$ 7,90");
+    expect(d.linhas).toContainEqual({ rotulo: "Pago", valor: "R$ 37,90" });
+  });
+
+  it("pelo app: o abatimento de até R$ 5 aparece com menos na linha e no modal", () => {
+    expect(linhaDaDivida(abatimento).valor).toBe("− R$ 5,00");
+    expect(detalheDaDivida(abatimento).mensagem).toContain("R$ 5,00 abatidos da dívida");
+  });
+});

@@ -177,3 +177,46 @@ appId: ${APP_ID}
       NOME: fila-do-periodo_aberta
       O_QUE: "Saidas, queda brusca e previsao do periodo (posicao so com a exibicao ligada)"
     label: "06.25 · print depois"
+# saldo-em-duas-abas (DEC-410): o cartao no topo abre o Saldo. Sem a rota no Backend o cartao nao
+# aparece, e o bloco e pulado.
+- scrollUntilVisible:
+    element:
+      id: "abas-do-relatorio"
+    direction: UP
+    label: "06.30 · saldo · volta ao topo do Relatorios"
+- runFlow:
+    when:
+      visible:
+        id: "cartao-do-saldo"
+    label: "06.31 · saldo · so com o cartao na tela"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "cartao-do-saldo"
+          label: "06.32 · saldo · toca no cartao"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "saldo-info"
+          label: "06.33 · saldo · abre o i"
+      - assertVisible:
+          text: "Calculado pelo app."
+          label: "06.34 · saldo · o i diz que o app calculou"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: saldo_recebido
+            O_QUE: "Saldo: recebido no periodo, o aviso do i e o extrato"
+          label: "06.35 · print do Saldo"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "saldo-aba-balanco"
+          label: "06.36 · saldo · aba Balanco"
+      - assertVisible:
+          id: "balanco-liquido"
+          label: "06.37 · saldo · o Liquido aparece"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: saldo_balanco
+            O_QUE: "Balanco: a receber, a pagar, liquido e fluxo em aberto"
+          label: "06.38 · print do Balanco"
