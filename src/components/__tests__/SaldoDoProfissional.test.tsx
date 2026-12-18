@@ -3,11 +3,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithProvider } from "../../test-utils/renderWithProvider";
 import { SaldoDoProfissional } from "../SaldoDoProfissional";
 import { buscarExtrato, buscarSaldo } from "@lib/saldo";
+import { buscarDivida } from "@lib/dividaPorFora";
 
 jest.mock("@lib/saldo", () => ({
   ...jest.requireActual("@lib/saldo"),
   buscarSaldo: jest.fn(),
   buscarExtrato: jest.fn(),
+}));
+
+jest.mock("@lib/dividaPorFora", () => ({
+  ...jest.requireActual("@lib/dividaPorFora"),
+  buscarDivida: jest.fn(),
 }));
 
 const SALDO = {
@@ -38,6 +44,7 @@ const comQuery = (ui: React.ReactElement) =>
 describe("SaldoDoProfissional (DEC-399)", () => {
   beforeEach(() => {
     (buscarSaldo as jest.Mock).mockReset().mockResolvedValue(SALDO);
+    (buscarDivida as jest.Mock).mockReset().mockResolvedValue(null);
     (buscarExtrato as jest.Mock).mockReset().mockResolvedValue({ page: 0, size: 20, total: 2, items: LINHAS });
   });
 
@@ -112,6 +119,21 @@ describe("SaldoDoProfissional (DEC-399)", () => {
     expect(getByTestId("balanco-liquido").props.children).toBe("+ R$ 35,00");
     expect(getByText("bonificação · paga quarta, 23/12")).toBeTruthy();
     expect(getByText("Dívida com o app")).toBeTruthy();
+  });
+
+  it("as dividas ficam no Balanço, com o detalhe ao tocar; na aba Saldo nao (DEC-410)", async () => {
+    (buscarDivida as jest.Mock).mockResolvedValue({
+      real: true, open_amount: 7.9, simulated_amount: 0, limit: 25, over_limit: false,
+      items: [{ attendance_id: "a1", amount: 7.9, origin: "PAID_OUTSIDE", status: "OPEN", created_at: "2026-12-18T15:00:00Z" }],
+    });
+    const abrir = jest.fn().mockResolvedValue(0);
+    const { getByTestId, findByTestId, findByText, queryByTestId } = comQuery(<SaldoDoProfissional abrir={abrir} />);
+    await findByText("R$ 1.280,00");
+    expect(queryByTestId("dividas-do-balanco")).toBeNull();
+    fireEvent.press(getByTestId("saldo-aba-balanco"));
+    fireEvent.press(await findByTestId("divida-a1"));
+    await waitFor(() => expect(abrir).toHaveBeenCalled());
+    expect(abrir.mock.calls[0][0].titulo).toBe("Dívida do atendimento");
   });
 
   it("deve mais do que tem a receber: liquido negativo", async () => {

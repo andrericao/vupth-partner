@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { NwButton } from "@components/nw/Button";
+import { DividasDoBalanco } from "@components/DividasDoBalanco";
 import { formatarReais } from "@lib/dinheiro";
 import { escolherOpcao } from "@lib/confirmar";
 import { abrirDialogo } from "@store/dialogo.store";
@@ -170,6 +171,7 @@ export function SaldoDoProfissional({
       {aba === "balanco" && saldo.data && (
         <Balanco aReceber={saldo.data.to_receive} aPagar={saldo.data.to_pay} pendentes={saldo.data.pending} />
       )}
+      {aba === "balanco" && <DividasDoBalanco abrir={abrir} />}
     </View>
   );
 }
