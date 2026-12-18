@@ -14,18 +14,20 @@ const comQuery = (ui: React.ReactElement) =>
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>
   );
 
+const MUDANCA = { service_id: "s1", name: "Corte", old_price: 30, new_price: 32.9, pro_receives: 30 };
+
 describe("AvisoCienciaDePreco", () => {
-  it("aparece com politica nova sem ciencia, com o prazo", async () => {
+  it("aparece para quem tem preco que muda, com a data X", async () => {
     (buscarPolitica as jest.Mock).mockResolvedValue({
-      version: 2, acknowledged: false, noticed_at: "2026-10-23T10:00:00Z", days_left: 4,
+      version: 0, acknowledged: false, deadline_at: "2026-12-25T15:00:00Z", changes: [MUDANCA],
     });
-    const { findByTestId, findByText } = comQuery(<AvisoCienciaDePreco />);
+    const { findByTestId, getByText } = comQuery(<AvisoCienciaDePreco />);
     await findByTestId("aviso-ciencia-de-preco");
-    await findByText(/Faltam 4 dias/);
+    expect(getByText("Seus preços mudam em 25/12")).toBeTruthy();
   });
 
-  it("some sem politica ou depois da ciencia", async () => {
-    (buscarPolitica as jest.Mock).mockResolvedValue({ version: 2, acknowledged: true, noticed_at: "x" });
+  it("some sem preco que muda", async () => {
+    (buscarPolitica as jest.Mock).mockClear().mockResolvedValue({ version: 2, acknowledged: false, changes: [] });
     const { queryByTestId } = comQuery(<AvisoCienciaDePreco />);
     await waitFor(() => expect(buscarPolitica).toHaveBeenCalled());
     expect(queryByTestId("aviso-ciencia-de-preco")).toBeNull();

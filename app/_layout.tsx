@@ -3,7 +3,7 @@ import { useEffect, useMemo } from "react";
 import { Alert, LogBox, Platform, View } from "react-native";
 import { vars } from "nativewind";
 import { StatusBar } from "expo-status-bar";
-import { Slot, router } from "expo-router";
+import { Slot } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@lib/queryClient";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -40,7 +40,7 @@ import { iniciarAbertura, aberturaEstavel, JANELA_MS } from "@lib/aberturas";
 import { AvisoModoSeguro } from "@components/AvisoModoSeguro";
 import { TelaDeRecuperacao } from "@components/TelaDeRecuperacao";
 import { commitDoCodigo } from "@lib/commitDoCodigo";
-import { API_ENV, aoCienciaDePrecoExigida } from "@lib/api";
+import { API_ENV } from "@lib/api";
 
 LogBox.ignoreLogs(["Invalid prop `fill` supplied to `React.Fragment`"]);
 
@@ -126,10 +126,6 @@ export default function RootLayout() {
   // modal-antes-de-push (DEC-305): com o app aberto, o aviso vira modal e nao gasta push.
   useAlertasNoApp();
   useContextoDoSentry();
-  useEffect(() => {
-    aoCienciaDePrecoExigida(() => router.push("/(professional)/ciencia-de-preco" as any));
-    return () => aoCienciaDePrecoExigida(null);
-  }, []);
 
   // "Tamanho da fonte" (Andre, 26/09, igual ao Client): o passo escolhido vira
   // as variaveis de tamanho que as classes de texto leem (src/lib/fonte.ts). Sem

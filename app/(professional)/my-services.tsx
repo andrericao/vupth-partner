@@ -169,7 +169,11 @@ export default function MyServicesScreen() {
   // Sem isto o botao caia sempre na Fila (feedback Andre 2026-07-24).
   const { from } = useLocalSearchParams<{ from?: string }>();
   const backTarget =
-    from === "queue" ? "/(professional)/queue" : "/(professional)/settings";
+    from === "queue"
+      ? "/(professional)/queue"
+      : from === "precos"
+        ? "/(professional)/ciencia-de-preco"
+        : "/(professional)/settings";
 
   const professional = useProfessionalStore((s) => s.professional);
   const myServices = useProfessionalStore((s) => s.myServices);
