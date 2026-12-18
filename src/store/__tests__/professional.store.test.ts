@@ -73,6 +73,7 @@ describe("professional.store", () => {
         operation_mode: "QUEUE",
         show_position: true,
         contact_phone: null,
+        instagram: null,
         cpf: null,
         rating_average: null,
         rating_count: null,
@@ -518,6 +519,30 @@ describe("professional.store", () => {
       mock.onGet("/professional/me").reply(200, { ...AFFILIATE_RESPONSE, contactPhone: "(11) 3333-4444" });
       await useProfessionalStore.getState().fetchMe();
       expect(useProfessionalStore.getState().professional?.contact_phone).toBe("(11) 3333-4444");
+    });
+  });
+
+  describe("setInstagram (instagram-do-profissional, DEC-405)", () => {
+    it("PATCH /professional/me {instagram} e re-le no /me", async () => {
+      useProfessionalStore.setState({ professional: AFFILIATE_RESPONSE });
+      mock.onPatch("/professional/me").reply(200, {});
+      mock.onGet("/professional/me").reply(200, { ...AFFILIATE_RESPONSE, instagram: "@carlao" });
+
+      await useProfessionalStore.getState().setInstagram(" @carlao ");
+
+      expect(JSON.parse(mock.history.patch[0].data)).toEqual({ instagram: "@carlao" });
+      expect(useProfessionalStore.getState().professional?.instagram).toBe("@carlao");
+    });
+
+    it("apagar: envia string vazia e fica null", async () => {
+      useProfessionalStore.setState({ professional: { ...AFFILIATE_RESPONSE, instagram: "@carlao" } as any });
+      mock.onPatch("/professional/me").reply(200, {});
+      mock.onGet("/professional/me").reply(200, { ...AFFILIATE_RESPONSE, instagram: null });
+
+      await useProfessionalStore.getState().setInstagram("   ");
+
+      expect(JSON.parse(mock.history.patch[0].data)).toEqual({ instagram: "" });
+      expect(useProfessionalStore.getState().professional?.instagram).toBeNull();
     });
   });
 
