@@ -11,10 +11,8 @@
 #
 # Um comando so (Andre, 03/10): o setup acha o commit esperado sozinho e roda
 # as etapas avulsas, uma a uma, sem parar na primeira falha (relatorio.txt).
-# Os logs e prints de cada rodada caem em .maestro/logs/<data> — versionada
-# (DEC-29): ao terminar, a bateria commita so a pasta .maestro/logs/ e da push na
-# branch da pasta (a dev, DEC-30),
-# para a equipe ler o erro de qualquer lugar (PC ou nuvem). Rodada verde
+# Os logs e prints de cada rodada caem em .maestro/logs/<data>, so neste
+# PC (logs-so-no-pc, 17/12): a pasta esta no .gitignore e nada sobe ao GitHub. Rodada verde
 # apaga todos; rodada vermelha fica sozinha (as falhas antigas saem).
 #
 # Precisa de: celular com "Depuracao USB" ligada, conectado no cabo, com o APK
@@ -606,21 +604,7 @@ else
   fi
   echo "Bateria VERMELHA — logs em .maestro/logs/$(basename "$RODADA") (relatorio.txt, a saida de cada etapa, prints e crash.txt se o app travou)."
 fi
-# 9. Logs no GitHub (DEC-28/29; DEC-30: a cloud saiu, sobe na branch da pasta).
-#    Commit so de .maestro/logs/ (o pathspec deixa de fora o que mais estiver
-#    mudado). O push so sai se o que sobe for so os logs — codigo sem push
-#    espera o push do Andre. Sem --no-verify: o pre-push roda como sempre.
-BRANCH=$(git -C "$RAIZ" branch --show-current)
-git -C "$RAIZ" add -A .maestro/logs/
-if [ -n "$BRANCH" ] && ! git -C "$RAIZ" diff --cached --quiet -- .maestro/logs/; then
-  git -C "$RAIZ" commit -q -m "chore(logs): bateria Maestro $(basename "$RODADA") — $([ "$RESULTADO" = "0" ] && echo verde || echo FALHA)" -- .maestro/logs/
-  git -C "$RAIZ" pull -q --rebase --autostash origin "$BRANCH" 2>/dev/null
-  if git -C "$RAIZ" diff --name-only "origin/$BRANCH"..HEAD | grep -qv '^.maestro/logs/'; then
-    echo "📝 Logs commitados; sobem no proximo push (ha codigo sem push na $BRANCH)."
-  elif git -C "$RAIZ" push -q origin "HEAD:$BRANCH"; then
-    echo "📤 Logs no GitHub (origin/$BRANCH)."
-  else
-    echo "⚠️  Push dos logs falhou — sobem no proximo push."
-  fi
-fi
+# 9. logs-so-no-pc (17/12): nada da bateria vai ao GitHub. O repositorio e publico e os prints
+#    e registros mostram o celular do Andre (notificacoes). .maestro/logs/ esta no .gitignore.
+echo "📁 Logs so neste PC: .maestro/logs/"
 exit "$RESULTADO"
