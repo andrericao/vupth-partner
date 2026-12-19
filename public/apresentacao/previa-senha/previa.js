@@ -45,7 +45,7 @@
       $("modal-aparelhos").showModal();
     };
   });
-  $("sair-de-todos").onclick = function () { concluir("Você saiu dos outros aparelhos."); };
+  $("sair-de-todos").onclick = function () { concluir("Os outros aparelhos saíram da conta."); };
   $("manter-os-outros").onclick = function () { concluir("Os outros aparelhos continuam conectados."); };
   $("ok").onclick = function () { $("aviso").close(); };
 })();
