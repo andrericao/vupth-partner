@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Prévia · Trocar e-mail e senha</title>
+    <link rel="stylesheet" href="previa.css" />
+    <script src="previa.js" defer></script>
+  </head>
+  <body>
+    <header class="faixa">
+      <span>Prévia: nada é enviado</span>
+      <button type="button" id="trocar-tema" class="ghost">Tema escuro</button>
+    </header>
+
+    <main>
+      <h1>Conta</h1>
+      <section class="cartao" id="email" aria-labelledby="rotulo-email">
+        <p class="rotulo" id="rotulo-email">E-mail</p>
+        <div class="fechado">
+          <p class="valor">voce@email.com</p>
+          <button type="button" class="abrir pilula pequeno secundario">Editar</button>
+        </div>
+        <form autocomplete="off" novalidate hidden>
+          <label for="novo-email">Novo e-mail</label>
+          <input id="novo-email" type="email" placeholder="voce@email.com" autocomplete="off" />
+          <p class="dica">Na prévia, deixe em branco e toque em Salvar.</p>
+          <div class="lado-a-lado">
+            <button type="button" class="cancelar pilula pequeno secundario">Cancelar</button>
+            <button type="submit" class="pilula pequeno primario">Salvar</button>
+          </div>
+        </form>
+      </section>
+      <section class="cartao" id="senha" aria-labelledby="rotulo-senha">
+        <p class="rotulo" id="rotulo-senha">Senha</p>
+        <div class="fechado">
+          <p class="valor">********</p>
+          <button type="button" class="abrir pilula pequeno secundario">Alterar</button>
+        </div>
+        <form autocomplete="off" novalidate hidden>
+          <label for="atual">Senha atual</label>
+          <input id="atual" type="password" placeholder="Senha atual" autocomplete="off" />
+          <label for="nova">Nova senha</label>
+          <input id="nova" type="password" placeholder="De 6 a 64 caracteres" maxlength="64" autocomplete="off" />
+          <label for="confirmar">Confirmar nova senha</label>
+          <input id="confirmar" type="password" placeholder="Confirmar nova senha" maxlength="64" autocomplete="off" />
+          <p class="dica">Na prévia, deixe em branco e toque em Salvar.</p>
+          <div class="lado-a-lado">
+            <button type="button" class="cancelar pilula pequeno secundario">Cancelar</button>
+            <button type="submit" class="pilula pequeno primario">Salvar</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <dialog id="modal-aparelhos" aria-labelledby="titulo-aparelhos">
+      <h2 id="titulo-aparelhos">Sair de todos os aparelhos?</h2>
+      <p>Sai dos outros aparelhos; este continua conectado.</p>
+      <div class="botoes">
+        <button type="button" id="sair-de-todos" class="pilula primario">Sair de todos</button>
+        <button type="button" id="manter-os-outros" class="pilula secundario">Manter os outros</button>
+      </div>
+    </dialog>
+
+    <dialog id="aviso" aria-labelledby="titulo-aviso">
+      <h2 id="titulo-aviso"></h2>
+      <p id="texto-aviso"></p>
+      <div class="botoes">
+        <button type="button" id="ok" class="pilula primario">OK</button>
+      </div>
+    </dialog>
+  </body>
+</html>
