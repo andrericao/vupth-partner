@@ -471,6 +471,6 @@ export const useEstablishmentStore = create<EstablishmentState>((set) => ({
 
   reset: () => {
     SecureStore.deleteItemAsync(STORAGE_KEY);
-    set({ establishment: null, isLoading: false, error: null });
+    set({ establishment: null, lojas: [], isLoading: false, error: null });
   },
 }));
