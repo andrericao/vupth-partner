@@ -6,6 +6,15 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "21.00a · Perfil da primeira conta"
+# Rodada 2026-12-19_154103: o aviso "Cadastro completo" abriu por cima do Perfil.
+- repeat:
+    while:
+      notVisible: ".*${output.PROF}.*"
+    times: 10
+    label: "21.00b · fecha o aviso por cima do Perfil, se houver"
+    commands:
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
 - extendedWaitUntil:
     visible: ".*${output.PROF}.*"
     timeout: 30000
@@ -36,6 +45,9 @@ appId: ${APP_ID}
     env:
       EMAIL: ${output.EMAIL_PROF2}
     label: "21.07 · entra com a segunda conta, sem fechar o app"
+- runFlow:
+    file: ../apoio/esperar_aba_perfil.yaml
+    label: "21.07a · fecha o aviso por cima das abas, se houver"
 - extendedWaitUntil:
     visible:
       id: "aba-fila"
@@ -54,6 +66,18 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     id: "aba-relatorios"
     label: "21.12 · Relatorios da segunda conta"
+- repeat:
+    while:
+      notVisible: "Seu dia"
+    times: 10
+    label: "21.12a · fecha o aviso por cima dos Relatorios, se houver"
+    commands:
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+- extendedWaitUntil:
+    visible: "Seu dia"
+    timeout: 20000
+    label: "21.12b · os Relatorios abriram, sem nada por cima"
 - assertNotVisible:
     text: ".*${output.LOJA}.*"
     label: "21.13 · Relatorios · sem a loja da primeira"
@@ -73,6 +97,14 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "21.17 · Perfil da segunda conta"
+- repeat:
+    while:
+      notVisible: ".*Outro${output.TAG}.*"
+    times: 10
+    label: "21.17c · fecha o aviso por cima do Perfil, se houver"
+    commands:
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
 - extendedWaitUntil:
     visible: ".*Outro${output.TAG}.*"
     timeout: 30000
