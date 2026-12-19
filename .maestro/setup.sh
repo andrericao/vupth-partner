@@ -183,6 +183,32 @@ foto_na_frente() {
   done
   return 1
 }
+# maestro-trocar-foto-do-perfil (18/12): a segunda foto da etapa 20, um robo desenhado (DiceBear
+# "bottts", gratuito, sem pessoa real), baixado na hora e fora do repositorio. Entra logo ANTES da
+# imagem de teste: fica na 2a posicao da grade. Sem ele a etapa nao roda: a 2a seria uma foto PESSOAL.
+avatar_na_galeria() {
+  local arq destino
+  arq=$(mktemp --suffix=.png)
+  destino=/sdcard/Pictures/vupth_teste_avatar_$(date +%H%M%S).png
+  if ! curl -fsS --max-time 30 -o "$arq" "https://api.dicebear.com/9.x/bottts/png?seed=robo&size=256" \
+    || ! file -b --mime-type "$arq" | grep -qx "image/png"; then
+    rm -f "$arq"
+    return 1
+  fi
+  adb push "$arq" "$destino" >/dev/null
+  rm -f "$arq"
+  adb shell touch "$destino" >/dev/null 2>&1
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$destino" >/dev/null 2>&1
+  adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
+  for _ in $(seq 1 40); do
+    if adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "$(basename "$destino")"; then
+      sleep 2 # a imagem de teste entra depois, com a data mais nova
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
 if foto_na_frente; then
   echo "Imagem de teste na galeria: OK ($FOTO)"
 else
@@ -465,7 +491,11 @@ rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   # Cortina aberta por uma etapa que falhou (a 12; log 2026-10-11_155533): fecha
   # antes de cada etapa, pelo adb, para a proxima nao abrir o app por baixo dela.
   adb -s "$SERIAL" shell cmd statusbar collapse >/dev/null 2>&1 || true
-  foto_na_frente || echo "⚠️  $1 — a imagem de teste nao entrou de novo na galeria (a foto pode sair errada)"
+  if [ "$1" = "etapa_20" ] && ! { avatar_na_galeria && foto_na_frente; }; then
+    echo "⚠️  $1 — nao rodou: as duas imagens de teste nao entraram na galeria (avatar sem rede?)" | tee -a "$RELATORIO"
+    return 2
+  fi
+  [ "$1" = "etapa_20" ] || foto_na_frente || echo "⚠️  $1 — a imagem de teste nao entrou de novo na galeria (a foto pode sair errada)"
   # maestro-trava-na-atualizacao (Andre, 28/10): etapa que passa do limite REPROVA
   # (rc 124), em vez de ficar parada sem contar como erro. Quem fecha e o timeout;
   # o pkill tira o Maestro que sobrar, para a proxima etapa nao brigar com ele.
