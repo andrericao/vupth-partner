@@ -1,21 +1,57 @@
-import { precisaDeCiencia, prazoDaCiencia, type PoliticaDePreco } from "../cienciaDePreco";
+import { api } from "@lib/api";
+import {
+  buscarPolitica,
+  darCiencia,
+  diaDaMudanca,
+  temAvisoDePreco,
+  tituloDoAviso,
+  type PoliticaDePreco,
+} from "../cienciaDePreco";
 
-const p = (o: Partial<PoliticaDePreco>): PoliticaDePreco => ({ version: 3, acknowledged: false, noticed_at: "2026-10-23T10:00:00Z", ...o });
+jest.mock("@lib/api", () => ({ api: { get: jest.fn(), post: jest.fn() } }));
 
-describe("cienciaDePreco", () => {
-  it("so pede ciencia de quem foi avisado e ainda nao deu", () => {
-    expect(precisaDeCiencia(null)).toBe(false);
-    expect(precisaDeCiencia(p({ acknowledged: true }))).toBe(false);
-    expect(precisaDeCiencia(p({ noticed_at: null }))).toBe(false);
-    expect(precisaDeCiencia(p({}))).toBe(true);
+const MUDANCA = { service_id: "s1", name: "Corte", old_price: 30, new_price: 32.9, pro_receives: 30 };
+const p = (o: Partial<PoliticaDePreco>): PoliticaDePreco => ({ version: 3, acknowledged: false, changes: [MUDANCA], ...o });
+
+describe("aviso-de-preco-7-dias (DEC-414)", () => {
+  beforeEach(() => {
+    (api.get as jest.Mock).mockReset();
+    (api.post as jest.Mock).mockReset().mockResolvedValue({});
   });
 
-  it("o prazo em uma frase", () => {
-    expect(prazoDaCiencia(p({ days_left: 5 }))).toBe("Faltam 5 dias para dar ciência");
-    expect(prazoDaCiencia(p({ days_left: 1 }))).toBe("Falta 1 dia para dar ciência");
-    expect(prazoDaCiencia(p({ days_left: 0 }))).toBe("Último dia para dar ciência");
-    expect(prazoDaCiencia(p({ blocked: true, days_left: 0 }))).toMatch(/bloqueadas/);
-    expect(prazoDaCiencia(p({ acknowledged: true }))).toBeNull();
-    expect(prazoDaCiencia(null)).toBeNull();
+  it("so avisa quem tem preco que muda e ainda nao leu", () => {
+    expect(temAvisoDePreco(null)).toBe(false);
+    expect(temAvisoDePreco(p({ changes: [] }))).toBe(false);
+    expect(temAvisoDePreco(p({ acknowledged: true }))).toBe(false);
+    expect(temAvisoDePreco(p({}))).toBe(true);
+  });
+
+  it("a data X no titulo", () => {
+    expect(diaDaMudanca("2026-12-25T15:00:00Z")).toBe("25/12");
+    expect(diaDaMudanca("x")).toBe("");
+    expect(tituloDoAviso({ deadline_at: "2026-12-25T15:00:00Z" })).toBe("Seus preços mudam em 25/12");
+    expect(tituloDoAviso({ deadline_at: null })).toBe("Seus preços vão mudar");
+  });
+
+  it("le os precos como numero; Backend antigo, sem changes, nao avisa", async () => {
+    (api.get as jest.Mock).mockResolvedValueOnce({ data: { version: 0, acknowledged: false, changes: [{ ...MUDANCA, old_price: "30.00", new_price: "x" }] } });
+    const lida = await buscarPolitica();
+    expect(lida?.changes[0]).toMatchObject({ old_price: 30, new_price: 0, pro_receives: 30 });
+    (api.get as jest.Mock).mockResolvedValueOnce({ data: { version: 2, acknowledged: false, noticed_at: "x", blocked: true } });
+    expect(temAvisoDePreco(await buscarPolitica())).toBe(false);
+    (api.get as jest.Mock).mockResolvedValueOnce({ data: null });
+    expect(await buscarPolitica()).toBeNull();
+  });
+
+  it("404 nao e erro; outro erro sobe", async () => {
+    (api.get as jest.Mock).mockRejectedValueOnce({ response: { status: 404 } });
+    expect(await buscarPolitica()).toBeNull();
+    (api.get as jest.Mock).mockRejectedValueOnce({ response: { status: 500 } });
+    await expect(buscarPolitica()).rejects.toEqual({ response: { status: 500 } });
+  });
+
+  it("o ack devolve a mesma versao, inclusive 0", async () => {
+    await darCiencia(0);
+    expect(api.post).toHaveBeenCalledWith("/professional/me/price-policy/ack", { version: 0 });
   });
 });
