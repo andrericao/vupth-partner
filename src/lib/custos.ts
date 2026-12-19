@@ -79,6 +79,15 @@ export async function lerCustos(): Promise<EntradaDeCustos> {
   }
 }
 
+/** Ao sair da conta: os custos e o ganho desejado sao da pessoa. */
+export async function limparCustos(): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(KEY);
+  } catch {
+    // best-effort
+  }
+}
+
 export async function salvarCustos(e: EntradaDeCustos): Promise<void> {
   try {
     await SecureStore.setItemAsync(KEY, JSON.stringify(e));

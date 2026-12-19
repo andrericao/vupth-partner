@@ -4,9 +4,8 @@ import { api, aoContaDesativada, renovarSessao } from "@lib/api";
 import { getRolesFromToken, decodeToken } from "@lib/jwt";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { useProfessionalStore } from "@store/professional.store";
-import { useAttendanceStore } from "@store/attendance.store";
 import { unregisterDevice } from "@lib/push";
-import { limparUltimaFila } from "@lib/ultimaFila";
+import { limparDadosDaConta } from "@lib/limparDadosDaConta";
 import { CABECALHO_MODO, modoCookieLigado, papeisDoUsuario } from "@lib/modoCookieWeb";
 
 type User = {
@@ -45,14 +44,28 @@ type AuthState = {
   loadStoredTokens: () => Promise<void>;
 };
 
+/**
+ * conferir-dados-ao-sair (18/12): o servidor so derruba a sessao com o refresh token no corpo; sem ele
+ * recusava, e a sessao seguia viva por ate 7 dias. Se o acesso venceu e o interceptor renovou no meio
+ * do pedido, o token enviado e o velho: o Backend derruba a sessao inteira, o novo tambem cai.
+ */
+async function encerrarNoServidor() {
+  try {
+    if (modoCookieLigado()) {
+      await api.post("/auth/web/logout");
+      return;
+    }
+    const refreshToken = await SecureStore.getItemAsync("vupth_refresh_token");
+    if (refreshToken) await api.post("/auth/logout", { refresh_token: refreshToken });
+  } catch {
+    // sem rede: sai do aparelho do mesmo jeito
+  }
+}
+
 async function limparSessaoLocal() {
   await SecureStore.deleteItemAsync("vupth_access_token");
   await SecureStore.deleteItemAsync("vupth_refresh_token");
-  await limparUltimaFila();
-
-  useEstablishmentStore.getState().reset();
-  useProfessionalStore.getState().reset();
-  useAttendanceStore.getState().reset();
+  await limparDadosDaConta();
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -71,6 +84,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         { email, password },
         { headers: { [CABECALHO_MODO]: "cookie" } }
       );
+      await limparDadosDaConta();
       const desativada = data.deactivated === true;
       set({
         user: { id: data.user.id, email: data.user.email, roles: papeisDoUsuario(data.user) },
@@ -82,6 +96,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
 
     const { data } = await api.post("/auth/login", { email, password });
+    await limparDadosDaConta();
 
     await SecureStore.setItemAsync(
       "vupth_access_token",
@@ -198,9 +213,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
     } catch {}
 
-    try {
-      await api.post(modoCookieLigado() ? "/auth/web/logout" : "/auth/logout");
-    } catch {}
+    await encerrarNoServidor();
 
     await limparSessaoLocal();
     set({ user: null, isAuthenticated: false, contaDesativada: false, avisoDeReativar: null });

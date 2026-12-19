@@ -218,6 +218,7 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
 
   reset: () =>
     set({
+      atendimentoIniciado: null,
       professionals: [],
       establishmentData: null,
       history: [],
