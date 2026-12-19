@@ -565,18 +565,18 @@ else
       echo "⏭  etapa_$NN (já passou no $(grep "^$NN " "$APROVADOS" | cut -d' ' -f2) — a completa roda de novo)" >> "$RELATORIO"
       continue
     fi
-    # maestro-saldo-com-valores: a 19 usa a conta de teste do Backend, com a senha digitada no Painel.
+    # maestro-saldo-com-valores: a 19 usa a conta de teste do Backend, com a senha gerada a cada vez (DEC-421).
     # O Maestro grava a senha nos logs: sem a pasta no .gitignore, a etapa nao roda.
     EXTRAS=()
     if [ "$NN" = "19" ]; then
-      if [ -z "${VUPTH_SENHA_SALDO:-}" ]; then
-        echo "⏭  etapa_19 (sem VUPTH_SENHA_SALDO: crie a conta de teste no Painel)" >> "$RELATORIO"
+      if [ -z "${CONTA_TESTE_EMAIL:-}" ] || [ -z "${CONTA_TESTE_SENHA:-}" ]; then
+        echo "⏭  etapa_19 (sem CONTA_TESTE_EMAIL/SENHA: rode tools/conta-de-teste.sh do vupth-painel)" >> "$RELATORIO"
         continue
       elif ! git -C "$RAIZ" check-ignore -q --no-index .maestro/logs/x.txt; then
         echo "⏭  etapa_19 (os logs ainda sobem ao GitHub e levariam a senha)" >> "$RELATORIO"
         continue
       fi
-      EXTRAS=(-e "SENHA_SALDO=$VUPTH_SENHA_SALDO")
+      EXTRAS=(-e "CONTA_TESTE_EMAIL=$CONTA_TESTE_EMAIL" -e "CONTA_TESTE_SENHA=$CONTA_TESTE_SENHA")
     fi
     if rodar "etapa_$NN" "$ARQ"; then aprovar "$NN"; else RESULTADO=1; fi
     EXTRAS=()

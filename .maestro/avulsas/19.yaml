@@ -1,8 +1,9 @@
 # Etapa 19 AVULSA (maestro-saldo-com-valores): o Saldo, o Extrato, o Balanco e o aviso de preco com a
-# conta de teste do Backend (#196, so no staging). Nao cria nada: a conta nasce no botao do Painel.
+# conta de teste do Backend (#196, so no staging), criada antes pelo vupth-painel (DEC-421):
+#     bash tools/conta-de-teste.sh && set -a && . ~/.vupth-conta-de-teste.env && set +a
 # - Criar a conta no dia do teste (na virada do mes os cortes saem do periodo; em 7 dias o aviso some).
-# - A senha e a digitada no Painel: VUPTH_SENHA_SALDO no ambiente, nunca no repositorio. Sem ela o
-#   setup.sh pula a etapa.
+# - E-mail e senha vem do ambiente (CONTA_TESTE_EMAIL e CONTA_TESTE_SENHA), nunca do repositorio.
+#   Sem eles o setup.sh pula a etapa.
 # - O "Entendi" do fim marca o aviso como lido: para rodar de novo depois de verde, criar outra conta.
 appId: ${APP_ID}
 env:
@@ -15,8 +16,8 @@ env:
 - runFlow:
     file: ../apoio/entrar.yaml
     env:
-      EMAIL: conta-teste-saldo@example.com
-      SENHA: ${SENHA_SALDO}
+      EMAIL: ${CONTA_TESTE_EMAIL}
+      SENHA: ${CONTA_TESTE_SENHA}
     label: "19.A2 · entra com a conta de teste do Saldo"
 # A conta tem os dois papeis: cai no Inicio do dono.
 - extendedWaitUntil:
