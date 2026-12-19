@@ -72,17 +72,20 @@ img, svg { display: block; }
 .pilula-forest { background: var(--forest); color: var(--background); }
 .hero h1 { font-family: var(--archivo); font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -1.5px; text-wrap: balance; }
 .hero-sub { max-width: 34rem; font-size: 18px; line-height: 1.5; color: var(--green-tint); }
-.hero-acao { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.hero-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .hero-preco { align-self: stretch; font-size: 16px; line-height: 1.4; color: var(--background); }
 .hero-preco b { font-weight: 600; }
-.selo-google-play { align-self: center; display: inline-flex; min-height: 48px; border-radius: 12px; }
-.selo-google-play img { width: 207px; height: 80px; }
-.iphone .selo-google-play { display: none; }
-.link-navegador { align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; font-family: var(--archivo); font-weight: 800; font-size: 18px; color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
-.link-navegador:hover { color: var(--background); }
-.final .link-navegador { color: var(--forest); }
-.final .link-navegador:hover { color: var(--forest-soft); }
-.final-acao { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 14px 28px; border: 1.5px solid transparent; border-radius: 999px; font-family: var(--archivo); font-weight: 800; font-size: 16px; line-height: 1.1; text-decoration: none; text-align: center; }
+.botao img { width: 20px; height: 20px; object-fit: contain; flex: none; }
+.botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.botao-play, .botao-play:hover { background: var(--green); color: var(--forest); }
+.botao-navegador, .botao-navegador:hover { border-color: var(--background); color: var(--background); }
+.final .botao-play, .final .botao-play:hover { background: var(--forest); color: var(--green); }
+.final .botao-navegador, .final .botao-navegador:hover { border-color: var(--forest); color: var(--forest); }
+.iphone .botao-play { display: none; }
+.iphone .botao-navegador, .iphone .botao-navegador:hover { background: var(--green); border-color: var(--green); color: var(--forest); }
+.iphone .final .botao-navegador, .iphone .final .botao-navegador:hover { background: var(--forest); border-color: var(--forest); color: var(--green); }
+.final-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
 .hero-celular { display: flex; justify-content: center; min-width: 0; }
 .celular { width: 280px; max-width: 100%; height: 560px; border: 10px solid var(--forest-soft); border-radius: 44px; background: var(--background); color: var(--forest); padding: 32px 18px 22px; display: flex; flex-direction: column; gap: 14px; }
 .cel-topo { display: flex; justify-content: space-between; align-items: center; }
@@ -173,7 +176,7 @@ h2 { font-family: var(--archivo); font-weight: 800; font-size: 28px; line-height
   html { scroll-behavior: auto; }
 }
 </style>
-<script src="landing.js?v=f23df571" defer></script>
+<script src="landing.js?v=67b6c137" defer></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -197,8 +200,8 @@ h2 { font-family: var(--archivo); font-weight: 800; font-size: 28px; line-height
       <h1>Sua loja organizada. <span class="verde">Seu cliente chega na hora.</span></h1>
       <p class="hero-sub">Menos gente esperando na porta: o cliente garante a vez pelo celular e recebe o aviso quando está quase na hora dele. Atenda por ordem de chegada e agenda, ou só com agenda.</p>
       <div class="hero-acao">
-        <a class="selo-google-play" data-play data-onde="topo" href="https://play.google.com/store/apps/details?id=com.vupth.partner"><img src="google-play-pt-br.webp?v=aca84793" alt="Disponível no Google Play" width="207" height="80"></a>
-        <a class="link-navegador" data-web data-onde="topo" href="https://parceiro.vupth.com">Usar no navegador</a>
+        <a class="botao botao-play" data-play data-onde="topo" href="https://play.google.com/store/apps/details?id=com.vupth.partner"><img src="google-play-icone.png?v=3f354163" alt="" width="20" height="20">Baixar no Google Play</a>
+        <a class="botao botao-navegador" data-web data-onde="topo" href="https://parceiro.vupth.com"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20Z"/></svg>Usar no navegador</a>
         <p class="hero-preco"><b>Sem mensalidade.</b><br>A taxa só vem com o atendimento.</p>
       </div>
     </div>
@@ -309,8 +312,8 @@ h2 { font-family: var(--archivo); font-weight: 800; font-size: 28px; line-height
     <h2>Tempo sem fila. Tempo pra <span class="marca-texto">vida</span>.</h2>
     <p>Para você e para quem você atende.</p>
     <div class="final-acao">
-      <a class="selo-google-play" data-play data-onde="final" href="https://play.google.com/store/apps/details?id=com.vupth.partner"><img src="google-play-pt-br.webp?v=aca84793" alt="Disponível no Google Play" width="207" height="80"></a>
-      <a class="link-navegador" data-web data-onde="final" href="https://parceiro.vupth.com">Usar no navegador</a>
+      <a class="botao botao-play" data-play data-onde="final" href="https://play.google.com/store/apps/details?id=com.vupth.partner"><img src="google-play-icone.png?v=3f354163" alt="" width="20" height="20">Baixar no Google Play</a>
+      <a class="botao botao-navegador" data-web data-onde="final" href="https://parceiro.vupth.com"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20Z"/></svg>Usar no navegador</a>
     </div>
   </div>
 </section>
