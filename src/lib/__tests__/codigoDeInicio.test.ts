@@ -94,14 +94,13 @@ describe("iniciarAtendimento (DEC-375)", () => {
     expect(t.pedirCodigo).toHaveBeenCalledTimes(1);
   });
 
-  it("desligado e antes da hora marcada: diz a hora, sem falar em codigo", async () => {
-    const at = new Date(2026, 11, 10, 14, 30).toISOString();
-    const t = montar(false, true, erro({ code: "START_BEFORE_APPOINTMENT", message: "só com o código", available_at: at }, 409));
-    await expect(t.rodar()).rejects.toEqual({
-      response: { status: 409, data: { message: "Ainda não é a hora marcada (14:30). Inicie quando chegar a hora." } },
-    });
-    const ligado = erro({ code: "START_BEFORE_APPOINTMENT" }, 409);
-    await expect(montar(true, false, ligado).rodar()).rejects.toBe(ligado);
+  it("antes da hora marcada: so pede o codigo se o app achava que estava desligado (DEC-378)", async () => {
+    const e = erro({ code: "START_BEFORE_APPOINTMENT" }, 409);
+    const t = montar(false, true, e);
+    await expect(t.rodar()).resolves.toBe(true);
+    expect(t.pedirCodigo).toHaveBeenCalledTimes(1);
+    // ligado e cliente sem app: sem codigo a pedir, o erro sobe
+    await expect(montar(true, false, e).rodar()).rejects.toBe(e);
   });
 
   it("outro erro sobe como veio", async () => {
