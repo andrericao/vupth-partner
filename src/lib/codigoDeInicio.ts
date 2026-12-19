@@ -30,6 +30,12 @@ export type ErroDoInicio = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** " (14:30)", ou nada quando o servidor nao diz a hora. */
+function horaMarcada(data: any): string {
+  const d = data?.available_at ? new Date(data.available_at) : null;
+  return d && !Number.isNaN(d.getTime()) ? ` (${pad(d.getHours())}:${pad(d.getMinutes())})` : "";
+}
+
 export function lerErroDoInicio(error: any): ErroDoInicio {
   const data = error?.response?.data;
   const code = data?.code;
@@ -51,10 +57,8 @@ export function lerErroDoInicio(error: any): ErroDoInicio {
     };
   }
   if (code === "START_BEFORE_APPOINTMENT") {
-    const d = data?.available_at ? new Date(data.available_at) : null;
-    const hora = d && !Number.isNaN(d.getTime()) ? ` (${pad(d.getHours())}:${pad(d.getMinutes())})` : "";
     return {
-      mensagem: `Ainda não é a hora marcada${hora}. Com o código do cliente, dá para começar antes.`,
+      mensagem: `Ainda não é a hora marcada${horaMarcada(data)}. Com o código do cliente, dá para começar antes.`,
       travado: false,
       exigeCodigo: true,
     };
@@ -76,7 +80,38 @@ export function avisoDaResposta(tipo: string | null | undefined): { titulo: stri
   return null;
 }
 
-/** Pedir o codigo? So quando o cliente pode ter o app; has_app ausente (Backend antigo) = pede. */
-export function pedeCodigo(att: { has_app?: boolean | null }): boolean {
-  return att.has_app !== false;
+/**
+ * Pedir o codigo? So com a obrigatoriedade ligada (DEC-375) e quando o cliente pode ter o app;
+ * has_app ausente (Backend antigo) = pede.
+ */
+export function pedeCodigo(att: { has_app?: boolean | null }, ligado: boolean): boolean {
+  return ligado && att.has_app !== false;
+}
+
+/**
+ * Inicia o atendimento: direto, ou pelo codigo quando ele e pedido. true = iniciou.
+ * A chave fica ate 5 min no cache: se o servidor ja exige o codigo (START_CODE_REQUIRED), o app
+ * pede na hora, em vez de mostrar um erro sem saida.
+ */
+export async function iniciarAtendimento(opcoes: {
+  att: { has_app?: boolean | null };
+  ligado: boolean;
+  iniciar: () => Promise<unknown>;
+  pedirCodigo: () => Promise<boolean>;
+}): Promise<boolean> {
+  const { att, ligado, iniciar, pedirCodigo } = opcoes;
+  if (pedeCodigo(att, ligado)) return pedirCodigo();
+  try {
+    await iniciar();
+    return true;
+  } catch (error: any) {
+    const data = error?.response?.data;
+    if (data?.code === "START_CODE_REQUIRED") return pedirCodigo();
+    if (data?.code === "START_BEFORE_APPOINTMENT" && !ligado) {
+      // A mensagem do servidor manda pedir o codigo, que esta escondido.
+      const message = `Ainda não é a hora marcada${horaMarcada(data)}. Inicie quando chegar a hora.`;
+      throw { response: { status: error.response.status, data: { message } } };
+    }
+    throw error;
+  }
 }
