@@ -423,7 +423,7 @@ export default function MyDayScreen() {
   const periods: { key: Period; label: string }[] = [
     { key: "day", label: "Hoje" },
     { key: "week", label: "Semana" },
-    { key: "month", label: "Mes" },
+    { key: "month", label: "Mês" },
   ];
 
   const filters: { key: Filter; label: string }[] = [
