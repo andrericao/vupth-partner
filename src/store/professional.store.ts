@@ -37,6 +37,8 @@ type Professional = {
   show_position?: boolean;
   /** Telefone que o cliente ve (Backend 02dd5ef). null = nao expoe. */
   contact_phone?: string | null;
+  /** Instagram que o cliente ve (DEC-405, BAK-14). null = nao mostra. */
+  instagram?: string | null;
   /** CPF MASCARADO pelo Backend (***.456.789-**) ou null; so o proprio le (campo-cpf-no-perfil, DEC-164). */
   cpf?: string | null;
   /**
@@ -166,6 +168,7 @@ type ProfessionalState = {
   setAcceptingNew: (value: boolean) => Promise<void>;
   setShowPosition: (value: boolean) => Promise<void>;
   setContactPhone: (phone: string) => Promise<void>;
+  setInstagram: (instagram: string) => Promise<void>;
   setCpf: (cpf: string) => Promise<void>;
   updateNickname: (nickname: string) => Promise<void>;
   updateMyServiceItem: (
@@ -196,6 +199,7 @@ export function normalizeProfessional(data: any): Professional {
     operation_mode: data.operation_mode ?? data.operationMode ?? "QUEUE",
     show_position: data.show_position ?? data.showPosition ?? true,
     contact_phone: data.contact_phone ?? data.contactPhone ?? null,
+    instagram: data.instagram ?? null,
     cpf: data.cpf ?? null,
     rating_average: data.rating_average ?? data.ratingAverage ?? null,
     rating_count: data.rating_count ?? data.ratingCount ?? null,
@@ -342,6 +346,12 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
   // telefone. O backend e a fonte da verdade — re-le no /me.
   setContactPhone: async (phone) => {
     await api.patch("/professional/me", { contact_phone: phone.trim() });
+    await get().fetchMe();
+  },
+
+  // instagram-do-profissional (DEC-405, contrato BAK-14): em branco apaga. Re-le no /me.
+  setInstagram: async (instagram) => {
+    await api.patch("/professional/me", { instagram: instagram.trim() });
     await get().fetchMe();
   },
 
