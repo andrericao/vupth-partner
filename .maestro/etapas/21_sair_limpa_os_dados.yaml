@@ -1,6 +1,15 @@
 # conferir-dados-ao-sair (18/12): comeca na Fila da primeira conta, com loja e dois atendimentos hoje.
 appId: ${APP_ID}
 ---
+# Rodada 2026-12-19_151004: a Fila nao mostra o nome da loja; o topo do Perfil mostra.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "21.00a · Perfil da primeira conta"
+- extendedWaitUntil:
+    visible: ".*${output.PROF}.*"
+    timeout: 30000
+    label: "21.01a · a primeira conta mostra o nome dela"
 - extendedWaitUntil:
     visible: ".*${output.LOJA}.*"
     timeout: 30000
@@ -64,6 +73,13 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "21.17 · Perfil da segunda conta"
+- extendedWaitUntil:
+    visible: ".*Outro${output.TAG}.*"
+    timeout: 30000
+    label: "21.17a · o Perfil ja mostra o nome da segunda conta"
+- assertNotVisible:
+    text: ".*${output.PROF}.*"
+    label: "21.17b · Perfil · sem o nome da primeira"
 - assertNotVisible:
     text: ".*${output.LOJA}.*"
     label: "21.18 · Perfil · sem a loja da primeira"
