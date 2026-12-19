@@ -2,13 +2,13 @@ import { fireEvent, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithProvider } from "../../test-utils/renderWithProvider";
 import {
-  DividasDoRelatorio,
+  DividasDoBalanco,
   dataCurta,
   dataEHora,
   origemDaDivida,
   linhaDaDivida,
   detalheDaDivida,
-} from "../DividasDoRelatorio";
+} from "../DividasDoBalanco";
 import { buscarDivida } from "@lib/dividaPorFora";
 
 jest.mock("@lib/dividaPorFora", () => ({
@@ -40,17 +40,26 @@ const DIVIDA = {
   settled_at: null,
 };
 
-describe("DividasDoRelatorio (DEC-347)", () => {
-  it("sem nada a pagar: so 'Não existem pagamentos pendentes'", async () => {
-    (buscarDivida as jest.Mock).mockResolvedValue(BASE);
-    const { findByTestId } = comQuery(<DividasDoRelatorio />);
-    expect((await findByTestId("dividas-vazio")).props.children).toBe("Não existem pagamentos pendentes");
+describe("DividasDoBalanco (DEC-347)", () => {
+  it("sem divida: nada aparece no Balanço", async () => {
+    (buscarDivida as jest.Mock).mockClear().mockResolvedValue(BASE);
+    const { queryByTestId } = comQuery(<DividasDoBalanco />);
+    await waitFor(() => expect(buscarDivida).toHaveBeenCalled());
+    expect(queryByTestId("dividas-do-balanco")).toBeNull();
+  });
+
+  it("passou do limite: o aviso traz o botao de copiar o Pix", async () => {
+    (buscarDivida as jest.Mock).mockResolvedValue({ ...BASE, open_amount: 30, over_limit: true, pix_copy_paste: "pix-do-app", items: [DIVIDA] });
+    const { findByTestId, getByText, getByTestId } = comQuery(<DividasDoBalanco />);
+    expect(await findByTestId("divida-copiar-pix")).toBeTruthy();
+    expect(getByText("Você deve R$ 30,00 ao app")).toBeTruthy();
+    expect(getByTestId("divida-a1")).toBeTruthy();
   });
 
   it("a linha mostra data, valor e servico; tocar abre o modal do atendimento", async () => {
     (buscarDivida as jest.Mock).mockResolvedValue({ ...BASE, open_amount: 2.9, items: [DIVIDA] });
     const abrir = jest.fn().mockResolvedValue(0);
-    const { findByText, getByTestId, getByText } = comQuery(<DividasDoRelatorio abrir={abrir} />);
+    const { findByText, getByTestId, getByText } = comQuery(<DividasDoBalanco abrir={abrir} />);
     await findByText("Corte, Barba");
     expect(getByText(`${dataCurta(DIVIDA.attendance_at)} · dinheiro`)).toBeTruthy();
     expect(getByText("R$ 2,90")).toBeTruthy();
@@ -75,7 +84,7 @@ describe("DividasDoRelatorio (DEC-347)", () => {
       items: [{ attendance_id: "a2", amount: 2.9, origin: null, created_at: "2026-10-21T15:00:00Z", simulated: true }],
     });
     const abrir = jest.fn().mockResolvedValue(0);
-    const { findByText, getByTestId } = comQuery(<DividasDoRelatorio abrir={abrir} />);
+    const { findByText, getByTestId } = comQuery(<DividasDoBalanco abrir={abrir} />);
     await findByText("Atendimento recebido por fora");
     fireEvent.press(getByTestId("divida-a2"));
     await waitFor(() => expect(abrir).toHaveBeenCalled());
@@ -114,7 +123,7 @@ describe("abatimento-na-divida (DEC-343) no modal (DEC-347)", () => {
       ],
     });
     const abrir = jest.fn().mockResolvedValue(0);
-    const { findByTestId, queryByTestId, getByTestId, getByText, getAllByText } = comQuery(<DividasDoRelatorio abrir={abrir} />);
+    const { findByTestId, queryByTestId, getByTestId, getByText, getAllByText } = comQuery(<DividasDoBalanco abrir={abrir} />);
     await findByTestId("abatimento-x1");
     expect(queryByTestId("abatimento-x3")).toBeNull();
     expect(getByText("Corte")).toBeTruthy();
@@ -137,5 +146,29 @@ describe("abatimento-na-divida (DEC-343) no modal (DEC-347)", () => {
     expect(linhaDaDivida(i).valor).toBe("− R$ 0,00");
     expect(linhaDaDivida(i).detalhe).toContain("· teste");
     expect(detalheDaDivida(i).mensagem).toBe("R$ 0,00 abatidos da dívida em 11/12 (teste).");
+  });
+});
+
+describe("multa-e-divida-por-fora (DEC-406): corte de R$ 32,90, multa de R$ 5", () => {
+  const porFora = {
+    attendance_id: "m1", amount: 7.9, origin: "PAID_OUTSIDE", status: "OPEN",
+    created_at: "2026-12-18T15:00:00Z", payment_method: "DINHEIRO",
+    service_names: ["Corte"], paid_amount: 37.9, app_fee: 7.9,
+  };
+  const abatimento = {
+    attendance_id: "m2", amount: -5, origin: "ABATEMENT", status: "OPEN",
+    created_at: "2026-12-19T15:00:00Z", service_names: ["Corte"], abated_at: "2026-12-19T15:30:00Z",
+  };
+
+  it("por fora: a linha da dívida traz 2,90 + 5 = R$ 7,90 e o modal soma à dívida", () => {
+    expect(linhaDaDivida(porFora).valor).toBe("R$ 7,90");
+    const d = detalheDaDivida(porFora);
+    expect(d.mensagem).toContain("R$ 7,90");
+    expect(d.linhas).toContainEqual({ rotulo: "Pago", valor: "R$ 37,90" });
+  });
+
+  it("pelo app: o abatimento de até R$ 5 aparece com menos na linha e no modal", () => {
+    expect(linhaDaDivida(abatimento).valor).toBe("− R$ 5,00");
+    expect(detalheDaDivida(abatimento).mensagem).toContain("R$ 5,00 abatidos da dívida");
   });
 });

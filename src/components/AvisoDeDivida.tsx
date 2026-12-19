@@ -4,7 +4,7 @@ import { NwButton } from "@components/nw/Button";
 import { buscarDivida, textoDaDivida, CHAVE_DIVIDA } from "@lib/dividaPorFora";
 import { copiarComAviso } from "@lib/copiar";
 
-// divida-por-fora-no-partner: faixa na Fila com o que o profissional deve ao app
+// divida-por-fora-no-partner: faixa no Balanco com o que o profissional deve ao app
 // pelos cortes recebidos por fora. Passou do limite, mostra o Pix de cobranca.
 export function AvisoDeDivida() {
   const { data } = useQuery({ queryKey: CHAVE_DIVIDA, queryFn: buscarDivida, staleTime: 60_000, retry: false });

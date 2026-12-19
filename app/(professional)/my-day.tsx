@@ -18,7 +18,8 @@ import { SkeletonList } from "@components/Skeleton";
 import { ExpedienteCard } from "@components/ExpedienteCard";
 import { QuantoCobrarCard, MOSTRAR_QUANTO_COBRAR } from "@components/QuantoCobrarCard";
 import { PendenciasDoRelatorio } from "@components/PendenciasDoRelatorio";
-import { SaldosComOApp } from "@components/SaldosComOApp";
+import { CartaoDoSaldo } from "@components/CartaoDoSaldo";
+import { CHAVE_SALDO } from "@lib/saldo";
 import { ComposicaoDosCortes } from "@components/ComposicaoDosCortes";
 import { PagamentosPendentes } from "@components/PagamentosPendentes";
 import { PremiosPendentes } from "@components/PremiosPendentes";
@@ -36,9 +37,8 @@ import {
 import { AbasDoRelatorio, type AbaDoRelatorio } from "@components/AbasDoRelatorio";
 import { DadosDaFilaCard } from "@components/DadosDaFilaCard";
 import { buscarDadosDaFila } from "@lib/dadosDaFila";
-import { DividasDoRelatorio } from "@components/DividasDoRelatorio";
 import { HistoricoDeDividas } from "@components/HistoricoDeDividas";
-import { buscarDivida, buscarHistoricoDaDivida, CHAVE_DIVIDA, ehAbatimento, itensDaDivida } from "@lib/dividaPorFora";
+import { buscarHistoricoDaDivida } from "@lib/dividaPorFora";
 import { buscarAvisoDeTaxas, CHAVE_AVISO_DE_TAXAS } from "@lib/avisoDeTaxas";
 import { LinhaDoPagamento } from "@components/LinhaDoPagamento";
 import { usePagamentosPendentes } from "@hooks/usePagamentosPendentes";
@@ -254,12 +254,11 @@ export default function MyDayScreen() {
   const professional = useProfessionalStore((s) => s.professional);
   const queryClient = useQueryClient();
   const { itens: pagamentos, aguardando } = usePagamentosPendentes(!!professional?.id);
-  // dividas-e-pendentes-no-relatorio: as abas do topo; a divida com o app saiu da Fila.
+  // dividas-e-pendentes-no-relatorio: as abas do topo; a divida com o app fica no Balanco (DEC-410).
   const [aba, setAba] = useState<AbaDoRelatorio>("historico");
   // PAR-6: na duvida, vale como desligado (Recursos do app): as taxas aparecem riscadas.
   const { data: avisoDeTaxas } = useQuery({ queryKey: CHAVE_AVISO_DE_TAXAS, queryFn: buscarAvisoDeTaxas });
   const taxasAtivas = avisoDeTaxas?.taxasAtivas ?? false;
-  const { data: divida } = useQuery({ queryKey: CHAVE_DIVIDA, queryFn: buscarDivida, staleTime: 60_000, retry: false });
   const { data: gateway } = useQuery({ queryKey: CHAVE_GATEWAY, queryFn: buscarGateway, staleTime: 60_000, retry: false });
   // premio-em-pendentes (Andre, 05/11): os premios de indicacao ainda nao recebidos.
   const { data: premios } = useQuery({ queryKey: CHAVE_PREMIOS, queryFn: meusPremios, staleTime: 60_000, retry: false });
@@ -417,9 +416,9 @@ export default function MyDayScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([loadReport(), loadHistory()]);
+    await Promise.all([loadReport(), loadHistory(), queryClient.invalidateQueries({ queryKey: [CHAVE_SALDO] })]);
     setRefreshing(false);
-  }, [loadReport, loadHistory]);
+  }, [loadReport, loadHistory, queryClient]);
 
   const periods: { key: Period; label: string }[] = [
     { key: "day", label: "Hoje" },
@@ -456,12 +455,12 @@ export default function MyDayScreen() {
             onBack={() => router.navigate("/(professional)/queue" as any)}
           />
 
+          <CartaoDoSaldo />
+
           <AbasDoRelatorio
             aba={aba}
             onMudar={setAba}
             pendentes={pagamentos.length + premiosAbertos.length}
-            // DEC-343: o abatimento nao e divida; a contagem da aba so leva as dividas.
-            dividas={itensDaDivida(divida?.items).filter((i) => !ehAbatimento(i)).length}
             precisaConferir={aguardando > 0}
           />
 
@@ -507,8 +506,6 @@ export default function MyDayScreen() {
               />
             </>
           )}
-
-          {aba === "dividas" && <DividasDoRelatorio />}
 
           {aba === "historico" && (
             <>
@@ -597,7 +594,6 @@ export default function MyDayScreen() {
                 )}
                 <PendenciasDoRelatorio report={report} taxasAtivas={taxasAtivas} />
                 <ComposicaoDosCortes report={report} />
-                <SaldosComOApp report={report} taxasAtivas={taxasAtivas} />
                 <NaoRealizadosCard naoRealizados={report?.notRealized} concluidosComAtraso={report?.finishedLate} />
                 <DadosDaFilaCard dados={dadosDaFila} />
                 <HistoricoDeDividas historico={historicoDaDivida} />

@@ -6,7 +6,6 @@ import {
   calculoComAChave,
   linhasDoCalculo,
   perguntarValorRecebido,
-  saldosDoRelatorio,
   textoDoCalculo,
   type Calculo,
 } from "../bonificacao";
@@ -139,20 +138,6 @@ describe("perguntarValorRecebido", () => {
     const b = { ...COM_DESCONTO, list_price: 22.9, client_pays: 22.9 };
     expect(await perguntarValorRecebido("a1", { buscar: async () => b, perguntar })).toBeUndefined();
     expect(perguntar).not.toHaveBeenCalled();
-  });
-});
-
-describe("saldosDoRelatorio", () => {
-  it("backend antigo ou tudo zero: null", () => {
-    expect(saldosDoRelatorio(null)).toBeNull();
-    expect(saldosDoRelatorio({})).toBeNull();
-    expect(saldosDoRelatorio({ to_receive_total: 0, to_pay_total: 0, net_total: 0 })).toBeNull();
-  });
-  it("devolve a receber, a pagar e o liquido", () => {
-    expect(saldosDoRelatorio({ to_receive_total: 7.1, to_pay_total: 2.9, net_total: 4.2 })).toEqual({ aReceber: 7.1, aPagar: 2.9, saldo: 4.2 });
-  });
-  it("sem net_total: calcula receber - pagar", () => {
-    expect(saldosDoRelatorio({ to_receive_total: 10, to_pay_total: 4 })?.saldo).toBe(6);
   });
 });
 
