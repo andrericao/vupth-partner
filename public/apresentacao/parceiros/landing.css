@@ -63,22 +63,24 @@ img, svg { display: block; }
 .pilula-forest { background: var(--forest); color: var(--background); }
 .hero h1 { font-family: var(--archivo); font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -1.5px; text-wrap: balance; }
 .hero-sub { max-width: 34rem; font-size: 18px; line-height: 1.5; color: var(--green-tint); }
-.hero-acao { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.hero-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .hero-preco { align-self: stretch; font-size: 16px; line-height: 1.4; color: var(--background); }
 .hero-preco b { font-weight: 600; }
-/* Selo oficial do Google Play (DEC-264/266), como o Google entrega: sem mudar cor nem elementos.
-   E o unico download da pagina (sem App Store, DEC-267); no iPhone ele sai e fica o "Usar no navegador".
-   O PNG ja traz a margem de respiro; 80 px de altura, toque bem acima de 48. */
-.selo-google-play { align-self: center; display: inline-flex; min-height: 48px; border-radius: 12px; }
-.selo-google-play img { width: 207px; height: 80px; }
-.iphone .selo-google-play { display: none; }
-/* "Usar no navegador" (DEC-267): so a frase, sem borda nem fundo, centralizada como o selo e
-   sublinhada como link; toque de 48 px. Green sobre o forest do hero, forest sobre o green do final. */
-.link-navegador { align-self: center; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; font-family: var(--archivo); font-weight: 800; font-size: 18px; color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
-.link-navegador:hover { color: var(--background); }
-.final .link-navegador { color: var(--forest); }
-.final .link-navegador:hover { color: var(--forest-soft); }
-.final-acao { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+/* Botoes (DEC-366): a mesma identidade dos da apresentacao do cliente (pilula com icone), no
+   lugar do selo e do link sublinhado (DEC-264/267). No hero (forest): Play em green, navegador com
+   contorno; no final (green): Play em forest, navegador com contorno forest. Toque de 52 px. */
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 14px 28px; border: 1.5px solid transparent; border-radius: 999px; font-family: var(--archivo); font-weight: 800; font-size: 16px; line-height: 1.1; text-decoration: none; text-align: center; }
+.botao img { width: 20px; height: 20px; object-fit: contain; flex: none; }
+.botao svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.botao-play, .botao-play:hover { background: var(--green); color: var(--forest); }
+.botao-navegador, .botao-navegador:hover { border-color: var(--background); color: var(--background); }
+.final .botao-play, .final .botao-play:hover { background: var(--forest); color: var(--green); }
+.final .botao-navegador, .final .botao-navegador:hover { border-color: var(--forest); color: var(--forest); }
+/* No iPhone nao ha app: o Google Play sai e o navegador vira o botao cheio, como no cliente. */
+.iphone .botao-play { display: none; }
+.iphone .botao-navegador, .iphone .botao-navegador:hover { background: var(--green); border-color: var(--green); color: var(--forest); }
+.iphone .final .botao-navegador, .iphone .final .botao-navegador:hover { background: var(--forest); border-color: var(--forest); color: var(--green); }
+.final-acao { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
 
 
 /* Celular ilustrativo (provisorio: troca pelos prints reais quando o Andre mandar) */
