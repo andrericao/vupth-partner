@@ -27,7 +27,7 @@ import { CHAVE_GATEWAY } from "@lib/gateway";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { erroDoTelefoneDeContato, telefoneParaMostrar } from "@lib/telefoneDeContato";
 
-type Editing = null | "name" | "nickname" | "phone" | "cpf" | "email" | "password";
+type Editing = null | "name" | "nickname" | "phone" | "instagram" | "cpf" | "email" | "password";
 
 // Nav v2 etapa 3 (Andre 2026-07-23): "as configuracoes do profissional deve ser
 // melhor dividida". Esta tela concentra os DADOS CADASTRAIS (nome, apelido,
@@ -95,6 +95,7 @@ export default function SettingsAccountScreen() {
   const updateMyProfile = useProfessionalStore((s) => s.updateMyProfile);
   const updateNickname = useProfessionalStore((s) => s.updateNickname);
   const setContactPhone = useProfessionalStore((s) => s.setContactPhone);
+  const setInstagram = useProfessionalStore((s) => s.setInstagram);
   const setCpf = useProfessionalStore((s) => s.setCpf);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -155,6 +156,7 @@ export default function SettingsAccountScreen() {
     editar === "nickname" ? professional?.nickname ?? "" : ""
   );
   const [phone, setPhone] = useState("");
+  const [instagram, setInstagramTexto] = useState("");
   const [cpf, setCpfTexto] = useState("");
   const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -168,6 +170,7 @@ export default function SettingsAccountScreen() {
     setNickname(field === "nickname" ? professional?.nickname ?? "" : "");
     const atual = telefoneParaMostrar(professional?.contact_phone);
     setPhone(field === "phone" && atual !== "—" ? atual : "");
+    setInstagramTexto(field === "instagram" ? professional?.instagram ?? "" : "");
     setCpfTexto("");
     setEmail("");
     setCurrentPassword("");
@@ -191,6 +194,7 @@ export default function SettingsAccountScreen() {
     setName("");
     setNickname("");
     setPhone("");
+    setInstagramTexto("");
     setCpfTexto("");
     setEmail("");
     setCurrentPassword("");
@@ -287,6 +291,25 @@ export default function SettingsAccountScreen() {
       );
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível salvar o telefone."));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // instagram-do-profissional (DEC-405, contrato BAK-14): opcional; em branco apaga. Preenchido, o
+  // cliente ve no perfil. O servidor guarda o texto como veio (ate 100 caracteres).
+  const handleSaveInstagram = async () => {
+    setFieldError(null);
+    setIsSaving(true);
+    try {
+      await setInstagram(instagram);
+      setEditing(null);
+      Alert.alert(
+        "Instagram",
+        instagram.trim() ? "Seu Instagram foi salvo. O cliente vê no seu perfil." : "Seu Instagram foi removido."
+      );
+    } catch (error: any) {
+      Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível salvar o Instagram."));
     } finally {
       setIsSaving(false);
     }
@@ -474,6 +497,31 @@ export default function SettingsAccountScreen() {
               <Text className="font-body text-xs text-vupth-textSecondary mb-2">
                 Aparece em “Informações do profissional”, no app do cliente. Deixe vazio
                 para não mostrar.
+              </Text>
+            </FieldCard>
+
+            <FieldCard
+              label="Instagram (opcional)"
+              value={professional?.instagram || "—"}
+              editing={editing === "instagram"}
+              onEdit={() => startEdit("instagram")}
+              onCancel={cancelEdit}
+              onSave={handleSaveInstagram}
+              isSaving={isSaving}
+              error={fieldError}
+            >
+              <NwInput
+                label="Instagram"
+                placeholder="@seuperfil"
+                value={instagram}
+                onChangeText={setInstagramTexto}
+                autoCapitalize="none"
+                autoCorrect={false}
+                maxLength={100}
+                testID="instagram-do-profissional"
+              />
+              <Text className="font-body text-xs text-vupth-textSecondary mb-2">
+                O cliente vê no seu perfil. Deixe vazio para não mostrar.
               </Text>
             </FieldCard>
 

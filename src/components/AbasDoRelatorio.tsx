@@ -1,11 +1,11 @@
 import { View, Text, Pressable } from "react-native";
 import { PendingDot } from "@components/PendingDot";
 
-export type AbaDoRelatorio = "historico" | "pendentes" | "dividas";
+export type AbaDoRelatorio = "historico" | "pendentes";
 
 /**
- * dividas-e-pendentes-no-relatorio (Andre, 29/10; mockup 1, "abas no topo"): Historico,
- * Pagamentos pendentes e Dividas como abas em pilula no topo do Relatorios. O numero no
+ * dividas-e-pendentes-no-relatorio (Andre, 29/10; mockup 1, "abas no topo"): Historico e
+ * Pagamentos pendentes (as Dividas foram para o Balanco, DEC-410) como abas em pilula no topo do Relatorios. O numero no
  * rotulo diz quantos itens; o dot (regra do dot, 24/10) fica ao lado do rotulo de Pendentes
  * quando algum cliente diz que pagou. Cores do tema: selecionado/onSelecionado, nunca hex.
  */
@@ -13,13 +13,11 @@ export function AbasDoRelatorio({
   aba,
   onMudar,
   pendentes,
-  dividas,
   precisaConferir = false,
 }: {
   aba: AbaDoRelatorio;
   onMudar: (aba: AbaDoRelatorio) => void;
   pendentes: number;
-  dividas: number;
   precisaConferir?: boolean;
 }) {
   const abas: { key: AbaDoRelatorio; rotulo: string; dot?: boolean }[] = [
@@ -28,10 +26,6 @@ export function AbasDoRelatorio({
       key: "pendentes",
       rotulo: pendentes > 0 ? `Pendentes · ${pendentes}` : "Pendentes",
       dot: precisaConferir,
-    },
-    {
-      key: "dividas",
-      rotulo: dividas > 0 ? `Dívidas · ${dividas}` : "Dívidas",
     },
   ];
   return (
