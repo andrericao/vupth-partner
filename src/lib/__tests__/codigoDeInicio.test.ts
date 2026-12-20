@@ -3,7 +3,6 @@ import {
   codigoValido,
   iniciarAtendimento,
   lerErroDoInicio,
-  motivoValido,
   pedeCodigo,
   soDigitos,
 } from "../codigoDeInicio";
@@ -16,10 +15,6 @@ describe("codigoDeInicio", () => {
     expect(codigoValido("042")).toBe(true);
     expect(codigoValido("42")).toBe(false);
     expect(codigoValido("04a")).toBe(false);
-  });
-  it("motivo: ao menos 3 letras", () => {
-    expect(motivoValido("  ab ")).toBe(false);
-    expect(motivoValido("sem bateria")).toBe(true);
   });
   it("codigo errado usa a mensagem do servidor (tentativas restantes)", () => {
     expect(lerErroDoInicio(erro({ code: "START_CODE_INVALID", message: "Código errado. Restam 3 tentativas." }))).toEqual({

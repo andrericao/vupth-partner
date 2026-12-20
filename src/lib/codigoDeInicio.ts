@@ -1,12 +1,14 @@
 // codigo-de-inicio (DEC-303, contrato do Backend de 10/12, PRs #146 e #147).
 // O cliente com app mostra um codigo de 3 digitos; o profissional digita para
-// iniciar. Sem o celular do cliente: "Iniciar sem código" com motivo (o cliente
-// e avisado e pode contestar). Cliente sem app: inicia sem corpo, como antes.
+// iniciar. Sem o celular do cliente: "Iniciar sem código", sem motivo (DEC-441): o
+// cliente e avisado e confirma ou contesta. Cliente sem app: inicia sem corpo, como antes.
 import { getApiErrorMessage } from "@lib/api";
 
-export type CorpoDoInicio = { code: string } | { without_code_reason: string } | undefined;
+export type CorpoDoInicio = { code: string } | typeof SEM_CODIGO | undefined;
 
-export const MOTIVO_MINIMO = 3;
+// DEC-441: o profissional nao da motivo. O without_code_reason fixo e so a ponte com o Backend que
+// ainda o exige (422 START_CODE_REQUIRED); sai quando a versao sem motivo estiver em producao.
+export const SEM_CODIGO = { without_code: true, without_code_reason: "Sem código" } as const;
 
 export function soDigitos(texto: string): string {
   return texto.replace(/\D/g, "").slice(0, 3);
@@ -16,15 +18,11 @@ export function codigoValido(codigo: string): boolean {
   return /^\d{3}$/.test(codigo);
 }
 
-export function motivoValido(motivo: string): boolean {
-  return motivo.trim().length >= MOTIVO_MINIMO;
-}
-
 export type ErroDoInicio = {
   mensagem: string;
   /** 5 erros: so sobra "Iniciar sem código". */
   travado: boolean;
-  /** O cliente tem app: precisa do codigo ou do motivo. */
+  /** O cliente tem app: precisa do codigo, ou de iniciar sem ele. */
   exigeCodigo: boolean;
 };
 

@@ -69,7 +69,7 @@ appId: ${APP_ID}
     text: "Iniciar próximo"
     label: "PJA.14 · toca em Iniciar proximo"
 # PAR-2 (DEC-303): o modal do codigo do cliente. A bateria nao tem o codigo: inicia
-# "sem codigo" com o motivo de teste.
+# "sem codigo" (DEC-441).
 - runFlow:
     when:
       visible:
@@ -82,10 +82,6 @@ appId: ${APP_ID}
             O_QUE: o codigo de inicio pedido no corte pago pelo app
       - tapOn:
           id: "codigo-de-inicio-sem-codigo"
-      - tapOn:
-          id: "codigo-de-inicio-motivo"
-      - inputText: "teste Asaas real acompanhado"
-      - hideKeyboard
       - tapOn:
           id: "codigo-de-inicio-sem-codigo-confirmar"
     label: "PJA.15 · codigo de inicio, se pedir"
