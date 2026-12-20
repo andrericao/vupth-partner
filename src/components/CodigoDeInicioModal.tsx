@@ -102,7 +102,7 @@ export function CodigoDeInicioModal({ cliente, iniciar, aoTerminar }: Props) {
     <ModalBase
       visible
       aoFechar={() => aoTerminar(false)}
-      titulo={pedindoMotivo ? "Iniciar sem código" : "Código do cliente"}
+      titulo={pedindoMotivo ? "Iniciar sem código" : "Código de atendimento"}
       testID="codigo-de-inicio"
       rodape={rodape}
     >
@@ -124,7 +124,7 @@ export function CodigoDeInicioModal({ cliente, iniciar, aoTerminar }: Props) {
       ) : (
         <View>
           <Text className="font-body text-vupth-textSecondary mb-3">
-            {`Peça a ${cliente} o código de 3 dígitos que aparece no app.`}
+            {`Peça a ${cliente} o código de atendimento que aparece no app.`}
           </Text>
           <NwInput
             label="Código"
