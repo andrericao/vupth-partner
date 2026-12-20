@@ -385,9 +385,12 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     id: "historico-de-dividas-titulo"
     label: "07.30 · abre Dívidas do período"
-- extendedWaitUntil:
-    visible: "Dívida no período"
-    timeout: 15000
+# Log 2026-12-18_183857: o cartao do Saldo (#236) empurrou a secao para o pe da tela; ela abria, com
+# os totais abaixo da dobra.
+- scrollUntilVisible:
+    element: "Dívida no período"
+    direction: DOWN
+    timeout: 30000
     label: "07.31 · os totais do periodo aparecem"
 - runFlow:
     file: ../apoio/para_o_andre.yaml

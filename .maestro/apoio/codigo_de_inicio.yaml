@@ -14,7 +14,7 @@ appId: ${APP_ID}
       visible:
         id: "codigo-de-inicio"
     commands:
-      - assertVisible: "Código do cliente"
+      - assertVisible: "Código de atendimento"
       - assertVisible:
           id: "codigo-de-inicio-campo"
       - runFlow:

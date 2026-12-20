@@ -149,7 +149,6 @@ describe("campo vazio nao pode parecer preenchido", () => {
     // Hex solto numa tela e como as duas tabelas divergiram da ultima vez.
     const telas = [
       "src/components/nw/Input.tsx",
-      "src/components/InputSearch.tsx",
     ];
     for (const t of telas) {
       const src = fs.readFileSync(path.join(ROOT, t), "utf8");

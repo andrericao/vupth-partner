@@ -4,7 +4,7 @@
 // (apresentacao.vupth.com/parceiros), entao cada arquivo pedido antes da primeira pintura e mais
 // uma ida e volta pelo proxy. O landing.css continua sendo a fonte, mas vai DENTRO do index.html,
 // num <style>; o CSP libera so esse bloco pelo sha256. Rode depois de mexer no landing.css,
-// no landing.js, no v.svg ou no selo:  node tools/landing-parceiros.js
+// no landing.js, no v.svg ou no icone do Google Play:  node tools/landing-parceiros.js
 // O jest (landingParceiros.test.ts) falha se o HTML, o hash do CSP ou os ?v= ficarem velhos.
 const { createHash } = require("crypto");
 const fs = require("fs");
@@ -30,7 +30,7 @@ function montar(html, css, headers, ler) {
   const bloco = `\n${semComentarios(css)}\n`;
   const novoHtml = html
     .replace(/<link rel="stylesheet" href="landing\.css(?:\?v=[0-9a-f]+)?">|<style>[^]*?<\/style>/, `<style>${bloco}</style>`)
-    .replace(/"(landing\.js|v\.svg|google-play-pt-br\.webp)(?:\?v=[0-9a-f]+)?"/g, (m, f) => `"${f}?v=${hashCurto(ler(f))}"`);
+    .replace(/"(landing\.js|v\.svg|google-play-icone\.png)(?:\?v=[0-9a-f]+)?"/g, (m, f) => `"${f}?v=${hashCurto(ler(f))}"`);
   const novosHeaders = headers.replace(
     /(\/apresentacao\/parceiros(?:\/\*)?\n  ! Content-Security-Policy\n  Content-Security-Policy: [^\n]*style-src 'self')(?: 'sha256-[^']+')?/g,
     `$1 ${hashCsp(bloco)}`,

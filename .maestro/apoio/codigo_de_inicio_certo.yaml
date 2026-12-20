@@ -9,7 +9,7 @@ appId: ${APP_ID}
       id: "codigo-de-inicio"
     timeout: 15000
     label: "o modal do codigo abre"
-- assertVisible: "Código do cliente"
+- assertVisible: "Código de atendimento"
 - tapOn:
     id: "codigo-de-inicio-campo"
 - inputText: ${ERRADO}
