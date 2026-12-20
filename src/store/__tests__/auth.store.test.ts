@@ -3,6 +3,7 @@ import MockAdapter from "axios-mock-adapter";
 import * as SecureStore from "expo-secure-store";
 import { api } from "@lib/api";
 import { unregisterDevice } from "@lib/push";
+import { queryClient } from "@lib/queryClient";
 import { useAuthStore } from "../auth.store";
 
 jest.mock("expo-secure-store", () => ({
@@ -430,6 +431,31 @@ describe("auth.store", () => {
       expect(state.isAuthenticated).toBe(false);
       expect(state.isLoading).toBe(false);
     });
+  });
+
+  // conferir-dados-ao-sair (18/12): sem o refresh token no corpo o servidor recusa e a sessao segue viva.
+  it("sair manda o refresh token, lido antes de apagar o armazenamento", async () => {
+    (SecureStore.getItemAsync as jest.Mock).mockImplementation(async (k: string) => (k === "vupth_refresh_token" ? "r1" : null));
+    mock.onPost("/auth/logout").reply(204);
+    const antes = mock.history.post.length;
+    await useAuthStore.getState().logout();
+    const pedidos = mock.history.post.slice(antes).filter((r) => r.url === "/auth/logout");
+    expect(pedidos.map((r) => JSON.parse(r.data))).toEqual([{ refresh_token: "r1" }]);
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith("vupth_refresh_token");
+  });
+
+  // conferir-dados-ao-sair (18/12): a sessao pode cair sozinha, sem o "Sair"; quem entra limpa antes.
+  it("entrar limpa o cache e as stores da conta anterior", async () => {
+    queryClient.setQueryData(["minha-foto"], "http://r2/da-anterior.jpg");
+    mock.onPost("/auth/login").reply(200, {
+      user: { id: "uuid-1", email: "owner@test.com" },
+      tokens: { access_token: OWNER_TOKEN, refresh_token: "r" },
+    });
+    await useAuthStore.getState().login("owner@test.com", "x");
+    expect(queryClient.getQueryData(["minha-foto"])).toBeUndefined();
+    expect(mockEstablishmentReset).toHaveBeenCalled();
+    expect(mockProfessionalReset).toHaveBeenCalled();
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
   });
 
   describe("logout", () => {

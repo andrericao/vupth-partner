@@ -11,10 +11,8 @@
 #
 # Um comando so (Andre, 03/10): o setup acha o commit esperado sozinho e roda
 # as etapas avulsas, uma a uma, sem parar na primeira falha (relatorio.txt).
-# Os logs e prints de cada rodada caem em .maestro/logs/<data> — versionada
-# (DEC-29): ao terminar, a bateria commita so a pasta .maestro/logs/ e da push na
-# branch da pasta (a dev, DEC-30),
-# para a equipe ler o erro de qualquer lugar (PC ou nuvem). Rodada verde
+# Os logs e prints de cada rodada caem em .maestro/logs/<data>, so neste
+# PC (logs-so-no-pc, 17/12): a pasta esta no .gitignore e nada sobe ao GitHub. Rodada verde
 # apaga todos; rodada vermelha fica sozinha (as falhas antigas saem).
 #
 # Precisa de: celular com "Depuracao USB" ligada, conectado no cabo, com o APK
@@ -40,6 +38,14 @@ SO_PREPARAR=0
 COMPLETA=""
 APARELHO=""
 PUBLICAR_OTA=0
+# maestro-no-app-de-teste (DEC-424): antes do PR ir ao merge, o Maestro do que ele toca roda no
+# "VUPTH teste" (canal teste), com a branch publicada pelo tools/ota-teste.sh:
+#   bash .maestro/setup.sh --teste <commit publicado> --etapas "21"
+# --etapas "07a 21" roda so essas (vale tambem no preview), mesmo ja aprovadas.
+APP="com.vupth.partner.preview"
+CANAL="preview"
+COMMIT_TESTE=""
+SO_ETAPAS=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --publicar-ota) PUBLICAR_OTA=1 ;;
@@ -47,6 +53,15 @@ while [ $# -gt 0 ]; do
     --completa) COMPLETA=1 ;;
     --falhas) COMPLETA=0 ;;
     --device) APARELHO="$2"; shift ;;
+    --teste)
+      COMMIT_TESTE="${2:-}"; shift
+      if ! [[ "$COMMIT_TESTE" =~ ^[0-9a-f]{7,40}$ ]]; then
+        echo "ERRO: --teste pede o commit publicado no canal teste (tools/ota-teste.sh)."
+        exit 1
+      fi
+      COMMIT_TESTE="${COMMIT_TESTE:0:7}"
+      APP="com.vupth.partner.teste"; CANAL="teste"; COMPLETA="${COMPLETA:-0}" ;;
+    --etapas) SO_ETAPAS=" ${2:-} "; COMPLETA=0; shift ;;
   esac
   shift
 done
@@ -90,12 +105,12 @@ if [ -z "$APARELHO" ]; then
   MAESTRO_APARELHO=(--device "$APARELHO")
 fi
 
-# 2. APK de preview instalado
-if ! adb shell pm list packages | grep -q "com.vupth.partner.preview"; then
-  echo "ERRO: o APK de preview (com.vupth.partner.preview) nao esta instalado."
+# 2. O APK (preview, ou o de teste com --teste) instalado
+if ! adb shell pm list packages | tr -d '\r' | grep -qx "package:$APP"; then
+  echo "ERRO: o APK $CANAL ($APP) nao esta instalado."
   exit 1
 fi
-echo "APK de preview: OK"
+echo "APK $CANAL ($APP): OK"
 
 # 3. Teclado sem corretor (o Maestro digita pelo teclado do aparelho)
 adb shell settings put secure spell_checker_enabled 0
@@ -125,7 +140,7 @@ if [ "$EMULADOR" = "1" ]; then
     adb shell settings put global "$CHAVE" 0
   done
   for PERM in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS CAMERA READ_MEDIA_IMAGES READ_EXTERNAL_STORAGE; do
-    adb shell pm grant com.vupth.partner.preview "android.permission.$PERM" >/dev/null 2>&1
+    adb shell pm grant "$APP" "android.permission.$PERM" >/dev/null 2>&1
   done
   adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox >/dev/null 2>&1
   echo "Emulador: animacoes em 0, permissoes dadas, app Google desligado: OK"
@@ -164,6 +179,32 @@ foto_na_frente() {
   # Rodada de 07/11 08:24: 10 s nao bastaram com o emulador recem-ligado.
   for _ in $(seq 1 40); do
     adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "$nome" && return 0
+    sleep 1
+  done
+  return 1
+}
+# maestro-trocar-foto-do-perfil (18/12): a segunda foto da etapa 20, um robo desenhado (DiceBear
+# "bottts", gratuito, sem pessoa real), baixado na hora e fora do repositorio. Entra logo ANTES da
+# imagem de teste: fica na 2a posicao da grade. Sem ele a etapa nao roda: a 2a seria uma foto PESSOAL.
+avatar_na_galeria() {
+  local arq destino
+  arq=$(mktemp --suffix=.png)
+  destino=/sdcard/Pictures/vupth_teste_avatar_$(date +%H%M%S).png
+  if ! curl -fsS --max-time 30 -o "$arq" "https://api.dicebear.com/9.x/bottts/png?seed=robo&size=256" \
+    || ! file -b --mime-type "$arq" | grep -qx "image/png"; then
+    rm -f "$arq"
+    return 1
+  fi
+  adb push "$arq" "$destino" >/dev/null
+  rm -f "$arq"
+  adb shell touch "$destino" >/dev/null 2>&1
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$destino" >/dev/null 2>&1
+  adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null 2>&1
+  for _ in $(seq 1 40); do
+    if adb shell content query --uri content://media/external/images/media --projection _display_name 2>/dev/null | grep -q "$(basename "$destino")"; then
+      sleep 2 # a imagem de teste entra depois, com a data mais nova
+      return 0
+    fi
     sleep 1
   done
   return 1
@@ -207,7 +248,8 @@ ULTIMO_OTA=$(git -C "$RAIZ" log -1 --format=%h origin/dev -- . \
   ':(exclude,glob)**/*.md' ':(exclude)design' \
   ':(exclude).maestro' ':(exclude).gitignore' ':(exclude)docs' ':(exclude)LICENSE')
 COMMIT=$(git -C "$RAIZ" log --format=%h --abbrev=7 "$ULTIMO_OTA^..origin/dev" | paste -sd,)
-echo "Commit esperado no app (OTA da dev): $COMMIT"
+[ -z "$COMMIT_TESTE" ] || COMMIT="$COMMIT_TESTE"
+echo "Commit esperado no app (canal $CANAL): $COMMIT"
 
 
 # 6a. maestro-emergencia (14/11, rodada 070049): o runtime do ultimo OTA Android do
@@ -222,7 +264,7 @@ eas_json() { # roda o eas com o node da mesma pasta e devolve so o JSON
   [ -n "$EAS" ] || return 1
   (cd "$RAIZ" && PATH="$(dirname "$EAS"):$PATH" timeout 90 "$EAS" "$@" --json --non-interactive 2>/dev/null)
 }
-RUNTIME_OTA=$(eas_json update:list --branch preview --limit 4 \
+RUNTIME_OTA=$(eas_json update:list --branch "$CANAL" --limit 4 \
   | grep -B6 '"platforms": *"[^"]*android' | grep -m1 -oP '"runtimeVersion": *"\K[^"]+')
 if [ -n "$RUNTIME_OTA" ]; then
   echo "Runtime do OTA da dev (Android): $RUNTIME_OTA"
@@ -230,7 +272,7 @@ else
   echo "AVISO: nao li o runtime do OTA no EAS (sem eas, login ou rede) — a 00 confere so o commit."
 fi
 
-CMD=(maestro "${MAESTRO_APARELHO[@]}" test -e APP_ID=com.vupth.partner.preview -e "API=$API" -e SENHA=Teste@123 -e "COMMIT=$COMMIT" -e "RUNTIME_OTA=$RUNTIME_OTA")
+CMD=(maestro "${MAESTRO_APARELHO[@]}" test -e "APP_ID=$APP" -e "API=$API" -e SENHA=Teste@123 -e "COMMIT=$COMMIT" -e "RUNTIME_OTA=$RUNTIME_OTA")
 
 if [ "$SO_PREPARAR" = "1" ]; then
   echo "Tudo pronto. Rode:"
@@ -420,6 +462,8 @@ juntar_para_o_andre() { # $1 = nome da etapa
 # --completa/--falhas, pergunta. "So as que nao passaram" pula toda etapa ja
 # verde em aprovados.txt, de qualquer commit; sem resposta em 1 min, segue assim.
 APROVADOS="$RAIZ/.maestro/aprovados.txt"
+# O verde do app de teste e da branch, nao da dev: nao conta como etapa aprovada da bateria.
+[ -z "$COMMIT_TESTE" ] || APROVADOS=$(mktemp)
 MARCA="${COMMIT%%,*}"
 if [ -z "$COMPLETA" ]; then
   read -r -t 60 -p "Rodar a bateria completa ou só as que não passaram? (c = completa / F = só as falhas) " RESP
@@ -447,7 +491,11 @@ rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   # Cortina aberta por uma etapa que falhou (a 12; log 2026-10-11_155533): fecha
   # antes de cada etapa, pelo adb, para a proxima nao abrir o app por baixo dela.
   adb -s "$SERIAL" shell cmd statusbar collapse >/dev/null 2>&1 || true
-  foto_na_frente || echo "⚠️  $1 — a imagem de teste nao entrou de novo na galeria (a foto pode sair errada)"
+  if [ "$1" = "etapa_20" ] && ! { avatar_na_galeria && foto_na_frente; }; then
+    echo "⚠️  $1 — nao rodou: as duas imagens de teste nao entraram na galeria (avatar sem rede?)" | tee -a "$RELATORIO"
+    return 2
+  fi
+  [ "$1" = "etapa_20" ] || foto_na_frente || echo "⚠️  $1 — a imagem de teste nao entrou de novo na galeria (a foto pode sair errada)"
   # maestro-trava-na-atualizacao (Andre, 28/10): etapa que passa do limite REPROVA
   # (rc 124), em vez de ficar parada sem contar como erro. Quem fecha e o timeout;
   # o pkill tira o Maestro que sobrar, para a proxima etapa nao brigar com ele.
@@ -507,6 +555,15 @@ if [ "$EMULADOR" = "1" ]; then
   echo "Emulador: esperas x$FATOR ($FLUXOS)"
 fi
 
+# O env dos fluxos e aplicado DEPOIS do -e e o apaga: no app de teste, o APP_ID troca numa copia.
+if [ -n "$COMMIT_TESTE" ]; then
+  if [ "$FLUXOS" = "$RAIZ/.maestro" ]; then
+    FLUXOS=$(mktemp -d)
+    cp -r "$RAIZ/.maestro/apoio" "$RAIZ/.maestro/avulsas" "$RAIZ/.maestro/etapas" "$RAIZ/.maestro/conjunta" "$RAIZ/.maestro/scripts" "$FLUXOS/"
+  fi
+  find "$FLUXOS" -name '*.yaml' -exec sed -i "s/com\.vupth\.partner\.preview/$APP/g" {} +
+fi
+
 # Limites de tempo (maestro-trava-na-atualizacao): a 00 (atualizacao) e cada etapa.
 # No emulador valem FATOR vezes, como as esperas dos fluxos. Mude por variavel:
 # ETAPA_MAX=3600 ATUALIZACAO_MAX=900 FUMACA_MAX=900 bash .maestro/setup.sh ...
@@ -515,7 +572,10 @@ ATUALIZACAO_MAX="${ATUALIZACAO_MAX:-$((600 * MULT))}"
 ETAPA_MAX="${ETAPA_MAX:-$((2400 * MULT))}"
 # No Xiaomi a fumaca leva ~5 min so para abrir o app do zero e entrar (rodada 8):
 # 300 s cortava a etapa no meio, sem trava nenhuma.
-FUMACA_MAX="${FUMACA_MAX:-$((600 * MULT))}"
+# DEC-367 (Andre, 17/12): no celular o teto e 1200 s (passava dos 600 so por lentidao);
+# no emulador segue 600 x FATOR.
+FUMACA_PADRAO=1200; [ "$EMULADOR" = "1" ] && FUMACA_PADRAO=$((600 * MULT))
+FUMACA_MAX="${FUMACA_MAX:-$FUMACA_PADRAO}"
 
 # maestro-atualizacao-por-commit (Andre, 28/10): o commit ja verificado fica em
 # .maestro/.commit_verificado (no .gitignore), junto do aparelho e da hora da
@@ -523,7 +583,7 @@ FUMACA_MAX="${FUMACA_MAX:-$((600 * MULT))}"
 # toca em "Verificar atualizacao" (so confere o commit do rodape). Diferente: atualiza
 # e, passando a 00, grava o novo. --completa nao muda isso: o OTA so muda com um push.
 MEMORIA="$RAIZ/.maestro/.commit_verificado"
-INSTALACAO=$(adb -s "$SERIAL" shell dumpsys package com.vupth.partner.preview 2>/dev/null | grep -m1 lastUpdateTime | tr -d ' \r')
+INSTALACAO=$(adb -s "$SERIAL" shell dumpsys package "$APP" 2>/dev/null | grep -m1 lastUpdateTime | tr -d ' \r')
 CHAVE_DO_COMMIT="$SERIAL|$INSTALACAO|$MARCA"
 EXTRAS=()
 if [ -n "$INSTALACAO" ] && [ "$(cat "$MEMORIA" 2>/dev/null)" = "$CHAVE_DO_COMMIT" ]; then
@@ -555,13 +615,14 @@ else
   # uma com a sua aprovacao; a F repete so a parte que falhou.
   [ "$FUMACA_OK" = 1 ] && for ARQ in $(ls "$FLUXOS"/avulsas/ | grep -E '^[0-9]{2}[a-z]?\.yaml$' | sort | sed "s#^#$FLUXOS/avulsas/#"); do
     NN=$(basename "$ARQ" .yaml)
+    [ -z "$SO_ETAPAS" ] || [[ "$SO_ETAPAS" == *" $NN "* ]] || continue
     # Logs 2026-11-07_044841 e _071747: o push nao chega neste emulador (causa nao
     # confirmada). A 12 fica so no celular; no emulador, vai ao teste manual do Andre.
     if [ "$EMULADOR" = "1" ] && [ "$NN" = "12" ]; then
       echo "⏭  etapa_12 (push: nao roda no emulador — teste manual do Andre)" >> "$RELATORIO"
       continue
     fi
-    if aprovada "$NN"; then
+    if [ -z "$SO_ETAPAS" ] && aprovada "$NN"; then
       echo "⏭  etapa_$NN (já passou no $(grep "^$NN " "$APROVADOS" | cut -d' ' -f2) — a completa roda de novo)" >> "$RELATORIO"
       continue
     fi
@@ -620,21 +681,7 @@ else
   fi
   echo "Bateria VERMELHA — logs em .maestro/logs/$(basename "$RODADA") (relatorio.txt, a saida de cada etapa, prints e crash.txt se o app travou)."
 fi
-# 9. Logs no GitHub (DEC-28/29; DEC-30: a cloud saiu, sobe na branch da pasta).
-#    Commit so de .maestro/logs/ (o pathspec deixa de fora o que mais estiver
-#    mudado). O push so sai se o que sobe for so os logs — codigo sem push
-#    espera o push do Andre. Sem --no-verify: o pre-push roda como sempre.
-BRANCH=$(git -C "$RAIZ" branch --show-current)
-git -C "$RAIZ" add -A .maestro/logs/
-if [ -n "$BRANCH" ] && ! git -C "$RAIZ" diff --cached --quiet -- .maestro/logs/; then
-  git -C "$RAIZ" commit -q -m "chore(logs): bateria Maestro $(basename "$RODADA") — $([ "$RESULTADO" = "0" ] && echo verde || echo FALHA)" -- .maestro/logs/
-  git -C "$RAIZ" pull -q --rebase --autostash origin "$BRANCH" 2>/dev/null
-  if git -C "$RAIZ" diff --name-only "origin/$BRANCH"..HEAD | grep -qv '^.maestro/logs/'; then
-    echo "📝 Logs commitados; sobem no proximo push (ha codigo sem push na $BRANCH)."
-  elif git -C "$RAIZ" push -q origin "HEAD:$BRANCH"; then
-    echo "📤 Logs no GitHub (origin/$BRANCH)."
-  else
-    echo "⚠️  Push dos logs falhou — sobem no proximo push."
-  fi
-fi
+# 9. logs-so-no-pc (17/12): nada da bateria vai ao GitHub. O repositorio e publico e os prints
+#    e registros mostram o celular do Andre (notificacoes). .maestro/logs/ esta no .gitignore.
+echo "📁 Logs so neste PC: .maestro/logs/"
 exit "$RESULTADO"

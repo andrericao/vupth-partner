@@ -67,12 +67,27 @@ appId: ${APP_ID}
     text: "Iniciar próximo"
     label: "05.05 · toca em Iniciar próximo"
 - runFlow:
+    when:
+      true: "${output.CODIGO_LIGADO == '1' && output.CODIGO1 != ''}"
+    file: ../apoio/codigo_de_inicio_certo.yaml
+    env:
+      CERTO: ${output.CODIGO1}
+      ERRADO: ${output.ERRADO1}
+    label: "05.05a · codigo de inicio (DEC-303/368): o errado e recusado, o certo inicia"
+- runFlow:
+    when:
+      true: "${output.CODIGO_LIGADO == '1' && output.CODIGO1 == ''}"
     file: ../apoio/codigo_de_inicio.yaml
-    label: "05.05a · codigo de inicio (DEC-303): sem codigo, se pedir"
+    label: "05.05b · codigo de inicio: etapa repetida, sem codigo"
+# Desligado (DEC-375): o atendimento comeca sem passar pelo modal. Se ele abrisse, o
+# Finalizar nao apareceria.
 - extendedWaitUntil:
     visible: "Finalizar"
     timeout: 20000
     label: "05.06 · espera Finalizar"
+- assertNotVisible:
+    id: "codigo-de-inicio"
+    label: "05.06c · codigo de inicio (DEC-375): sem modal na tela"
 # lista-de-espera-acima-dos-cards (Andre, 07/11): o cliente em atendimento fica abaixo do cabecalho.
 - assertVisible:
     text: "Finalizar"
