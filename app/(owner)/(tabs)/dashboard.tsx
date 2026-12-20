@@ -16,6 +16,7 @@ import { router } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
 import { NwButton } from "@components/nw/Button";
 import { ScreenHeader } from "@components/ScreenHeader";
+import { PerfilAtual } from "@components/PerfilAtual";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { useQueuePolling } from "@hooks/useQueuePolling";
 import { useOwnerCompletion } from "@hooks/useOwnerCompletion";
@@ -236,6 +237,8 @@ export default function OwnerDashboardScreen() {
             }
           />
   
+          <PerfilAtual perfil="dono" />
+
           <ReadinessFaixa
             completion={completion}
             targetRoute={`/(owner)/establishment-data?establishmentId=${establishmentId ?? ""}`}

@@ -10,6 +10,7 @@ import { router } from "expo-router";
 import { ChevronRight, Info, Ellipsis, UserPlus, Users, Clock, UtensilsCrossed, Star, RotateCw } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenHeader } from "@components/ScreenHeader";
+import { PerfilAtual } from "@components/PerfilAtual";
 import { NwButton } from "@components/nw/Button";
 import { SkeletonList } from "@components/Skeleton";
 import { useQueuePolling } from "@hooks/useQueuePolling";
@@ -894,6 +895,7 @@ export default function ProfessionalQueueScreen() {
           title="Fila"
           marca
         />
+        <PerfilAtual perfil="profissional" />
         <View className="mt-4">
           <BlocoBloqueio
             titulo="Você ainda não tem fila"
@@ -1005,6 +1007,7 @@ export default function ProfessionalQueueScreen() {
             }
           />
   
+          <PerfilAtual perfil="profissional" />
           <AvisoCienciaDePreco />
           <AvisoDeAgenda />
           <FaixaCpfPendente />

@@ -274,9 +274,10 @@ export default function ProfessionalSettingsScreen() {
               className="flex-row items-center gap-3 bg-vupth-greenTint rounded-card px-4 py-3.5"
             >
               <ArrowLeftRight size={20} color={cores.onGreenTint} />
-              <Text className="flex-1 font-body text-sm font-semibold text-vupth-onGreenTint">
-                Área do dono
-              </Text>
+              <View className="flex-1">
+                <Text className="font-body text-sm font-semibold text-vupth-onGreenTint">Área do dono</Text>
+                <Text className="font-body text-xs text-vupth-onGreenTint mt-0.5">Você está como profissional</Text>
+              </View>
               <ChevronRight size={16} color={cores.onGreenTint} />
             </Pressable>
           )}
