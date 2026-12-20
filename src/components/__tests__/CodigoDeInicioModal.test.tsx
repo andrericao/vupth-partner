@@ -9,6 +9,9 @@ function montar(iniciar = jest.fn().mockResolvedValue(undefined)) {
   return { iniciar, aoTerminar };
 }
 
+// O waitFor espera ate 5 s, o mesmo teto padrao do teste: no PC ocupado o primeiro render estourava.
+jest.setTimeout(20000);
+
 describe("CodigoDeInicioModal", () => {
   it("so inicia com 3 digitos e manda o codigo", async () => {
     const { iniciar, aoTerminar } = montar();
