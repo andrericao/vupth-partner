@@ -45,6 +45,22 @@ export function escolherAtendimentoAtual(
   return local ?? null;
 }
 
+/** Logo apos iniciar, a fila ainda pode vir sem o atendimento (medido em 08/09): a copia vale por este tempo. */
+export const CARENCIA_DA_COPIA_MS = 30_000;
+
+/**
+ * atendimento-travado (Andre, 20/12): o atendimento terminou por fora deste aparelho e a copia local ficou
+ * na tela, presa. Passada a carencia, uma fila recem-buscada sem ninguem em atendimento vale mais que ela.
+ */
+export function copiaVencida(
+  profissional: { current_attendance?: unknown; waiting_list?: AttendanceInQueue[] | null } | null | undefined,
+  guardadaEm: number | null,
+  buscadaEm: number
+): boolean {
+  if (!profissional || guardadaEm === null || buscadaEm - guardadaEm < CARENCIA_DA_COPIA_MS) return false;
+  return escolherAtendimentoAtual(profissional.current_attendance as any, null, profissional.waiting_list) === null;
+}
+
 /**
  * Traz um atendimento de OUTRA fonte para o formato que a tela desenha.
  *
@@ -71,4 +87,23 @@ export function normalizarAtendimento(bruto: any): AttendanceInQueue | null {
     services: bruto.services ?? bruto.service_items ?? [],
     status: bruto.status ?? "IN_PROGRESS",
   } as AttendanceInQueue;
+}
+
+/**
+ * atendimento-travado (20/12): start, pause e resume devolvem a FILA (QueueResponse), e o atendimento vem
+ * em `inAttendance`, com o id em `attendanceId`. Lida como se fosse o atendimento, a fila virava um card
+ * "Cliente · R$ 0,00". Sem o `inAttendance` deste id, vale o que ja se sabia dele (`anterior`).
+ */
+export function atendimentoDaResposta(
+  resposta: any,
+  id: string,
+  anterior?: AttendanceInQueue | null,
+  status?: string
+): AttendanceInQueue | null {
+  const dentro = resposta?.inAttendance ?? resposta?.in_attendance;
+  if (dentro && (dentro.attendanceId ?? dentro.attendance_id ?? dentro.id) === id) {
+    return normalizarAtendimento({ ...dentro, id });
+  }
+  const base = resposta?.id === id ? resposta : anterior?.id === id ? anterior : {};
+  return normalizarAtendimento({ ...base, id, ...(status ? { status: resposta?.status ?? status } : {}) });
 }

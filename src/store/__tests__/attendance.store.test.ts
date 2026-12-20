@@ -607,3 +607,49 @@ describe("attendance.store — cantos", () => {
     expect(useAttendanceStore.getState().atendimentoIniciado?.id).toBe("em-curso");
   });
 });
+
+// atendimento-travado (Andre, 20/12): start, pause e resume devolvem a FILA; o atendimento vem em inAttendance.
+describe("attendance.store — a resposta e a fila, nao o atendimento", () => {
+  const fila = (status: string) => ({
+    professionalId: "p1",
+    size: 0,
+    attendancesInQueue: [],
+    inAttendance: { attendanceId: "a1", clientName: "Ana", totalValue: 32.9, status, services: [{ customName: "Corte" }] },
+  });
+  const atual = () => useAttendanceStore.getState().atendimentoIniciado as any;
+
+  beforeEach(() => {
+    mock.reset();
+    useAttendanceStore.setState({ atendimentoIniciado: null });
+  });
+
+  it("o card guarda o nome e o valor de verdade, nunca Cliente e R$ 0,00", async () => {
+    mock.onPatch("/attendances/a1/start").reply(200, fila("IN_PROGRESS"));
+    await useAttendanceStore.getState().startAttendance("a1");
+    expect(atual()).toMatchObject({ id: "a1", clientName: "Ana", totalValue: 32.9, status: "IN_PROGRESS" });
+
+    mock.onPatch("/attendances/a1/pause").reply(200, fila("PAUSED"));
+    await useAttendanceStore.getState().pauseAttendance("a1");
+    expect(atual()).toMatchObject({ clientName: "Ana", status: "PAUSED" });
+  });
+
+  it("sem o atendimento na resposta, mantem o que ja sabia dele", async () => {
+    useAttendanceStore.setState({
+      atendimentoIniciado: { id: "a1", clientName: "Ana", totalValue: 32.9, status: "IN_PROGRESS" } as any,
+    });
+    mock.onPatch("/attendances/a1/pause").reply(200, { size: 0, inAttendance: null });
+    await useAttendanceStore.getState().pauseAttendance("a1");
+    expect(atual()).toMatchObject({ clientName: "Ana", totalValue: 32.9, status: "PAUSED" });
+    mock.onPatch("/attendances/a1/resume").reply(200, { size: 0, inAttendance: null });
+    await useAttendanceStore.getState().resumeAttendance("a1");
+    expect(atual()).toMatchObject({ clientName: "Ana", status: "IN_PROGRESS" });
+  });
+
+  it("esquecer so tira o proprio atendimento", () => {
+    useAttendanceStore.setState({ atendimentoIniciado: { id: "a1" } as any });
+    useAttendanceStore.getState().esquecerAtendimento("outro");
+    expect(atual()?.id).toBe("a1");
+    useAttendanceStore.getState().esquecerAtendimento("a1");
+    expect(atual()).toBeNull();
+  });
+});
