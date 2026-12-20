@@ -12,7 +12,9 @@ function montar(iniciar = jest.fn().mockResolvedValue(undefined)) {
 describe("CodigoDeInicioModal", () => {
   it("so inicia com 3 digitos e manda o codigo", async () => {
     const { iniciar, aoTerminar } = montar();
-    expect(screen.getByText("Peça a Ana o código de 3 dígitos que aparece no app.")).toBeTruthy();
+    // DEC-398: o nome e "Codigo de atendimento", igual ao app do cliente.
+    expect(screen.getByText("Código de atendimento")).toBeTruthy();
+    expect(screen.getByText("Peça a Ana o código de atendimento que aparece no app.")).toBeTruthy();
     fireEvent.changeText(screen.getByTestId("codigo-de-inicio-campo"), "0a4");
     fireEvent.press(screen.getByTestId("codigo-de-inicio-iniciar"));
     expect(iniciar).not.toHaveBeenCalled();

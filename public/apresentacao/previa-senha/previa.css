@@ -1,0 +1,54 @@
+/* previa-sair-de-todos-os-aparelhos (André, 19/12). Cores do tokens.json, pelos nomes; o teste
+   previaDaSenha.test.ts as compara com o tema do app. */
+@font-face { font-family: Archivo; font-weight: 800; src: url("/apresentacao/parceiros/fonts/archivo-800.woff2") format("woff2"); }
+@font-face { font-family: Inter; font-weight: 400; src: url("/apresentacao/parceiros/fonts/inter-400.woff2") format("woff2"); }
+@font-face { font-family: Inter; font-weight: 500; src: url("/apresentacao/parceiros/fonts/inter-500.woff2") format("woff2"); }
+
+[data-tema="claro"] {
+  color-scheme: light;
+  --green: #9FE870; --onGreen: #163300; --greenTint: #E2F6D5; --onGreenTint: #163300;
+  --background: #FFFFFF; --surface: #F3F5F1; --textPrimary: #163300; --textSecondary: #454745;
+  --textPlaceholder: #6B706B; --border: #D7DDD3;
+  --painel: var(--background); --bloco: var(--surface); --veu: rgba(22, 51, 0, .35);
+}
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --green: #9FE870; --onGreen: #163300; --greenTint: #23261F; --onGreenTint: #9FE870;
+  --background: #0E0E0E; --surface: #171717; --surfaceAlt: #202020; --textPrimary: #F3F5F1; --textSecondary: #B2B2B2;
+  --textPlaceholder: #8A978A; --border: #3C3C3C;
+  --painel: var(--surface); --bloco: var(--surfaceAlt); --veu: rgba(0, 0, 0, .55);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--background); color: var(--textPrimary); font: 400 16px/1.4 Inter, sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; }
+:focus-visible { outline: 2px solid var(--textPrimary); outline-offset: 2px; }
+
+.faixa { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 16px; background: var(--greenTint); color: var(--onGreenTint); font-size: 14px; }
+.ghost { min-height: 44px; padding: 10px 12px; border-radius: 8px; background: transparent; font-weight: 500; }
+main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+h1 { margin: 0 0 16px; font: 800 28px/1.15 Archivo, sans-serif; letter-spacing: -1px; }
+.cartao { padding: 16px; border-radius: 20px; background: var(--surface); }
+.cartao + .cartao { margin-top: 12px; }
+.cartao p { margin: 0; }
+.rotulo, .dica { color: var(--textSecondary); font-size: 14px; }
+.valor { margin: 4px 0 8px !important; }
+form { margin-top: 8px; }
+label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 500; }
+input { width: 100%; min-height: 50px; margin-bottom: 16px; padding: 0 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--background); }
+input::placeholder { color: var(--textPlaceholder); opacity: 1; }
+.lado-a-lado { display: flex; gap: 8px; margin-top: 16px; }
+
+.pilula { display: block; width: 100%; min-height: 54px; padding: 0 16px; border-radius: 999px; font: 800 16px/1.2 Archivo, sans-serif; }
+.pequeno { min-height: 44px; }
+.primario { background: var(--green); color: var(--onGreen); }
+.secundario { background: var(--bloco); color: var(--textPrimary); }
+.cartao .secundario { background: var(--background); }
+
+dialog { width: calc(100% - 48px); max-width: 420px; padding: 16px; border: 0; border-radius: 20px; background: var(--painel); color: var(--textPrimary); }
+dialog::backdrop { background: var(--veu); }
+dialog h2 { margin: 0 0 6px; font: 800 18px/1.3 Archivo, sans-serif; letter-spacing: -.3px; }
+dialog p { margin: 0; color: var(--textSecondary); font-size: 14px; line-height: 20px; }
+.botoes { display: grid; gap: 8px; margin-top: 14px; }

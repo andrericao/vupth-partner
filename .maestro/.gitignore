@@ -1,1 +1,6 @@
 .animacoes_antes
+
+# logs-so-no-pc (17/12): prints e registros da bateria mostram o celular do Andre. Nada daqui vai ao
+# GitHub. Fica aqui, e nao no .gitignore da raiz: aquele entra no runtime (fingerprint) e o preview
+# instalado pararia de receber OTA.
+logs/

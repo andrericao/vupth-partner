@@ -1,0 +1,106 @@
+# maestro-trocar-foto-do-perfil (18/12): Perfil > Dados cadastrais, com a conta da rodada.
+# 1a foto: a imagem de teste (1a da grade). 2a: o avatar de robo (2a da grade, setup.sh).
+appId: ${APP_ID}
+---
+- runScript:
+    file: ../scripts/foto_do_perfil.js
+    env:
+      EMAIL: ${output.EMAIL_PROF}
+      MODO: "antes"
+    label: "20.01 · guarda a foto de agora (API)"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "20.02 · toca em aba-perfil"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "20.03 · fecha aviso, se houver"
+- scrollUntilVisible:
+    element: "Dados cadastrais"
+    direction: DOWN
+    visibilityPercentage: 50
+    centerElement: true
+    timeout: 30000
+    label: "20.04 · rola ate Dados cadastrais"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Dados cadastrais"
+    label: "20.05 · abre Dados cadastrais"
+- runFlow:
+    file: ../apoio/escolher_foto.yaml
+    env:
+      QUAL: "foto-perfil"
+      INDICE: "0"
+    label: "20.06 · poe a primeira foto"
+- runScript:
+    file: ../scripts/foto_do_perfil.js
+    env:
+      EMAIL: ${output.EMAIL_PROF}
+      MODO: "trocou"
+    label: "20.07 · a primeira foto esta no servidor"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: foto_perfil_antes
+      O_QUE: "a primeira foto do perfil (a imagem de teste)"
+    label: "20.08 · print: foto_perfil_antes"
+- runFlow:
+    file: ../apoio/escolher_foto.yaml
+    env:
+      QUAL: "foto-perfil"
+      INDICE: "1"
+    label: "20.09 · troca pela segunda foto"
+- runScript:
+    file: ../scripts/foto_do_perfil.js
+    env:
+      EMAIL: ${output.EMAIL_PROF}
+      MODO: "trocou"
+    label: "20.10 · a nova abre e a antiga da 404"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: foto_perfil_depois
+      O_QUE: "a foto nova: o robo desenhado, no lugar da primeira"
+    label: "20.11 · print: foto_perfil_depois"
+# Reabre o app: a foto vem do servidor, nao da memoria da tela.
+- stopApp:
+    label: "20.12 · fecha o app"
+- launchApp:
+    stopApp: false
+    label: "20.13 · abre de novo, com a mesma conta"
+- extendedWaitUntil:
+    visible:
+      id: "aba-fila"
+    timeout: 90000
+    label: "20.14 · espera aba-fila"
+- runFlow:
+    file: ../apoio/ciente_do_cpf.yaml
+    label: "20.15 · fecha o aviso do CPF, se houver"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "20.16 · toca em aba-perfil"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "20.17 · fecha aviso, se houver"
+- scrollUntilVisible:
+    element: "Dados cadastrais"
+    direction: DOWN
+    visibilityPercentage: 50
+    centerElement: true
+    timeout: 30000
+    label: "20.18 · rola ate Dados cadastrais"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Dados cadastrais"
+    label: "20.19 · abre Dados cadastrais"
+- extendedWaitUntil:
+    visible: "Editar foto"
+    timeout: 20000
+    label: "20.20 · a conta tem foto"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: foto_perfil_reaberta
+      O_QUE: "depois de reabrir o app, o robo continua no perfil"
+    label: "20.21 · print: foto_perfil_reaberta"

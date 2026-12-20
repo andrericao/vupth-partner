@@ -1,0 +1,123 @@
+# conferir-dados-ao-sair (18/12): comeca na Fila da primeira conta, com loja e dois atendimentos hoje.
+appId: ${APP_ID}
+---
+# Rodada 2026-12-19_151004: a Fila nao mostra o nome da loja; o topo do Perfil mostra.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "21.00a · Perfil da primeira conta"
+# Rodada 2026-12-19_154103: o aviso "Cadastro completo" abriu por cima do Perfil.
+- repeat:
+    while:
+      notVisible: ".*${output.PROF}.*"
+    times: 10
+    label: "21.00b · fecha o aviso por cima do Perfil, se houver"
+    commands:
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+- extendedWaitUntil:
+    visible: ".*${output.PROF}.*"
+    timeout: 30000
+    label: "21.01a · a primeira conta mostra o nome dela"
+- extendedWaitUntil:
+    visible: ".*${output.LOJA}.*"
+    timeout: 30000
+    label: "21.01 · a primeira conta mostra a loja dela"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-relatorios"
+    label: "21.02 · Relatorios da primeira conta"
+- scrollUntilVisible:
+    element: ".*${output.CLIENTE1}.*"
+    direction: DOWN
+    label: "21.03 · o atendimento dela aparece"
+- runFlow:
+    file: ../apoio/sair_profissional.yaml
+    label: "21.04 · sai da conta"
+- assertNotVisible:
+    text: ".*${output.LOJA}.*"
+    label: "21.05 · a entrada nao mostra a loja"
+- assertNotVisible:
+    text: ".*${output.PROF}.*"
+    label: "21.06 · a entrada nao mostra o nome"
+- runFlow:
+    file: ../apoio/entrar.yaml
+    env:
+      EMAIL: ${output.EMAIL_PROF2}
+    label: "21.07 · entra com a segunda conta, sem fechar o app"
+- runFlow:
+    file: ../apoio/esperar_aba_perfil.yaml
+    label: "21.07a · fecha o aviso por cima das abas, se houver"
+- extendedWaitUntil:
+    visible:
+      id: "aba-fila"
+    timeout: 30000
+    label: "21.08 · espera aba-fila"
+- assertNotVisible:
+    text: ".*${output.LOJA}.*"
+    label: "21.09 · Fila · sem a loja da primeira"
+- assertNotVisible:
+    text: ".*${output.CLIENTE1}.*"
+    label: "21.10 · Fila · sem o cliente atendido da primeira"
+- assertNotVisible:
+    text: ".*${output.CLIENTE2}.*"
+    label: "21.11 · Fila · sem o cliente retirado da primeira"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-relatorios"
+    label: "21.12 · Relatorios da segunda conta"
+- repeat:
+    while:
+      notVisible: "Seu dia"
+    times: 10
+    label: "21.12a · fecha o aviso por cima dos Relatorios, se houver"
+    commands:
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+- extendedWaitUntil:
+    visible: "Seu dia"
+    timeout: 20000
+    label: "21.12b · os Relatorios abriram, sem nada por cima"
+- assertNotVisible:
+    text: ".*${output.LOJA}.*"
+    label: "21.13 · Relatorios · sem a loja da primeira"
+- assertNotVisible:
+    text: ".*${output.CLIENTE1}.*"
+    label: "21.14 · Relatorios · sem o cliente atendido da primeira"
+- assertNotVisible:
+    text: ".*${output.CLIENTE2}.*"
+    label: "21.15 · Relatorios · sem o cliente retirado da primeira"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: sair_relatorios_da_outra_conta
+      O_QUE: "Relatorios da segunda conta: vazio, nada da primeira"
+    label: "21.16 · print dos Relatorios"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "21.17 · Perfil da segunda conta"
+- repeat:
+    while:
+      notVisible: ".*Outro${output.TAG}.*"
+    times: 10
+    label: "21.17c · fecha o aviso por cima do Perfil, se houver"
+    commands:
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+- extendedWaitUntil:
+    visible: ".*Outro${output.TAG}.*"
+    timeout: 30000
+    label: "21.17a · o Perfil ja mostra o nome da segunda conta"
+- assertNotVisible:
+    text: ".*${output.PROF}.*"
+    label: "21.17b · Perfil · sem o nome da primeira"
+- assertNotVisible:
+    text: ".*${output.LOJA}.*"
+    label: "21.18 · Perfil · sem a loja da primeira"
+- assertNotVisible:
+    text: ".*${output.CLIENTE1}.*"
+    label: "21.19 · Perfil · sem o cliente atendido da primeira"
+- assertNotVisible:
+    text: ".*${output.CLIENTE2}.*"
+    label: "21.20 · Perfil · sem o cliente retirado da primeira"
