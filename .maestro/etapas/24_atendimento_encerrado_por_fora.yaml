@@ -1,0 +1,68 @@
+# atendimento-travado (Andre, 20/12): um atendimento que ja tinha terminado ficou na tela como
+# "Cliente · R$ 0,00", sem finalizar nem pausar. Aqui o atendimento comeca no app e termina pela
+# API: o Finalizar tem de dizer o motivo, com o codigo, e o card tem de sair.
+appId: ${APP_ID}
+---
+- runScript:
+    file: ../scripts/clientes_na_fila.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      TAG: ${output.TAG}
+      QTD: "1"
+    label: "24.01 · um cliente na fila"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "24.02 · toca em aba-fila"
+- extendedWaitUntil:
+    visible: ${output.CLIENTE1}
+    timeout: 60000
+    label: "24.03 · espera ${output.CLIENTE1}"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "24.04 · toca em Iniciar próximo"
+- runFlow:
+    when:
+      true: "${output.CODIGO_LIGADO == '1' && output.CODIGO1 != ''}"
+    file: ../apoio/codigo_de_inicio_certo.yaml
+    env:
+      CERTO: ${output.CODIGO1}
+      ERRADO: ${output.ERRADO1}
+    label: "24.05 · codigo de inicio, com a chave ligada"
+- extendedWaitUntil:
+    visible: "Finalizar"
+    timeout: 20000
+    label: "24.06 · o atendimento comecou"
+- assertVisible:
+    text: ${output.CLIENTE1}
+    label: "24.07 · o card mostra o nome do cliente"
+- assertNotVisible:
+    text: ".*R\\$ 0,00.*"
+    label: "24.08 · o card nao mostra R$ 0,00"
+- runScript:
+    file: ../scripts/finaliza_por_fora.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+    label: "24.09 · o atendimento termina fora do aparelho"
+- tapOn:
+    waitToSettleTimeoutMs: 1000
+    text: "Finalizar"
+    label: "24.10 · toca em Finalizar no card que ficou"
+- extendedWaitUntil:
+    visible: "(?s).*já foi encerrado.*ATTENDANCE_INVALID_STATUS.*"
+    timeout: 30000
+    label: "24.11 · diz o motivo, com o codigo"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: atendimento-encerrado-por-fora
+      O_QUE: "Finalizar um atendimento que ja terminou: o aviso diz o motivo e o codigo"
+    label: "24.12 · print para o Andre"
+- tapOn:
+    text: "OK"
+    label: "24.13 · fecha o aviso"
+- extendedWaitUntil:
+    notVisible: "Finalizar"
+    timeout: 15000
+    label: "24.14 · o card saiu da tela"
