@@ -1,0 +1,58 @@
+# Etapa 23 AVULSA (troca-de-perfil, DEC-437): prepara pela API um profissional que tambem e dono e
+# roda etapas/23_troca_de_perfil.yaml.
+appId: ${APP_ID}
+env:
+  APP_ID: com.vupth.partner.preview
+  API: https://vupth-backend-ia.onrender.com
+  SENHA: "Teste@123"
+# ⚠️ TAG e COMMIT NAO entram no env: ele e aplicado DEPOIS do -e da linha de
+# comando e o apaga (Client, 04/10: a conferencia de versao era pulada e cada
+# etapa avulsa fazia a sua TAG). O setup.sh os passa por -e; sem eles (maestro
+# test direto), as expressoes testam typeof.
+---
+- evalScript:
+    script: "${output.TAG = (typeof TAG !== 'undefined' && TAG ? String(TAG) : String(Date.now()).slice(-6)) + '23'}"
+    label: "23.A1 · etiqueta da rodada, com 23 no fim: contas so desta etapa"
+- evalScript:
+    script: ${output.EMAIL_DONO = 'prop_m' + output.TAG + '@teste.com'}
+    label: "23.A2 · e-mail do dono"
+- evalScript:
+    script: ${output.EMAIL_PROF = 'prof_m' + output.TAG + '@teste.com'}
+    label: "23.A3 · e-mail do profissional"
+- evalScript:
+    script: ${output.LOJA = 'Loja M' + output.TAG}
+    label: "23.A4 · nome da loja"
+- evalScript:
+    script: ${output.PROF = 'Prof' + output.TAG}
+    label: "23.A5 · nome do profissional"
+- runScript:
+    file: ../scripts/preparo.js
+    env:
+      TAG: ${output.TAG}
+      ETAPA: "5"
+    label: "23.A6 · preparo pela API (o que as etapas anteriores deixariam)"
+- runScript:
+    file: ../scripts/profissional_vira_dono.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      TAG: ${output.TAG}
+    label: "23.A6b · o profissional cria uma loja (vira dono tambem) e fica Fora"
+- runFlow:
+    file: ../apoio/abrir_com_ota.yaml
+    label: "23.A7 · abre o app do zero, ja com o OTA"
+- runFlow:
+    file: ../apoio/entrar.yaml
+    env:
+      EMAIL: ${output.EMAIL_PROF}
+    label: "23.B3 · entra como dono e profissional"
+- extendedWaitUntil:
+    visible:
+      id: "aba-menu"
+    timeout: 30000
+    label: "23.B4 · espera aba-menu (quem tem os dois perfis abre como dono)"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "23.B5 · roda fechar_aviso"
+- runFlow:
+    file: ../etapas/23_troca_de_perfil.yaml
+    label: "23.00 · roda 23_troca_de_perfil"

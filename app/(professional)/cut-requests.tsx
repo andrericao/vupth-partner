@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock } from "lucide-react-native";
 import { ScreenHeader } from "@components/ScreenHeader";
+import { PerfilAtual } from "@components/PerfilAtual";
 import { NwButton } from "@components/nw/Button";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAttendanceStore } from "@store/attendance.store";
@@ -131,6 +132,7 @@ export default function CutRequestsScreen() {
             subtitle="Sem resposta, o pedido é negado sozinho."
             onBack={() => router.back()}
           />
+          <PerfilAtual perfil="profissional" trocar={false} />
   
           <View className="gap-3">
             {/* PAR-8 (mockup do encaixe): o pedido abre a tela dele, com o apoio a decisao. */}

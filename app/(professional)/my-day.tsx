@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
+import { PerfilAtual } from "@components/PerfilAtual";
 import { SkeletonList } from "@components/Skeleton";
 import { ExpedienteCard } from "@components/ExpedienteCard";
 import { QuantoCobrarCard, MOSTRAR_QUANTO_COBRAR } from "@components/QuantoCobrarCard";
@@ -454,6 +455,7 @@ export default function MyDayScreen() {
             title="Seu dia"
             onBack={() => router.navigate("/(professional)/queue" as any)}
           />
+          <PerfilAtual perfil="profissional" trocar={false} />
 
           <CartaoDoSaldo />
 

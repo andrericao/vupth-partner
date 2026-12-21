@@ -108,4 +108,14 @@ describe("mostrarAlerta", () => {
     await mostrarAlerta({ id: "3", title: "T", body: "B", data: { type: "CUT_REQUESTED" } });
     expect(router.push).not.toHaveBeenCalled();
   });
+
+  it("quem e dono e profissional le em qual perfil o aviso abre (DEC-437)", async () => {
+    useAuthStore.setState({ user: { roles: ["OWNER", "PROFESSIONAL"] } } as any);
+    await mostrarAlerta({ id: "4", title: "T", body: "B", data: { type: "CUT_REQUESTED" } });
+    expect(confirmar).toHaveBeenCalledWith(
+      expect.objectContaining({ mensagem: "B\n\nAbre no seu perfil de profissional." })
+    );
+    expect(router.push).toHaveBeenCalledWith("/(professional)/cut-requests");
+    useAuthStore.setState({ user: null } as any);
+  });
 });
