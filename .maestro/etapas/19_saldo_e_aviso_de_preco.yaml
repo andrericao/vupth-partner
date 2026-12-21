@@ -1,0 +1,381 @@
+# maestro-saldo-com-valores: os valores sao os do Backend (#196, TestAccountService.EXPECTED), escritos a mao.
+# Comeca na Fila do profissional, com a conta de teste recem-criada.
+appId: ${APP_ID}
+---
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-relatorios"
+    label: "19.01 · abre Relatorios"
+- extendedWaitUntil:
+    visible:
+      id: "cartao-do-saldo"
+    timeout: 30000
+    label: "19.02 · o cartao do Saldo aparece"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "cartao-do-saldo"
+    label: "19.03 · toca no cartao"
+- extendedWaitUntil:
+    visible:
+      id: "saldo-total"
+      text: "R\\$ 113,81"
+    timeout: 30000
+    label: "19.04 · recebido no mes R$ 113,81"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: saldo_com_valores
+      O_QUE: "Saldo do mes R$ 113,81 e o comeco do extrato"
+    label: "19.05 · print: saldo_com_valores"
+- scrollUntilVisible:
+    element:
+      id: "saldo-linha-0"
+    direction: DOWN
+    label: "19.06 · extrato · rola ate Elisa, split cancelado"
+- assertVisible:
+    id: "saldo-linha-0"
+    containsDescendants:
+      - text: ".*cancelada pelo próprio Asaas"
+      - text: "− R\\$ 30,00"
+    label: "19.07 · extrato · Elisa, split cancelado"
+- scrollUntilVisible:
+    element:
+      id: "saldo-linha-1"
+    direction: DOWN
+    label: "19.08 · extrato · rola ate Elisa"
+- assertVisible:
+    id: "saldo-linha-1"
+    containsDescendants:
+      - text: ".*Elisa"
+      - text: "\\+ R\\$ 30,00"
+    label: "19.09 · extrato · Elisa"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "saldo-linha-1"
+    label: "19.10 · detalhe · abre Elisa"
+- assertVisible:
+    text: "Cliente pagou"
+    label: "19.11 · detalhe · Elisa · Cliente pagou"
+- assertVisible:
+    text: "R\\$ 32,90"
+    label: "19.12 · detalhe · Elisa · 32,90"
+- assertVisible:
+    text: "Taxa do app"
+    label: "19.13 · detalhe · Elisa · Taxa do app"
+- assertVisible:
+    text: "− R\\$ 2,90"
+    label: "19.14 · detalhe · Elisa · − 2,90"
+- assertVisible:
+    text: "Você recebeu"
+    label: "19.15 · detalhe · Elisa · Você recebeu"
+- assertVisible:
+    text: "R\\$ 30,00"
+    label: "19.16 · detalhe · Elisa · 30,00"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "19.17 · detalhe · fecha Elisa"
+- scrollUntilVisible:
+    element:
+      id: "saldo-linha-2"
+    direction: DOWN
+    label: "19.18 · extrato · rola ate Diego, por fora"
+- assertVisible:
+    id: "saldo-linha-2"
+    containsDescendants:
+      - text: ".*Diego"
+      - text: ".*pago por fora"
+      - text: "\\+ R\\$ 32,90"
+    label: "19.19 · extrato · Diego, por fora"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "saldo-linha-2"
+    label: "19.20 · detalhe · abre Diego, por fora"
+- assertVisible:
+    text: "Recebido"
+    label: "19.21 · detalhe · Diego, por fora · Recebido"
+- assertVisible:
+    text: "R\\$ 32,90"
+    label: "19.22 · detalhe · Diego, por fora · 32,90"
+- assertVisible:
+    text: "Sua parte"
+    label: "19.23 · detalhe · Diego, por fora · Sua parte"
+- assertVisible:
+    text: "R\\$ 30,00"
+    label: "19.24 · detalhe · Diego, por fora · 30,00"
+- assertVisible:
+    text: "Parte do app \\(foi para a dívida\\)"
+    label: "19.25 · detalhe · Diego, por fora · Parte do app (foi para a dívida)"
+- assertVisible:
+    text: "R\\$ 2,90"
+    label: "19.26 · detalhe · Diego, por fora · 2,90"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: detalhe_diego
+      O_QUE: "detalhe do corte: Diego, por fora"
+    label: "19.27 · print: detalhe_diego"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "19.28 · detalhe · fecha Diego, por fora"
+- scrollUntilVisible:
+    element:
+      id: "saldo-linha-3"
+    direction: DOWN
+    label: "19.29 · extrato · rola ate Ana, com multa"
+- assertVisible:
+    id: "saldo-linha-3"
+    containsDescendants:
+      - text: ".*Ana"
+      - text: "\\+ R\\$ 30,00"
+    label: "19.30 · extrato · Ana, com multa"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "saldo-linha-3"
+    label: "19.31 · detalhe · abre Ana, com multa"
+- assertVisible:
+    text: "Cliente pagou"
+    label: "19.32 · detalhe · Ana, com multa · Cliente pagou"
+- assertVisible:
+    text: "R\\$ 37,90"
+    label: "19.33 · detalhe · Ana, com multa · 37,90"
+- assertVisible:
+    text: "Taxa do app"
+    label: "19.34 · detalhe · Ana, com multa · Taxa do app"
+- assertVisible:
+    text: "− R\\$ 2,90"
+    label: "19.35 · detalhe · Ana, com multa · − 2,90"
+- assertVisible:
+    text: "Multa do cliente \\(do app\\)"
+    label: "19.36 · detalhe · Ana, com multa · Multa do cliente (do app)"
+- assertVisible:
+    text: "− R\\$ 5,00"
+    label: "19.37 · detalhe · Ana, com multa · − 5,00"
+- assertVisible:
+    text: "Você recebeu"
+    label: "19.38 · detalhe · Ana, com multa · Você recebeu"
+- assertVisible:
+    text: "R\\$ 30,00"
+    label: "19.39 · detalhe · Ana, com multa · 30,00"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: detalhe_ana
+      O_QUE: "detalhe do corte: Ana, com multa"
+    label: "19.40 · print: detalhe_ana"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "19.41 · detalhe · fecha Ana, com multa"
+- scrollUntilVisible:
+    element:
+      id: "saldo-linha-4"
+    direction: DOWN
+    label: "19.42 · extrato · rola ate Carla, com cupom"
+- assertVisible:
+    id: "saldo-linha-4"
+    containsDescendants:
+      - text: ".*Carla"
+      - text: "\\+ R\\$ 20,91"
+    label: "19.43 · extrato · Carla, com cupom"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "saldo-linha-4"
+    label: "19.44 · detalhe · abre Carla, com cupom"
+- assertVisible:
+    text: "Cliente pagou"
+    label: "19.45 · detalhe · Carla, com cupom · Cliente pagou"
+- assertVisible:
+    text: "R\\$ 22,90"
+    label: "19.46 · detalhe · Carla, com cupom · 22,90"
+- assertVisible:
+    text: "Taxa do app"
+    label: "19.47 · detalhe · Carla, com cupom · Taxa do app"
+- assertVisible:
+    text: "− R\\$ 1,99"
+    label: "19.48 · detalhe · Carla, com cupom · − 1,99"
+- assertVisible:
+    text: "Você recebeu"
+    label: "19.49 · detalhe · Carla, com cupom · Você recebeu"
+- assertVisible:
+    text: "R\\$ 20,91"
+    label: "19.50 · detalhe · Carla, com cupom · 20,91"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: detalhe_carla
+      O_QUE: "detalhe do corte: Carla, com cupom"
+    label: "19.51 · print: detalhe_carla"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "19.52 · detalhe · fecha Carla, com cupom"
+- scrollUntilVisible:
+    element:
+      id: "saldo-linha-5"
+    direction: DOWN
+    label: "19.53 · extrato · rola ate Bruno"
+- assertVisible:
+    id: "saldo-linha-5"
+    containsDescendants:
+      - text: ".*Bruno"
+      - text: "\\+ R\\$ 30,00"
+    label: "19.54 · extrato · Bruno"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "saldo-linha-5"
+    label: "19.55 · detalhe · abre Bruno"
+- assertVisible:
+    text: "Cliente pagou"
+    label: "19.56 · detalhe · Bruno · Cliente pagou"
+- assertVisible:
+    text: "R\\$ 32,90"
+    label: "19.57 · detalhe · Bruno · 32,90"
+- assertVisible:
+    text: "Taxa do app"
+    label: "19.58 · detalhe · Bruno · Taxa do app"
+- assertVisible:
+    text: "− R\\$ 2,90"
+    label: "19.59 · detalhe · Bruno · − 2,90"
+- assertVisible:
+    text: "Você recebeu"
+    label: "19.60 · detalhe · Bruno · Você recebeu"
+- assertVisible:
+    text: "R\\$ 30,00"
+    label: "19.61 · detalhe · Bruno · 30,00"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "19.62 · detalhe · fecha Bruno"
+- assertNotVisible:
+    id: "saldo-linha-6"
+    label: "19.63 · extrato · so seis linhas"
+- scrollUntilVisible:
+    element:
+      id: "saldo-aba-balanco"
+    direction: UP
+    label: "19.64 · volta ao topo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "saldo-aba-balanco"
+    label: "19.65 · aba Balanco"
+- assertVisible:
+    id: "balanco-a-receber"
+    text: "R\\$ 9,09"
+    label: "19.66 · a receber R$ 9,09"
+- assertVisible:
+    id: "balanco-a-pagar"
+    text: "R\\$ 2,90"
+    label: "19.67 · a pagar R$ 2,90"
+- assertVisible:
+    id: "balanco-liquido"
+    text: "\\+ R\\$ 6,19"
+    label: "19.68 · liquido + R$ 6,19"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: balanco_com_valores
+      O_QUE: "Balanco: a receber 9,09, a pagar 2,90, liquido + 6,19"
+    label: "19.69 · print: balanco_com_valores"
+- scrollUntilVisible:
+    element: "Reembolso do cupom"
+    direction: DOWN
+    label: "19.70 · fluxo em aberto · Reembolso do cupom"
+- scrollUntilVisible:
+    element: "Dívida com o app"
+    direction: DOWN
+    label: "19.71 · fluxo em aberto · Dívida com o app"
+# aviso-de-preco-7-dias (DEC-414): "Corte antigo" passa de 30,00 para 32,90; ele segue recebendo 30,00.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "19.72 · volta a Fila"
+- extendedWaitUntil:
+    visible:
+      id: "aviso-ciencia-de-preco"
+    timeout: 30000
+    label: "19.73 · a faixa do aviso aparece"
+- assertVisible:
+    text: "Seus preços mudam em \\d{2}/\\d{2}"
+    label: "19.74 · a faixa traz a data"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: aviso_preco_faixa
+      O_QUE: "a faixa na Fila, com a data"
+    label: "19.75 · print: aviso_preco_faixa"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aviso-ciencia-de-preco"
+    label: "19.76 · abre o aviso"
+- extendedWaitUntil:
+    visible:
+      id: "politica-prazo"
+    timeout: 30000
+    label: "19.77 · o aviso abre"
+- assertVisible:
+    id: "politica-prazo"
+    text: "Seus preços mudam em \\d{2}/\\d{2}"
+    label: "19.78 · a data X"
+- assertVisible:
+    text: "Corte antigo"
+    label: "19.79 · o servico que muda"
+- assertVisible:
+    text: "Hoje R\\$ 30,00 · novo R\\$ 32,90"
+    label: "19.80 · hoje 30,00, novo 32,90"
+- assertVisible:
+    text: "Você recebe R\\$ 30,00"
+    label: "19.81 · continua recebendo 30,00"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: aviso_preco_tela
+      O_QUE: "o preco de hoje, o novo e quanto ele recebe"
+    label: "19.82 · print: aviso_preco_tela"
+- scrollUntilVisible:
+    element:
+      id: "politica-revisar"
+    direction: DOWN
+    label: "19.83 · rola ate Revisar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "politica-revisar"
+    label: "19.84 · vai a Meus servicos"
+- scrollUntilVisible:
+    element: "Corte antigo"
+    direction: DOWN
+    label: "19.85 · Meus servicos mostra o Corte antigo"
+- scrollUntilVisible:
+    element:
+      id: "back-button"
+    direction: UP
+    label: "19.86 · volta ao topo de Meus servicos"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "back-button"
+    label: "19.87 · Voltar leva ao aviso"
+- extendedWaitUntil:
+    visible:
+      id: "politica-prazo"
+    timeout: 30000
+    label: "19.88 · de volta ao aviso"
+- scrollUntilVisible:
+    element:
+      id: "politica-ciente-botao"
+    direction: DOWN
+    label: "19.89 · rola ate Entendi"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "politica-ciente-botao"
+    label: "19.90 · toca em Entendi"
+- extendedWaitUntil:
+    visible:
+      id: "aba-fila"
+    timeout: 30000
+    label: "19.91 · volta a Fila"
+- extendedWaitUntil:
+    notVisible:
+      id: "aviso-ciencia-de-preco"
+    timeout: 15000
+    label: "19.92 · a faixa some"
