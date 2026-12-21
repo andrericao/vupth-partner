@@ -1,4 +1,4 @@
-import { escolherAtendimentoAtual } from "../atendimentoAtual";
+import { CARENCIA_DA_COPIA_MS, copiaVencida, escolherAtendimentoAtual } from "../atendimentoAtual";
 
 // 🔴 BLOQUEIO DO MVP (08/09, terceira vez): "continua a falta de opção de
 // finalizar o serviço".
@@ -78,5 +78,26 @@ describe("escolherAtendimentoAtual — a lista de espera como terceira fonte", (
   it("lista ausente ou vazia não quebra nada", () => {
     expect(escolherAtendimentoAtual(null, local, [])).toBe(local);
     expect(escolherAtendimentoAtual(null, local, undefined)).toBe(local);
+  });
+});
+
+// atendimento-travado (Andre, 20/12): a copia de um atendimento que ja terminou ficava presa na tela.
+describe("copiaVencida", () => {
+  const depois = CARENCIA_DA_COPIA_MS;
+  const vazio = { current_attendance: null, waiting_list: [{ id: "b", status: "SCHEDULED" } as any] };
+
+  it("fila nova sem ninguem em atendimento derruba a copia, passada a carencia", () => {
+    expect(copiaVencida(vazio, 0, depois)).toBe(true);
+    expect(copiaVencida(vazio, 0, depois - 1)).toBe(false);
+  });
+
+  it("com alguem em atendimento, no campo ou na lista, a copia nao e o problema", () => {
+    expect(copiaVencida({ current_attendance: doServidor }, 0, depois)).toBe(false);
+    expect(copiaVencida({ waiting_list: [{ id: "a", status: "PAUSED" } as any] }, 0, depois)).toBe(false);
+  });
+
+  it("sem copia, ou sem o profissional na fila, nada muda", () => {
+    expect(copiaVencida(vazio, null, depois)).toBe(false);
+    expect(copiaVencida(undefined, 0, depois)).toBe(false);
   });
 });

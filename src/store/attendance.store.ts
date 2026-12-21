@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { CorpoDoInicio } from "@lib/codigoDeInicio";
 import { PAGINA_DO_HISTORICO } from "@lib/tetoDeBusca";
 import { api } from "@lib/api";
-import { normalizarAtendimento } from "@lib/atendimentoAtual";
+import { atendimentoDaResposta } from "@lib/atendimentoAtual";
 import type {
   AttendanceInProgress,
   AttendanceHistoryItem,
@@ -44,6 +44,8 @@ type AttendanceState = {
    * que o proprio servidor deu ao dizer "comecou".
    */
   atendimentoIniciado: AttendanceInProgress | null;
+  /** Quando a copia acima foi guardada (ver copiaVencida). */
+  atendimentoGuardadoEm: number | null;
   startAttendance: (attendanceId: string, corpo?: CorpoDoInicio) => Promise<AttendanceInProgress>;
   /**
    * pagamento-pix (adendo 1a0616c): `pagamentoRecebido` e a resposta do "O
@@ -56,6 +58,8 @@ type AttendanceState = {
   ) => Promise<string | null>;
   pauseAttendance: (attendanceId: string) => Promise<void>;
   resumeAttendance: (attendanceId: string) => Promise<AttendanceInProgress>;
+  /** O servidor disse que este atendimento nao esta mais em curso: a rede local o esquece. */
+  esquecerAtendimento: (attendanceId: string) => void;
   markLate: (attendanceId: string) => Promise<void>;
   undoLate: (attendanceId: string) => Promise<void>;
   removeFromQueue: (attendanceId: string) => Promise<void>;
@@ -68,6 +72,7 @@ type AttendanceState = {
 
 export const useAttendanceStore = create<AttendanceState>((set) => ({
   atendimentoIniciado: null,
+  atendimentoGuardadoEm: null,
   professionals: [],
   establishmentData: null,
   history: [],
@@ -127,7 +132,7 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
       : await api.patch(`/attendances/${attendanceId}/start`);
     // NORMALIZA antes de guardar: este payload vai alimentar o card, e o card
     // fala a lingua do snapshot da fila. Guardar cru foi o que deu tela branca.
-    set({ atendimentoIniciado: normalizarAtendimento({ ...data, id: data?.id ?? attendanceId }) as any });
+    set({ atendimentoIniciado: atendimentoDaResposta(data, attendanceId) as any, atendimentoGuardadoEm: Date.now() });
     return data;
   },
 
@@ -155,21 +160,24 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
     // montava por ela dizendo "ATENDENDO AGORA" e oferecendo "Pausar" para um
     // atendimento JA pausado — e o segundo toque batia num backend que recusa.
     // A memoria so serve para preencher o silencio se ela souber a verdade.
-    set({
-      atendimentoIniciado: normalizarAtendimento({
-        ...data,
-        id: data?.id ?? attendanceId,
-        status: data?.status ?? "PAUSED",
-      }) as any,
-    });
+    set((s) => ({
+      atendimentoIniciado: atendimentoDaResposta(data, attendanceId, s.atendimentoIniciado as any, "PAUSED") as any,
+      atendimentoGuardadoEm: Date.now(),
+    }));
     return data;
   },
 
   resumeAttendance: async (attendanceId) => {
     const { data } = await api.patch(`/attendances/${attendanceId}/resume`);
-    set({ atendimentoIniciado: normalizarAtendimento({ ...data, id: data?.id ?? attendanceId }) as any });
+    set((s) => ({
+      atendimentoIniciado: atendimentoDaResposta(data, attendanceId, s.atendimentoIniciado as any, "IN_PROGRESS") as any,
+      atendimentoGuardadoEm: Date.now(),
+    }));
     return data;
   },
+
+  esquecerAtendimento: (attendanceId) =>
+    set((s) => (s.atendimentoIniciado?.id === attendanceId ? { atendimentoIniciado: null } : {})),
 
   // Cliente nao chegou a tempo (#19): SCHEDULED -> LATE, cai 1 posicao mas
   // continua na fila. Repetir derruba mais; undoLate volta a SCHEDULED.
