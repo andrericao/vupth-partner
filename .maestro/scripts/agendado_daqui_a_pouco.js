@@ -20,6 +20,16 @@ var servicos = pedir("GET", "/professional/" + prof.id + "/service-items", null,
 var recursos = pedir("GET", "/features/me", null, tokenProf);
 output.CODIGO_LIGADO = recursos && recursos.enabled && recursos.enabled.indexOf("codigo_de_inicio") >= 0 ? "1" : "0";
 
+// Log 2026-12-21_101819 (22.01): o servidor recusa o horario fora da agenda do profissional
+// (422 INTENTION_OUTSIDE_PROFESSIONAL_HOURS). O profissional novo da rodada nao tem agenda:
+// a semana inteira, 24 h, e hoje aberto a partir dela (hoje no fuso de Brasilia).
+var dias = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+pedir("PUT", "/professional/me/hours/weekly", {
+  days: dias.map(function (d) { return { day: d, closed: false, opens: "00:00", closes: "00:00" }; })
+}, tokenProf);
+var hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+pedir("POST", "/professional/me/hours/open", { repeat_default: true, from: hoje, to: hoje }, tokenProf);
+
 // O e-mail leva a hora: a etapa repetida cria outro cliente, sem cair no "ja esta na fila".
 var email = "client_" + TAG + "_" + String(Date.now()).slice(-6) + "@teste.com";
 output.AGENDADO = "Agendado" + String(Date.now()).slice(-6);
