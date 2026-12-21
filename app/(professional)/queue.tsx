@@ -65,6 +65,7 @@ import { SolicitacoesCard } from "@components/SolicitacoesCard";
 import { resumoDeSolicitacoes } from "@lib/cutRequests";
 import { escolherAtendimentoAtual } from "@lib/atendimentoAtual";
 import { finalizarAtendimento } from "@lib/finalizar";
+import { motivoDoBloqueio, type AcaoDoAtendimento } from "@lib/motivoDoBloqueio";
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
 import { fechaFilaAoSair, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
 import { ClosingPrompt } from "@components/ClosingPrompt";
@@ -340,7 +341,7 @@ export default function ProfessionalQueueScreen() {
   const { data, isLoading, refetch } = useQueuePolling(establishmentId ?? null);
   const {
     startAttendance, finishAttendance, pauseAttendance, resumeAttendance,
-    markLate, removeFromQueue, promoteAttendance, atendimentoIniciado,
+    markLate, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
   } = useAttendanceStore();
 
   const intervals = useIntervalStore((s) => s.intervals);
@@ -671,6 +672,30 @@ export default function ProfessionalQueueScreen() {
     }
   };
 
+  // atendimento-travado (Andre, 20/12): o servidor recusou? Diz o motivo e o codigo; se o atendimento ja
+  // acabou (em outro aparelho, por exemplo), o card sai da tela em vez de ficar preso.
+  const agirNoAtendimento = async (acao: AcaoDoAtendimento, id: string, fn: () => Promise<any>) => {
+    try {
+      await fn();
+    } catch (error: any) {
+      const nova = await refetch();
+      const eu = nova.isError ? undefined : nova.data?.professionals?.find((p) => p.id === professional?.id);
+      const emCurso = escolherAtendimentoAtual(eu?.current_attendance, null, eu?.waiting_list);
+      const { titulo, mensagem, encerrado } = motivoDoBloqueio(
+        error,
+        acao,
+        eu ? (emCurso?.id === id ? emCurso.status : null) : undefined
+      );
+      if (encerrado) {
+        esquecerAtendimento(id);
+        clearAttendanceStart(id);
+      }
+      Alert.alert(titulo, mensagem);
+      return false;
+    }
+    return true;
+  };
+
   // finalizar-e-depois-receber (Andre, 22/10): todo Finalizar passa por aqui. O
   // corte e finalizado NA HORA, sem corpo; so depois vem "Recebeu o pagamento?".
   // Recebi -> o payment/confirm (PAID).
@@ -710,8 +735,9 @@ export default function ProfessionalQueueScreen() {
     const doStart = () =>
       handleAction(async () => {
         if (currentAttendance) {
-          await finalizarComPagamento(currentAttendance.id);
-          clearAttendanceStart(currentAttendance.id);
+          const atual = currentAttendance.id;
+          if (!(await agirNoAtendimento("finalizar", atual, () => finalizarComPagamento(atual)))) return;
+          clearAttendanceStart(atual);
         }
         const iniciou = await iniciarAtendimento({
           att,
@@ -868,15 +894,18 @@ export default function ProfessionalQueueScreen() {
     // posicao, e quem esta sendo atendido nao tem posicao na espera.
     else if (action === "finalizar")
       handleAction(async () => {
-        await finalizarAtendimento(att.id, att.status === "PAUSED", {
-          retomar: resumeAttendance,
-          finalizar: finalizarComPagamento,
-        });
+        const finalizou = await agirNoAtendimento("finalizar", att.id, () =>
+          finalizarAtendimento(att.id, att.status === "PAUSED", {
+            retomar: resumeAttendance,
+            finalizar: finalizarComPagamento,
+          })
+        );
+        if (!finalizou) return;
         clearAttendanceStart(att.id);
         void pedirFeedbackDoApp("profissional");
       });
-    else if (action === "pausar") handleAction(() => pauseAttendance(att.id));
-    else if (action === "retomar") handleAction(() => resumeAttendance(att.id));
+    else if (action === "pausar") handleAction(() => agirNoAtendimento("pausar", att.id, () => pauseAttendance(att.id)));
+    else if (action === "retomar") handleAction(() => agirNoAtendimento("retomar", att.id, () => resumeAttendance(att.id)));
   };
 
   const handleFinishMeal = async (m: Interval) => {
@@ -1128,21 +1157,10 @@ export default function ProfessionalQueueScreen() {
             >
             <ServingCard
               attendance={currentAttendance}
-              onFinish={() =>
-                handleAction(async () => {
-                  // Pausado nao finaliza (S36): retoma e finaliza, em vez de
-                  // deixar o profissional preso num botao que e recusado.
-                  await finalizarAtendimento(
-                    currentAttendance.id,
-                    currentAttendance.status === "PAUSED",
-                    { retomar: resumeAttendance, finalizar: finalizarComPagamento }
-                  );
-                  clearAttendanceStart(currentAttendance.id);
-                  void pedirFeedbackDoApp("profissional");
-                })
-              }
-              onPause={() => handleAction(() => pauseAttendance(currentAttendance.id))}
-              onResume={() => handleAction(() => resumeAttendance(currentAttendance.id))}
+              // Os botoes e o menu fazem o mesmo. Pausado nao finaliza (S36): retoma e finaliza.
+              onFinish={() => runMenuAction("finalizar", currentAttendance)}
+              onPause={() => runMenuAction("pausar", currentAttendance)}
+              onResume={() => runMenuAction("retomar", currentAttendance)}
             />
             </Pressable>
           )}

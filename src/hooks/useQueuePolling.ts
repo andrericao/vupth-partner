@@ -5,6 +5,8 @@ import { lerUltimaFila, salvarUltimaFila } from "@lib/ultimaFila";
 import { intervaloDaFilaAoVivo } from "@lib/pollingFila";
 import type { EstablishmentWithProfessionals } from "@lib/types";
 import { useQueueSocket } from "@hooks/useQueueSocket";
+import { copiaVencida } from "@lib/atendimentoAtual";
+import { useAttendanceStore } from "@store/attendance.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { useWsDiagnosticsStore } from "@store/wsDiagnostics.store";
 import { resumirAtendimento, linhaDoResumo } from "@lib/snapshotDiag";
@@ -41,6 +43,7 @@ export function useProfessionalsWithQueueQuery(establishmentId: string | null) {
   return useQuery({
     queryKey,
     queryFn: async () => {
+      const buscadaEm = Date.now();
       const { data } = await api.get<EstablishmentWithProfessionals>(
         `/establishment/id/${establishmentId}/professionals-with-queue`
       );
@@ -50,6 +53,12 @@ export function useProfessionalsWithQueueQuery(establishmentId: string | null) {
       useWsDiagnosticsStore
         .getState()
         .marcarSnapshot("GET", linhaDoResumo("GET", resumirAtendimento(data, meuId)));
+      // So o GET decide: o broadcast do socket pode vir incompleto (ver broadcastSuspeito).
+      const { atendimentoIniciado, atendimentoGuardadoEm, esquecerAtendimento } = useAttendanceStore.getState();
+      const eu = data?.professionals?.find((p) => p.id === meuId);
+      if (atendimentoIniciado && copiaVencida(eu, atendimentoGuardadoEm, buscadaEm)) {
+        esquecerAtendimento(atendimentoIniciado.id);
+      }
       if (establishmentId) void salvarUltimaFila(establishmentId, data);
       return data;
     },
