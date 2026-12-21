@@ -90,7 +90,7 @@ export function pedeCodigo(att: { has_app?: boolean | null }, ligado: boolean): 
 
 /**
  * Inicia o atendimento: direto, ou pelo codigo quando ele e pedido. true = iniciou.
- * A chave fica ate 5 min no cache: se o servidor ja exige o codigo (START_CODE_REQUIRED), o app
+ * A chave fica ate 5 min no cache: se o servidor ja exige o codigo, o app
  * pede na hora, em vez de mostrar um erro sem saida.
  */
 export async function iniciarAtendimento(opcoes: {
@@ -105,13 +105,9 @@ export async function iniciarAtendimento(opcoes: {
     await iniciar();
     return true;
   } catch (error: any) {
-    const data = error?.response?.data;
-    if (data?.code === "START_CODE_REQUIRED") return pedirCodigo();
-    if (data?.code === "START_BEFORE_APPOINTMENT" && !ligado) {
-      // A mensagem do servidor manda pedir o codigo, que esta escondido.
-      const message = `Ainda não é a hora marcada${horaMarcada(data)}. Inicie quando chegar a hora.`;
-      throw { response: { status: error.response.status, data: { message } } };
-    }
+    // Desligado, o servidor deixa iniciar antes da hora (DEC-378): estes dois so vem se ligaram agora.
+    const code = error?.response?.data?.code;
+    if (!ligado && (code === "START_CODE_REQUIRED" || code === "START_BEFORE_APPOINTMENT")) return pedirCodigo();
     throw error;
   }
 }

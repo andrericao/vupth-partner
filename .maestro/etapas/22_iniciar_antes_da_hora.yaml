@@ -1,0 +1,57 @@
+# iniciar-antes-sem-codigo (DEC-378): com o codigo de inicio desligado, o profissional inicia o
+# agendado antes da hora marcada, sem codigo e sem aviso. Com o codigo ligado vale a DEC-313, e a
+# 05a cobre o modal: aqui so se cria o agendado.
+appId: ${APP_ID}
+---
+- runScript:
+    file: ../scripts/agendado_daqui_a_pouco.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      TAG: ${output.TAG}
+    label: "22.01 · o cliente marca para daqui a 14 minutos (API)"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "22.02 · toca em aba-fila"
+- extendedWaitUntil:
+    visible: ${output.AGENDADO}
+    timeout: 60000
+    label: "22.03 · o agendado entra na fila"
+- runFlow:
+    when:
+      true: "${output.CODIGO_LIGADO != '1'}"
+    label: "22.04 · codigo desligado: inicia antes da hora"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Iniciar próximo"
+          label: "22.05 · toca em Iniciar proximo, antes da hora"
+      - extendedWaitUntil:
+          visible: "Finalizar"
+          timeout: 20000
+          label: "22.06 · o atendimento comeca"
+      - assertNotVisible:
+          id: "codigo-de-inicio"
+          label: "22.07 · sem modal do codigo"
+      - assertNotVisible:
+          text: "Ainda não é a hora marcada.*"
+          label: "22.08 · sem aviso da hora"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: iniciar-antes-da-hora
+            O_QUE: o agendado em atendimento antes da hora marcada, sem codigo (DEC-378)
+          label: "22.09 · print do atendimento iniciado"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Finalizar"
+          label: "22.10 · toca em Finalizar"
+      - runFlow:
+          file: ../apoio/responder_pagamento.yaml
+          env:
+            RESPOSTA: "Recebi"
+          label: "22.11 · pix · Recebi"
+      - extendedWaitUntil:
+          notVisible: ${output.AGENDADO}
+          timeout: 20000
+          label: "22.12 · o atendimento sai da fila"
