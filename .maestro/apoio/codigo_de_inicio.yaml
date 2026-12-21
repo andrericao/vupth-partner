@@ -1,6 +1,6 @@
 # codigo-de-inicio (PAR-2, DEC-303, PR #189): o "Iniciar" de cliente com app abre o modal
-# "Codigo do cliente". A bateria nao tem o codigo do cliente: inicia "sem codigo", com o
-# motivo de teste. Cliente sem app (has_app=false) inicia direto e isto nao faz nada.
+# "Codigo do cliente". A bateria nao tem o codigo do cliente: inicia "sem codigo", sem
+# motivo (DEC-441). Cliente sem app (has_app=false) inicia direto e isto nao faz nada.
 # Rode logo depois de tocar em "Iniciar proximo" (ou "Iniciar").
 appId: ${APP_ID}
 ---
@@ -24,10 +24,6 @@ appId: ${APP_ID}
             O_QUE: o modal do codigo do cliente, com Cliente sem app e Iniciar sem codigo (DEC-303)
       - tapOn:
           id: "codigo-de-inicio-sem-codigo"
-      - tapOn:
-          id: "codigo-de-inicio-motivo"
-      - inputText: "teste automatico da bateria"
-      - hideKeyboard
       - tapOn:
           id: "codigo-de-inicio-sem-codigo-confirmar"
       - extendedWaitUntil:

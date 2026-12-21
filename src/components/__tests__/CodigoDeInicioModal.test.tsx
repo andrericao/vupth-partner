@@ -9,6 +9,9 @@ function montar(iniciar = jest.fn().mockResolvedValue(undefined)) {
   return { iniciar, aoTerminar };
 }
 
+// O waitFor espera ate 5 s, o mesmo teto padrao do teste: no PC ocupado o primeiro render estourava.
+jest.setTimeout(20000);
+
 describe("CodigoDeInicioModal", () => {
   it("so inicia com 3 digitos e manda o codigo", async () => {
     const { iniciar, aoTerminar } = montar();
@@ -39,7 +42,7 @@ describe("CodigoDeInicioModal", () => {
     expect(aoTerminar).not.toHaveBeenCalled();
   });
 
-  it("bloqueado: so sobra iniciar sem codigo, com motivo", async () => {
+  it("bloqueado: so sobra iniciar sem codigo, e nao ha motivo a dar (DEC-441)", async () => {
     const iniciar = jest
       .fn()
       .mockRejectedValueOnce(erro({ code: "START_CODE_LOCKED" }))
@@ -47,20 +50,19 @@ describe("CodigoDeInicioModal", () => {
     const { aoTerminar } = montar(iniciar);
     fireEvent.changeText(screen.getByTestId("codigo-de-inicio-campo"), "999");
     fireEvent.press(screen.getByTestId("codigo-de-inicio-iniciar"));
-    expect(await screen.findByTestId("codigo-de-inicio-motivo", {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByTestId("codigo-de-inicio-erro", {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByTestId("codigo-de-inicio-voltar")).toBeNull();
-    fireEvent.changeText(screen.getByTestId("codigo-de-inicio-motivo"), "  sem bateria ");
     fireEvent.press(screen.getByTestId("codigo-de-inicio-sem-codigo-confirmar"));
     await waitFor(() => expect(aoTerminar).toHaveBeenCalledWith(true), { timeout: 5000 });
-    expect(iniciar).toHaveBeenLastCalledWith({ without_code_reason: "sem bateria" });
+    expect(iniciar).toHaveBeenLastCalledWith({ without_code: true, without_code_reason: "Sem código" });
   });
 
-  it("iniciar sem codigo pede motivo e da para voltar", () => {
+  it("iniciar sem codigo avisa que o cliente pode contestar, sem campo nenhum, e da para voltar", () => {
     const { iniciar } = montar();
     fireEvent.press(screen.getByTestId("codigo-de-inicio-sem-codigo"));
     expect(screen.getByText(/Ana será avisado e pode contestar/)).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId("codigo-de-inicio-motivo"), "ab");
-    fireEvent.press(screen.getByTestId("codigo-de-inicio-sem-codigo-confirmar"));
+    expect(screen.queryByTestId("codigo-de-inicio-motivo")).toBeNull();
+    expect(screen.queryByTestId("codigo-de-inicio-campo")).toBeNull();
     expect(iniciar).not.toHaveBeenCalled();
     fireEvent.press(screen.getByTestId("codigo-de-inicio-voltar"));
     expect(screen.getByTestId("codigo-de-inicio-campo")).toBeTruthy();
