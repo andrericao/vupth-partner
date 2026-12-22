@@ -44,6 +44,19 @@ appId: ${APP_ID}
     visible: "Reabrir fila"
     timeout: 20000
     label: "05.35 · espera Reabrir fila"
+# DEC-37 (casos-de-teste-por-recurso, PAR-19): a fila fechou sem ninguem ativo (a 05a terminou
+# com a fila vazia), entao o Backend pos Fora na hora (UpdateAcceptingNewUseCase, auto-OFF);
+# a tela tem de mostrar. O Reabrir abaixo volta a Trabalhando (coerenciaFila).
+- extendedWaitUntil:
+    visible: "Você está: Fora.*"
+    timeout: 20000
+    label: "05.35a · DEC-37 · fechar sem ninguem ativo vira Fora"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: 05.35b_fechar-fila-vira-fora
+      O_QUE: "Fila fechada sem ninguem ativo: o status vira Fora na hora (DEC-37)"
+    label: "05.35b · print do Fora"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     text: "Reabrir fila"
