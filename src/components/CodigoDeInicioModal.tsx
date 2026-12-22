@@ -47,8 +47,9 @@ export function CodigoDeInicioModal({ cliente, iniciar, aoTerminar }: Props) {
 
   const iniciandoSemCodigo = semCodigo || travado;
 
+  // espaco-botoes-modal-codigo (22/12): o gap-3 do rodape do ModalBase nao alcanca os botoes dentro desta View.
   const rodape = iniciandoSemCodigo ? (
-    <View>
+    <View className="gap-3">
       <NwButton
         title="Iniciar sem código"
         testID="codigo-de-inicio-sem-codigo-confirmar"
@@ -69,7 +70,7 @@ export function CodigoDeInicioModal({ cliente, iniciar, aoTerminar }: Props) {
       )}
     </View>
   ) : (
-    <View>
+    <View className="gap-3">
       <NwButton
         title="Iniciar"
         testID="codigo-de-inicio-iniciar"
