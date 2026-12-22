@@ -3,7 +3,7 @@
 // Tudo e idempotente — se a etapa anterior passou, o que ela criou pelo app e
 // reaproveitado; se falhou, o preparo cria o que faltou.
 //
-// Entradas (env do runScript): API, SENHA, TAG, ETAPA (1..8)
+// Entradas (env do runScript): API, SENHA, TAG, ETAPA (1..8), QUEM (opcional: a etapa que chama)
 // Saidas: output.CLIENTE1 e output.CLIENTE2 nas etapas 6 e 8 (o historico)
 
 var etapa = parseInt(ETAPA, 10);
@@ -159,7 +159,10 @@ if (etapa >= 5 || so04b) {
 // Clientes proprios do preparo (sufixo h): nao dependem de a 05 ter passado.
 function clienteNaFila(n) {
   var nome = "Cliente" + n + "h" + TAG;
-  var token = conta("client_" + TAG + "_h" + n + "_e" + etapa + "@teste.com");
+  // Bateria 2026-12-21_215323: a 21 e a 24 chamam o preparo como etapa 6 e pegavam o cliente
+  // da 06, ja com pagamento pendente (409 PAYMENT_PENDING). QUEM separa o cliente de cada uma.
+  var quem = typeof QUEM !== "undefined" && QUEM ? String(QUEM) : String(etapa);
+  var token = conta("client_" + TAG + "_h" + n + "_e" + quem + "@teste.com");
   pedir("PATCH", "/profile/general-infos", { first_name: nome }, token);
   var at = pedir("POST", "/attendances", {
     professionalId: prof.id,

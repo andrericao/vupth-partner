@@ -30,6 +30,7 @@ env:
     env:
       TAG: ${output.TAG}
       ETAPA: "6"
+      QUEM: "24"
     label: "24.A6 · preparo pela API (o que as etapas anteriores deixariam)"
 - runFlow:
     file: ../apoio/abrir_com_ota.yaml
