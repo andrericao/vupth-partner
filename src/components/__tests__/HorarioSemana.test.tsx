@@ -28,6 +28,58 @@ describe("DiaDaSemanaLinha", () => {
   });
 });
 
+// agenda-recolhida (DEC-452): na Minha agenda os dias ficam recolhidos e abrem ao toque.
+describe("DiaDaSemanaLinha recolhivel", () => {
+  const SEG = { day: "MONDAY" as const, closed: false, opens: "08:00", closes: "18:00" };
+
+  it("comeca recolhido: so o nome e o resumo, sem os campos", () => {
+    const view = render(<DiaDaSemanaLinha dia={SEG} onChange={jest.fn()} recolhivel />);
+    expect(view.getByText("Segunda")).toBeTruthy();
+    expect(view.getByTestId("dia-MONDAY-resumo").props.children).toBe("08:00 às 18:00");
+    expect(view.queryByLabelText("Segunda abre")).toBeNull();
+  });
+
+  it("o toque no dia abre os campos e o segundo toque fecha", () => {
+    const onChange = jest.fn();
+    const view = render(<DiaDaSemanaLinha dia={SEG} onChange={onChange} recolhivel />);
+    fireEvent.press(view.getByTestId("dia-MONDAY-titulo"));
+    fireEvent.changeText(view.getByLabelText("Segunda abre"), "0900");
+    expect(onChange).toHaveBeenCalledWith({ ...SEG, opens: "09:00" });
+    fireEvent.press(view.getByTestId("dia-MONDAY-titulo"));
+    expect(view.queryByLabelText("Segunda abre")).toBeNull();
+  });
+
+  it("o interruptor fica visivel recolhido; dia fechado diz Fechado e nao abre", () => {
+    const onChange = jest.fn();
+    const view = render(<DiaDaSemanaLinha dia={SEG} onChange={onChange} recolhivel />);
+    fireEvent(view.getByLabelText("Segunda aberto"), "valueChange", false);
+    expect(onChange).toHaveBeenCalledWith({ ...SEG, closed: true });
+
+    view.rerender(
+      <DiaDaSemanaLinha dia={{ day: "MONDAY", closed: true, opens: null, closes: null }} onChange={onChange} recolhivel />
+    );
+    expect(view.getByTestId("dia-MONDAY-resumo").props.children).toBe("Fechado");
+    fireEvent.press(view.getByTestId("dia-MONDAY-titulo"));
+    expect(view.queryByLabelText("Segunda abre")).toBeNull();
+  });
+
+  it("dia em branco diz Sem horario e, depois de tentar salvar, abre sozinho", () => {
+    const vazio = { day: "TUESDAY" as const, closed: false, opens: "", closes: "" };
+    const view = render(<DiaDaSemanaLinha dia={vazio} onChange={jest.fn()} recolhivel />);
+    expect(view.getByTestId("dia-TUESDAY-resumo").props.children).toBe("Sem horário");
+    expect(view.queryByLabelText("Terça abre")).toBeNull();
+
+    view.rerender(<DiaDaSemanaLinha dia={vazio} onChange={jest.fn()} recolhivel tentou />);
+    expect(view.getByLabelText("Terça abre")).toBeTruthy();
+  });
+
+  it("horario mal digitado tambem abre depois de tentar salvar", () => {
+    const errado = { day: "WEDNESDAY" as const, closed: false, opens: "25:00", closes: "18:00" };
+    const view = render(<DiaDaSemanaLinha dia={errado} onChange={jest.fn()} recolhivel tentou />);
+    expect(view.getByLabelText("Quarta abre")).toBeTruthy();
+  });
+});
+
 describe("DataEspecialForm", () => {
   const HOJE = "2026-09-17";
 

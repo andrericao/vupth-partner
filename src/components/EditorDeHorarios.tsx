@@ -48,6 +48,8 @@ type Props = {
   /** A linha abaixo de "Semana". */
   textoDaSemana: string;
   mensagemSemanaSalva: string;
+  /** agenda-recolhida (DEC-452): os dias da semana ficam recolhidos e abrem ao toque. */
+  diasRecolhidos?: boolean;
 };
 
 export function EditorDeHorarios({
@@ -59,6 +61,7 @@ export function EditorDeHorarios({
   avisoSemCadastro,
   textoDaSemana,
   mensagemSemanaSalva,
+  diasRecolhidos = false,
 }: Props) {
   const { cores } = useTema();
   const [estado, setEstado] = useState<"carregando" | "semana" | "sem-rota" | "erro">("carregando");
@@ -201,6 +204,7 @@ export function EditorDeHorarios({
             onChange={trocarDia}
             tentou={tentou}
             primeiroRef={d.day === diaDoPrimeiroVazio ? primeiroVazio : undefined}
+            recolhivel={diasRecolhidos}
           />
         ))}
         {primeiroAberto && (

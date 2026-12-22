@@ -1,5 +1,6 @@
 import { useState, type Ref } from "react";
-import { View, Text, Switch, type TextInput } from "react-native";
+import { View, Text, Switch, Pressable, type TextInput } from "react-native";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
 
 import { NwInput } from "@components/nw/Input";
 import { NwButton } from "@components/nw/Button";
@@ -87,37 +88,86 @@ function Horarios({
   );
 }
 
-/** Uma linha da semana: o dia, o interruptor aberto/fechado e os horarios. */
+/** Resumo de um dia recolhido: "Fechado", "08:00 às 18:00" ou "Sem horário" (em branco). */
+export function resumoDoDia(dia: DiaSemanal): string {
+  if (!dia.closed && (emBranco(dia.opens) || emBranco(dia.closes))) return "Sem horário";
+  return descreverHorario(dia);
+}
+
+/**
+ * Uma linha da semana: o dia, o interruptor aberto/fechado e os horarios.
+ * agenda-recolhida (DEC-452): com `recolhivel`, os campos ficam escondidos e a
+ * linha mostra so o resumo; o toque no dia abre e fecha. Dia com erro depois de
+ * tentar salvar abre sozinho, para o profissional ver o que falta.
+ */
 export function DiaDaSemanaLinha({
   dia,
   onChange,
   tentou = false,
   primeiroRef,
+  recolhivel = false,
 }: {
   dia: DiaSemanal;
   onChange: (dia: DiaSemanal) => void;
   tentou?: boolean;
   primeiroRef?: Ref<TextInput>;
+  recolhivel?: boolean;
 }) {
-  const { interruptor } = useTema();
+  const tema = useTema();
+  const { interruptor } = tema;
   const nome = nomeDoDia(dia.day);
+  const [aberto, setAberto] = useState(false);
+  const comErro = tentou && !!erroDoDia(dia);
+  const mostraCampos = !dia.closed && (!recolhivel || aberto || comErro);
+  const Seta = mostraCampos ? ChevronUp : ChevronDown;
+
+  const interruptorDoDia = (
+    <Switch
+      value={!dia.closed}
+      onValueChange={(abre) => onChange({ ...dia, closed: !abre })}
+      accessibilityLabel={`${nome} aberto`}
+      {...interruptor}
+    />
+  );
+
   return (
-    <View className="bg-vupth-surface rounded-card p-4 gap-2">
-      <View className="flex-row items-center justify-between">
-        <Text className="font-heading text-base text-vupth-textPrimary">{nome}</Text>
-        <View className="flex-row items-center gap-2">
-          <Text className="font-body text-sm text-vupth-textSecondary">
-            {dia.closed ? "Fechado" : "Aberto"}
-          </Text>
-          <Switch
-            value={!dia.closed}
-            onValueChange={(aberto) => onChange({ ...dia, closed: !aberto })}
-            accessibilityLabel={`${nome} aberto`}
-            {...interruptor}
-          />
+    <View testID={recolhivel ? `dia-${dia.day}` : undefined} className="bg-vupth-surface rounded-card p-4 gap-2">
+      {recolhivel ? (
+        <View className="flex-row items-center justify-between gap-3">
+          <Pressable
+            testID={`dia-${dia.day}-titulo`}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: mostraCampos, disabled: dia.closed }}
+            accessibilityLabel={`${nome}, ${resumoDoDia(dia)}`}
+            disabled={dia.closed}
+            onPress={() => setAberto((v) => !v)}
+            className="flex-1 flex-row items-center gap-2"
+          >
+            <View className="flex-1">
+              <Text className="font-heading text-base text-vupth-textPrimary">{nome}</Text>
+              <Text
+                testID={`dia-${dia.day}-resumo`}
+                className={`font-body text-sm ${comErro ? "text-vupth-danger" : "text-vupth-textSecondary"}`}
+              >
+                {resumoDoDia(dia)}
+              </Text>
+            </View>
+            {!dia.closed && <Seta size={18} color={tema.cores.textSecondary} />}
+          </Pressable>
+          {interruptorDoDia}
         </View>
-      </View>
-      {!dia.closed && (
+      ) : (
+        <View className="flex-row items-center justify-between">
+          <Text className="font-heading text-base text-vupth-textPrimary">{nome}</Text>
+          <View className="flex-row items-center gap-2">
+            <Text className="font-body text-sm text-vupth-textSecondary">
+              {dia.closed ? "Fechado" : "Aberto"}
+            </Text>
+            {interruptorDoDia}
+          </View>
+        </View>
+      )}
+      {mostraCampos && (
         <Horarios
           rotulo={nome}
           opens={dia.opens ?? ""}

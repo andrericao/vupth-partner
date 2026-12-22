@@ -58,6 +58,7 @@ export default function AgendaScreen() {
             avisoSemCadastro="Você ainda não montou a sua agenda: por enquanto vale o horário da loja. Ajuste os dias e horários e salve."
             textoDaSemana="Vale para todas as semanas e tem de caber no horário da loja. Dia fechado: o cliente não agenda com você nesse dia."
             mensagemSemanaSalva="A sua agenda da semana foi atualizada."
+            diasRecolhidos
           />
         </View>
       </ScrollView>
