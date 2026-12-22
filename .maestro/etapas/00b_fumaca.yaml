@@ -110,19 +110,18 @@ tags:
     waitToSettleTimeoutMs: 3000
     text: "OK"
     label: "00b.15c · fecha o aviso"
-# abrir-dia-sem-semana (PAR-6, BAK dce1562): a conta nao montou a semana, entao o dia abre
-# so para solicitacoes, e a tela avisa. Log 2026-11-06_100733: antes o Backend recusava.
+# abertura-de-agenda-por-calendario (DEC-467) e DEC-460: o dia liberado aceita agendamento direto
+# (nao vira solicitacao), entao o aviso "so chegam solicitacoes" nao aparece mais. Confere o dia liberado.
 - extendedWaitUntil:
-    visible:
-      id: "agenda-so-solicitacoes"
+    visible: "Dia [0-9]+, liberado"
     timeout: 20000
-    label: "00b.15a · avisa que so chegam solicitacoes"
+    label: "00b.15a · o dia volta como Liberado"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
-      NOME: agenda-so-solicitacoes
-      O_QUE: "Minha agenda: dia aberto sem a semana montada, com o aviso de que so chegam solicitacoes"
-    label: "00b.15b · print para o Andre (agenda-so-solicitacoes)"
+      NOME: agenda-dia-liberado
+      O_QUE: "Minha agenda: depois de Salvar e Liberar, o dia aparece como Liberado (DEC-467)"
+    label: "00b.15b · print para o Andre (agenda-dia-liberado)"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-fila"
