@@ -1,13 +1,13 @@
 import { View, Text } from "react-native";
 import { SecaoRecolhivel } from "@components/SecaoRecolhivel";
-import { ListaDeDividas } from "@components/DividasDoRelatorio";
+import { ListaDeDividas } from "@components/DividasDoBalanco";
 import { itensDaDivida, type HistoricoDaDivida } from "@lib/dividaPorFora";
 import { formatarReais } from "@lib/dinheiro";
 import { abrirDialogo } from "@store/dialogo.store";
 
 /**
  * DEC-348: o historico de dividas e abatimentos fica nos periodos (dia, semana, mes), como
- * os atendimentos, com o mesmo modal da aba Dividas. Sem resposta do Backend, a secao some.
+ * os atendimentos, com o mesmo modal do Balanco. Sem resposta do Backend, a secao some.
  */
 export function HistoricoDeDividas({
   historico,

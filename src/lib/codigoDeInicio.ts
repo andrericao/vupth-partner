@@ -1,12 +1,14 @@
 // codigo-de-inicio (DEC-303, contrato do Backend de 10/12, PRs #146 e #147).
 // O cliente com app mostra um codigo de 3 digitos; o profissional digita para
-// iniciar. Sem o celular do cliente: "Iniciar sem código" com motivo (o cliente
-// e avisado e pode contestar). Cliente sem app: inicia sem corpo, como antes.
+// iniciar. Sem o celular do cliente: "Iniciar sem código", sem motivo (DEC-441): o
+// cliente e avisado e confirma ou contesta. Cliente sem app: inicia sem corpo, como antes.
 import { getApiErrorMessage } from "@lib/api";
 
-export type CorpoDoInicio = { code: string } | { without_code_reason: string } | undefined;
+export type CorpoDoInicio = { code: string } | typeof SEM_CODIGO | undefined;
 
-export const MOTIVO_MINIMO = 3;
+// DEC-441: o profissional nao da motivo. O without_code_reason fixo e so a ponte com o Backend que
+// ainda o exige (422 START_CODE_REQUIRED); sai quando a versao sem motivo estiver em producao.
+export const SEM_CODIGO = { without_code: true, without_code_reason: "Sem código" } as const;
 
 export function soDigitos(texto: string): string {
   return texto.replace(/\D/g, "").slice(0, 3);
@@ -16,19 +18,21 @@ export function codigoValido(codigo: string): boolean {
   return /^\d{3}$/.test(codigo);
 }
 
-export function motivoValido(motivo: string): boolean {
-  return motivo.trim().length >= MOTIVO_MINIMO;
-}
-
 export type ErroDoInicio = {
   mensagem: string;
   /** 5 erros: so sobra "Iniciar sem código". */
   travado: boolean;
-  /** O cliente tem app: precisa do codigo ou do motivo. */
+  /** O cliente tem app: precisa do codigo, ou de iniciar sem ele. */
   exigeCodigo: boolean;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+/** " (14:30)", ou nada quando o servidor nao diz a hora. */
+function horaMarcada(data: any): string {
+  const d = data?.available_at ? new Date(data.available_at) : null;
+  return d && !Number.isNaN(d.getTime()) ? ` (${pad(d.getHours())}:${pad(d.getMinutes())})` : "";
+}
 
 export function lerErroDoInicio(error: any): ErroDoInicio {
   const data = error?.response?.data;
@@ -51,10 +55,8 @@ export function lerErroDoInicio(error: any): ErroDoInicio {
     };
   }
   if (code === "START_BEFORE_APPOINTMENT") {
-    const d = data?.available_at ? new Date(data.available_at) : null;
-    const hora = d && !Number.isNaN(d.getTime()) ? ` (${pad(d.getHours())}:${pad(d.getMinutes())})` : "";
     return {
-      mensagem: `Ainda não é a hora marcada${hora}. Com o código do cliente, dá para começar antes.`,
+      mensagem: `Ainda não é a hora marcada${horaMarcada(data)}. Com o código de atendimento, dá para começar antes.`,
       travado: false,
       exigeCodigo: true,
     };
@@ -76,7 +78,34 @@ export function avisoDaResposta(tipo: string | null | undefined): { titulo: stri
   return null;
 }
 
-/** Pedir o codigo? So quando o cliente pode ter o app; has_app ausente (Backend antigo) = pede. */
-export function pedeCodigo(att: { has_app?: boolean | null }): boolean {
-  return att.has_app !== false;
+/**
+ * Pedir o codigo? So com a obrigatoriedade ligada (DEC-375) e quando o cliente pode ter o app;
+ * has_app ausente (Backend antigo) = pede.
+ */
+export function pedeCodigo(att: { has_app?: boolean | null }, ligado: boolean): boolean {
+  return ligado && att.has_app !== false;
+}
+
+/**
+ * Inicia o atendimento: direto, ou pelo codigo quando ele e pedido. true = iniciou.
+ * A chave fica ate 5 min no cache: se o servidor ja exige o codigo, o app
+ * pede na hora, em vez de mostrar um erro sem saida.
+ */
+export async function iniciarAtendimento(opcoes: {
+  att: { has_app?: boolean | null };
+  ligado: boolean;
+  iniciar: () => Promise<unknown>;
+  pedirCodigo: () => Promise<boolean>;
+}): Promise<boolean> {
+  const { att, ligado, iniciar, pedirCodigo } = opcoes;
+  if (pedeCodigo(att, ligado)) return pedirCodigo();
+  try {
+    await iniciar();
+    return true;
+  } catch (error: any) {
+    // Desligado, o servidor deixa iniciar antes da hora (DEC-378): estes dois so vem se ligaram agora.
+    const code = error?.response?.data?.code;
+    if (!ligado && (code === "START_CODE_REQUIRED" || code === "START_BEFORE_APPOINTMENT")) return pedirCodigo();
+    throw error;
+  }
 }

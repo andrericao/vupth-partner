@@ -126,18 +126,3 @@ export async function perguntarValorRecebido(
   });
   return escolha === 1 ? cheio : undefined;
 }
-
-export type Saldos = { aReceber: number; aPagar: number; saldo: number };
-
-/** Os saldos compensados do periodo (Relatorio); null quando o backend nao manda ou tudo e zero. */
-export function saldosDoRelatorio(
-  r: { to_receive_total?: number | null; to_pay_total?: number | null; net_total?: number | null } | null | undefined
-): Saldos | null {
-  if (!r) return null;
-  const aReceber = num(r.to_receive_total);
-  const aPagar = num(r.to_pay_total);
-  const saldo = num(r.net_total);
-  if (aReceber === null && aPagar === null && saldo === null) return null;
-  const s = { aReceber: aReceber ?? 0, aPagar: aPagar ?? 0, saldo: saldo ?? (aReceber ?? 0) - (aPagar ?? 0) };
-  return s.aReceber === 0 && s.aPagar === 0 && s.saldo === 0 ? null : s;
-}

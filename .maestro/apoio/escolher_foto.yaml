@@ -1,5 +1,6 @@
 # Grava a foto pela galeria (foto-pela-bateria, Andre 03/10). env: QUAL
-# (foto-perfil | foto-loja — o testID do FotoEditavel). O setup.sh empurrou a
+# (foto-perfil | foto-loja — o testID do FotoEditavel); INDICE (opcional): a posicao na
+# grade, 0 = a mais recente (a etapa 20 usa 1, o avatar). O setup.sh empurrou a
 # imagem de teste (apoio/foto_teste.png) para o celular; e a mais recente.
 # O seletor de fotos e do Android (o recorte e do app, foto-ux) — os seletores aceitam os dois
 # idiomas e as variacoes mais comuns.
@@ -22,7 +23,7 @@ appId: ${APP_ID}
       - tapOn:
           waitToSettleTimeoutMs: 3000
           text: "(Foto|Photo|Imagem|Image) .+"
-          index: 0
+          index: "${typeof INDICE !== 'undefined' && INDICE ? INDICE : 0}"
 # No emulador (Android 11, log 2026-10-11_013321, 08.36) o seletor e o
 # "Recent" do DocumentsUI: miniaturas sem texto. Toca na 1a da grade.
 - runFlow:

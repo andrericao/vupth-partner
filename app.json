@@ -46,7 +46,7 @@
     },
     "android": {
       "package": "com.vupth.partner",
-      "versionCode": 8,
+      "versionCode": 9,
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",

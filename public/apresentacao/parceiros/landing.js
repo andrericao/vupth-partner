@@ -7,9 +7,9 @@
   "use strict";
 
   const CONFIG = {
-    // O app na loja (DEC-266): so o selo oficial do Google Play, nos dois pontos da pagina,
+    // O app na loja (DEC-266): so o Google Play, nos dois pontos da pagina,
     // no lugar do antigo "Baixar para Android" (APK). O HTML ja traz o mesmo link: a pagina
-    // funciona igual sem JS e nunca mostra botao e selo juntos.
+    // funciona igual sem JS.
     linkDoPlay: "https://play.google.com/store/apps/details?id=com.vupth.partner",
     // O app no navegador (DEC-256/257).
     linkDoWeb: "https://parceiro.vupth.com",
@@ -73,7 +73,7 @@
     document.querySelectorAll('[data-link="cliente"]').forEach(function (a) {
       a.href = CONFIG.linkDoCliente;
     });
-    // iPhone (DEC-256/267): o selo do Google Play sai (CSS); fica o "Usar no navegador".
+    // iPhone (DEC-256/267): o botao do Google Play sai (CSS); fica o "Usar no navegador", cheio (DEC-366).
     if (iphone) document.body.classList.add("iphone");
     if (!CONFIG.promocaoPropria) {
       document.querySelectorAll('[data-card="promocao"] .em-breve').forEach(function (p) {

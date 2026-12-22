@@ -1,8 +1,8 @@
 import {
   avisoDaResposta,
   codigoValido,
+  iniciarAtendimento,
   lerErroDoInicio,
-  motivoValido,
   pedeCodigo,
   soDigitos,
 } from "../codigoDeInicio";
@@ -15,10 +15,6 @@ describe("codigoDeInicio", () => {
     expect(codigoValido("042")).toBe(true);
     expect(codigoValido("42")).toBe(false);
     expect(codigoValido("04a")).toBe(false);
-  });
-  it("motivo: ao menos 3 letras", () => {
-    expect(motivoValido("  ab ")).toBe(false);
-    expect(motivoValido("sem bateria")).toBe(true);
   });
   it("codigo errado usa a mensagem do servidor (tentativas restantes)", () => {
     expect(lerErroDoInicio(erro({ code: "START_CODE_INVALID", message: "Código errado. Restam 3 tentativas." }))).toEqual({
@@ -54,9 +50,56 @@ describe("codigoDeInicio", () => {
     expect(avisoDaResposta(undefined)).toBeNull();
   });
 
-  it("pede o codigo, salvo quando has_app e false", () => {
-    expect(pedeCodigo({ has_app: false })).toBe(false);
-    expect(pedeCodigo({ has_app: true })).toBe(true);
-    expect(pedeCodigo({})).toBe(true);
+  it("pede o codigo so com a obrigatoriedade ligada (DEC-375), salvo quando has_app e false", () => {
+    expect(pedeCodigo({ has_app: false }, true)).toBe(false);
+    expect(pedeCodigo({ has_app: true }, true)).toBe(true);
+    expect(pedeCodigo({}, true)).toBe(true);
+    expect(pedeCodigo({ has_app: true }, false)).toBe(false);
+    expect(pedeCodigo({}, false)).toBe(false);
+  });
+});
+
+describe("iniciarAtendimento (DEC-375)", () => {
+  const montar = (ligado: boolean, has_app = true, falha?: unknown) => {
+    const iniciar = falha ? jest.fn().mockRejectedValue(falha) : jest.fn().mockResolvedValue({});
+    const pedirCodigo = jest.fn().mockResolvedValue(true);
+    return { iniciar, pedirCodigo, rodar: () => iniciarAtendimento({ att: { has_app }, ligado, iniciar, pedirCodigo }) };
+  };
+
+  it("desligado: inicia direto, sem pedir o codigo", async () => {
+    const t = montar(false);
+    await expect(t.rodar()).resolves.toBe(true);
+    expect(t.iniciar).toHaveBeenCalledTimes(1);
+    expect(t.pedirCodigo).not.toHaveBeenCalled();
+  });
+
+  it("ligado: pede o codigo e devolve a resposta do modal; cliente sem app inicia direto", async () => {
+    const t = montar(true);
+    t.pedirCodigo.mockResolvedValueOnce(false);
+    await expect(t.rodar()).resolves.toBe(false);
+    expect(t.iniciar).not.toHaveBeenCalled();
+    const semApp = montar(true, false);
+    await expect(semApp.rodar()).resolves.toBe(true);
+    expect(semApp.pedirCodigo).not.toHaveBeenCalled();
+  });
+
+  it("ligaram agora e o app ainda nao sabe: o servidor exige e o codigo e pedido", async () => {
+    const t = montar(false, true, erro({ code: "START_CODE_REQUIRED" }));
+    await expect(t.rodar()).resolves.toBe(true);
+    expect(t.pedirCodigo).toHaveBeenCalledTimes(1);
+  });
+
+  it("antes da hora marcada: so pede o codigo se o app achava que estava desligado (DEC-378)", async () => {
+    const e = erro({ code: "START_BEFORE_APPOINTMENT" }, 409);
+    const t = montar(false, true, e);
+    await expect(t.rodar()).resolves.toBe(true);
+    expect(t.pedirCodigo).toHaveBeenCalledTimes(1);
+    // ligado e cliente sem app: sem codigo a pedir, o erro sobe
+    await expect(montar(true, false, e).rodar()).rejects.toBe(e);
+  });
+
+  it("outro erro sobe como veio", async () => {
+    const e = erro({ code: "ATTENDANCE_ALREADY_IN_PROGRESS" }, 409);
+    await expect(montar(false, true, e).rodar()).rejects.toBe(e);
   });
 });

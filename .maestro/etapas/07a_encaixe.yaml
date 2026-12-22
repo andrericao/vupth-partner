@@ -288,17 +288,32 @@ appId: ${APP_ID}
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-relatorio-historico"
+# relatorios-sem-repetidas (DEC-410): a aba Dívidas saiu; as dívidas ficam no Balanço (Saldo).
+- assertNotVisible:
+    id: "aba-relatorio-dividas"
+    label: "07.23e0 · a aba Dívidas saiu do Relatórios"
+- scrollUntilVisible:
+    element:
+      id: "cartao-do-saldo"
+    direction: UP
+    timeout: 20000
+    label: "07.23e1 · rola ate o cartao do Saldo"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "aba-relatorio-dividas"
-    label: "07.23e0 · abre a aba Dívidas"
+    id: "cartao-do-saldo"
+    label: "07.23e1 · abre o Saldo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "saldo-aba-balanco"
+    label: "07.23e1 · abre o Balanço"
 - extendedWaitUntil:
     visible:
-      id: "dividas-do-relatorio"
+      id: "balanco-liquido"
     timeout: 20000
-    label: "07.23e1 · a aba Dívidas abre (lista ou 'Não existem pagamentos pendentes')"
-# modal-da-divida (DEC-347): com divida, a linha abre o modal do atendimento; sem nada,
-# a aba diz so "Não existem pagamentos pendentes".
+    label: "07.23e1 · o Balanço abre"
+# modal-da-divida (DEC-347): com divida, a linha abre o modal do atendimento; sem divida, o
+# Balanço nao mostra a secao Dívidas.
+- scroll
 - runFlow:
     when:
       visible:
@@ -317,25 +332,19 @@ appId: ${APP_ID}
           file: ../apoio/para_o_andre.yaml
           env:
             NOME: 07.23e3_modal-da-divida
-            O_QUE: o modal da divida (servico, cliente, data e hora, pago, forma, sua parte, taxa)
+            O_QUE: o modal da divida no Balanço (servico, cliente, data e hora, pago, forma, sua parte, taxa)
       - runFlow:
           file: ../apoio/fechar_aviso.yaml
     label: "07.23e2 · modal da divida, se houver divida"
-- runFlow:
-    when:
-      notVisible:
-        id: "(divida|abatimento)-.*"
-    commands:
-      - assertVisible:
-          id: "dividas-vazio"
-          text: "Não existem pagamentos pendentes"
-    label: "07.23e4 · sem divida: Não existem pagamentos pendentes"
-# Log 2026-10-31_222450 (07.24): o passo de voltar ao Histórico tinha ficado só como
-# um `label` repetido, e a Semana/Mês (do Histórico) não aparecia na aba Dívidas.
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "aba-relatorio-historico"
-    label: "07.23e · volta para a aba Histórico"
+    id: "aba-relatorios"
+    label: "07.23e · volta para o Relatórios"
+- extendedWaitUntil:
+    visible:
+      id: "abas-do-relatorio"
+    timeout: 20000
+    label: "07.23e · o Relatórios abre, no Histórico"
 
 # conferencia-por-print (Andre, 10/10): expediente-no-card — Semana e Mes mostram
 # o total trabalhado.
@@ -356,14 +365,14 @@ appId: ${APP_ID}
     label: "07.26 · expediente · print Semana"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    text: "Mes"
-    label: "07.27 · expediente · toca em Mes"
+    text: "Mês"
+    label: "07.27 · expediente · toca em Mês"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: 07.28_expediente-mes
-      O_QUE: o card Expediente no Mes (total trabalhado)
-    label: "07.28 · expediente · print Mes"
+      O_QUE: o card Expediente no Mês (total trabalhado)
+    label: "07.28 · expediente · print Mês"
 
 # historico-de-dividas (DEC-348): as dividas e abatimentos do periodo ficam no Historico.
 - scrollUntilVisible:
@@ -376,13 +385,16 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     id: "historico-de-dividas-titulo"
     label: "07.30 · abre Dívidas do período"
-- extendedWaitUntil:
-    visible: "Dívida no período"
-    timeout: 15000
+# Log 2026-12-18_183857: o cartao do Saldo (#236) empurrou a secao para o pe da tela; ela abria, com
+# os totais abaixo da dobra.
+- scrollUntilVisible:
+    element: "Dívida no período"
+    direction: DOWN
+    timeout: 30000
     label: "07.31 · os totais do periodo aparecem"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: 07.31_dividas-do-periodo
-      O_QUE: Dívidas do período no Mes (totais e linhas)
+      O_QUE: Dívidas do período no Mês (totais e linhas)
     label: "07.31 · print Dívidas do período"

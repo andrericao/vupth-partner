@@ -29,3 +29,16 @@ describe("telefone de contato em Dados cadastrais", () => {
     expect(campo).toBeLessThan(fim);
   });
 });
+
+// instagram-do-profissional (DEC-405, contrato BAK-14): opcional, ao lado do telefone.
+describe("instagram do profissional em Dados cadastrais", () => {
+  it("o campo vem logo depois do telefone, opcional, e salva pelo setInstagram", () => {
+    const telefone = tela.indexOf('label="Telefone de contato (opcional)"');
+    const campo = tela.indexOf('label="Instagram (opcional)"');
+    const cpf = tela.indexOf('label="CPF (opcional)"');
+    expect(campo).toBeGreaterThan(telefone);
+    expect(campo).toBeLessThan(cpf);
+    expect(tela).toContain('testID="instagram-do-profissional"');
+    expect(tela).toContain("setInstagram(instagram)");
+  });
+});

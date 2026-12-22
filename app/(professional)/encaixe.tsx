@@ -2,6 +2,7 @@ import { View, ScrollView, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHeader } from "@components/ScreenHeader";
+import { PerfilAtual } from "@components/PerfilAtual";
 import { PedidoDeEncaixeTela } from "@components/PedidoDeEncaixeTela";
 import { EstadoVazio } from "@components/EstadoVazio";
 import { buscarEncaixe, type PedidoDeEncaixe } from "@lib/fitIn";
@@ -46,6 +47,7 @@ export default function EncaixeScreen() {
     <ScrollView className="flex-1 bg-vupth-background" contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       <View className="flex-1 pb-12 px-4">
         <ScreenHeader title="Pedido de encaixe" onBack={() => router.navigate("/(professional)/queue" as any)} />
+        <PerfilAtual perfil="profissional" trocar={false} />
         {!ligado || (!isLoading && !pedido) ? (
           <EstadoVazio doodle="tempo" titulo="Pedido não encontrado" texto="Ele pode ter sido respondido ou cancelado." className="mt-4" />
         ) : pedido && !aberto ? (

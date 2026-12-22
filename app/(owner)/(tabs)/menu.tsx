@@ -184,9 +184,12 @@ export default function OwnerMenuScreen() {
                       resto do menu, já que os outros ícones deixaram de ser
                       Ionicons. */}
                   <ArrowLeftRight size={19} color={cores.onGreenTint} />
-                  <Text className="flex-1 font-body text-sm font-semibold text-vupth-onGreenTint">
-                    Atender como profissional
-                  </Text>
+                  <View className="flex-1">
+                    <Text className="font-body text-sm font-semibold text-vupth-onGreenTint">
+                      Atender como profissional
+                    </Text>
+                    <Text className="font-body text-xs text-vupth-onGreenTint mt-0.5">Você está como dono</Text>
+                  </View>
                   <ChevronRight size={16} color={cores.onGreenTint} />
                 </View>
               </Pressable>

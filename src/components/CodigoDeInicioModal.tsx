@@ -6,7 +6,7 @@ import { NwInput } from "@components/nw/Input";
 import {
   codigoValido,
   lerErroDoInicio,
-  motivoValido,
+  SEM_CODIGO,
   soDigitos,
   type CorpoDoInicio,
 } from "@lib/codigoDeInicio";
@@ -23,7 +23,6 @@ type Props = {
 export function CodigoDeInicioModal({ cliente, iniciar, aoTerminar }: Props) {
   const [codigo, setCodigo] = useState("");
   const [semCodigo, setSemCodigo] = useState(false);
-  const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState("");
   const [travado, setTravado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -46,16 +45,16 @@ export function CodigoDeInicioModal({ cliente, iniciar, aoTerminar }: Props) {
     }
   };
 
-  const pedindoMotivo = semCodigo || travado;
+  const iniciandoSemCodigo = semCodigo || travado;
 
-  const rodape = pedindoMotivo ? (
+  const rodape = iniciandoSemCodigo ? (
     <View>
       <NwButton
         title="Iniciar sem código"
         testID="codigo-de-inicio-sem-codigo-confirmar"
-        disabled={!motivoValido(motivo) || ocupado}
+        disabled={ocupado}
         isLoading={ocupado}
-        onPress={() => tentar({ without_code_reason: motivo.trim() })}
+        onPress={() => tentar(SEM_CODIGO)}
       />
       {!travado && (
         <NwButton
@@ -102,29 +101,25 @@ export function CodigoDeInicioModal({ cliente, iniciar, aoTerminar }: Props) {
     <ModalBase
       visible
       aoFechar={() => aoTerminar(false)}
-      titulo={pedindoMotivo ? "Iniciar sem código" : "Código do cliente"}
+      titulo={iniciandoSemCodigo ? "Iniciar sem código" : "Código de atendimento"}
       testID="codigo-de-inicio"
       rodape={rodape}
     >
-      {pedindoMotivo ? (
+      {iniciandoSemCodigo ? (
         <View>
           <Text className="font-body text-vupth-textSecondary mb-3">
             {`${cliente} será avisado e pode contestar. Cupom, bonificação e prêmio só valem se ele confirmar.`}
           </Text>
-          <NwInput
-            label="Motivo"
-            placeholder="Ex.: cliente sem bateria"
-            value={motivo}
-            onChangeText={setMotivo}
-            autoCapitalize="sentences"
-            testID="codigo-de-inicio-motivo"
-            error={erro}
-          />
+          {erro ? (
+            <Text testID="codigo-de-inicio-erro" className="font-body text-sm text-vupth-danger">
+              {erro}
+            </Text>
+          ) : null}
         </View>
       ) : (
         <View>
           <Text className="font-body text-vupth-textSecondary mb-3">
-            {`Peça a ${cliente} o código de 3 dígitos que aparece no app.`}
+            {`Peça a ${cliente} o código de atendimento que aparece no app.`}
           </Text>
           <NwInput
             label="Código"

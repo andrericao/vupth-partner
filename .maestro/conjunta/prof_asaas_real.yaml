@@ -69,7 +69,7 @@ appId: ${APP_ID}
     text: "Iniciar próximo"
     label: "PJA.14 · toca em Iniciar proximo"
 # PAR-2 (DEC-303): o modal do codigo do cliente. A bateria nao tem o codigo: inicia
-# "sem codigo" com o motivo de teste.
+# "sem codigo" (DEC-441).
 - runFlow:
     when:
       visible:
@@ -82,10 +82,6 @@ appId: ${APP_ID}
             O_QUE: o codigo de inicio pedido no corte pago pelo app
       - tapOn:
           id: "codigo-de-inicio-sem-codigo"
-      - tapOn:
-          id: "codigo-de-inicio-motivo"
-      - inputText: "teste Asaas real acompanhado"
-      - hideKeyboard
       - tapOn:
           id: "codigo-de-inicio-sem-codigo-confirmar"
     label: "PJA.15 · codigo de inicio, se pedir"
@@ -154,24 +150,28 @@ appId: ${APP_ID}
       O_QUE: Voce recebe, Empresa de pagamento, App Vupth e Arredondamento valendo (sem risco)
     label: "PJA.27 · print da conta do periodo"
 
-# 5. Saldo com o app (a receber, a pagar, liquido). A carteira do Asaas e conferida no
-# site do Asaas pela equipe com o Andre (DEC-335, opcao A), fora do Maestro.
+# 5. Balanço (a receber, a pagar, liquido), no lugar do "Saldo com o app" (DEC-410). A carteira
+# do Asaas e conferida no site do Asaas pela equipe com o Andre (DEC-335, opcao A), fora do Maestro.
 - scrollUntilVisible:
     element:
-      id: "saldos-secao-titulo"
-    direction: DOWN
+      id: "cartao-do-saldo"
+    direction: UP
     optional: true
-    label: "PJA.28 · o Saldo com o app aparece"
+    label: "PJA.28 · o cartao do Saldo aparece"
 - runFlow:
     when:
       visible:
-        id: "saldos-secao-titulo"
+        id: "cartao-do-saldo"
     commands:
       - tapOn:
-          id: "saldos-secao-titulo"
+          waitToSettleTimeoutMs: 3000
+          id: "cartao-do-saldo"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "saldo-aba-balanco"
       - runFlow:
           file: ../apoio/para_o_andre.yaml
           env:
-            NOME: ASAAS_saldo-com-o-app
+            NOME: ASAAS_balanco
             O_QUE: a receber, a pagar e liquido depois do corte pago pelo Asaas real
-    label: "PJA.29 · print do Saldo com o app"
+    label: "PJA.29 · print do Balanço"

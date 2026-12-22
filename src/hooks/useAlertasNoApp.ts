@@ -8,6 +8,7 @@ import { needsRefresh, tokenRecusado } from "@lib/socketAuth";
 import { DESTINO_ALERTAS, DESTINO_RECIBO, lerAlerta, corpoDoRecibo, marcarMostrado, type AlertaNoApp } from "@lib/alertasNoApp";
 import { avisoDoPush, notificationRoute, carenciaDoFechamento } from "@lib/push";
 import { avisar, confirmar } from "@lib/confirmar";
+import { mensagemComPerfil } from "@lib/perfilAtual";
 import { useAuthStore } from "@store/auth.store";
 import { useUiStore } from "@store/ui.store";
 import { useEstablishmentStore } from "@store/establishment.store";
@@ -26,7 +27,12 @@ export async function mostrarAlerta(alerta: AlertaNoApp): Promise<void> {
     await avisar({ titulo: aviso.titulo, mensagem: aviso.mensagem });
     return;
   }
-  const ver = await confirmar({ titulo: aviso.titulo, mensagem: aviso.mensagem, confirmar: "Ver", cancelar: "OK" });
+  const ver = await confirmar({
+    titulo: aviso.titulo,
+    mensagem: mensagemComPerfil(aviso.mensagem, rota, useAuthStore.getState().user?.roles),
+    confirmar: "Ver",
+    cancelar: "OK",
+  });
   if (ver) router.push(rota as any);
 }
 

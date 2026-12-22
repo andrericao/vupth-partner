@@ -1,6 +1,7 @@
 import { View, ScrollView, RefreshControl } from "react-native";
 import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
+import { PerfilAtual } from "@components/PerfilAtual";
 import { ListaDeEncaixes } from "@components/ListaDeEncaixes";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 
@@ -16,6 +17,7 @@ export default function EncaixesScreen() {
     >
       <View className="flex-1 pb-12 px-4">
         <ScreenHeader title="Encaixes" onBack={() => router.navigate("/(professional)/settings" as any)} />
+        <PerfilAtual perfil="profissional" trocar={false} />
         <ListaDeEncaixes
           pedidos={todos}
           onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
