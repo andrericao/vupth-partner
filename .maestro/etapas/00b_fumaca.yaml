@@ -80,31 +80,48 @@ tags:
     visible: ".* de 20[0-9][0-9].*"
     timeout: 20000
     label: "00b.12 · a agenda mostra mes e ano"
+# abertura-de-agenda-por-calendario (DEC-467): 1 de 2 escolhe o dia, 2 de 2 confirma o horario.
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    text: "Dia [0-9]+(, hoje)?, para abrir"
-    label: "00b.13 · marca o primeiro dia livre"
+    text: "Dia [0-9]+, não liberado"
+    index: 0
+    label: "00b.13 · 1 de 2 · marca o primeiro dia nao liberado"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    text: "Abrir 1 dia"
-    label: "00b.14 · abre o dia"
+    id: "abrir-agenda-seguinte"
+    label: "00b.14 · Seguinte"
 - extendedWaitUntil:
-    visible: "Dias abertos."
-    timeout: 20000
-    label: "00b.15 · dia aberto"
-# abrir-dia-sem-semana (PAR-6, BAK dce1562): a conta nao montou a semana, entao o dia abre
-# so para solicitacoes, e a tela avisa. Log 2026-11-06_100733: antes o Backend recusava.
+    visible: "2 de 2 · Definição de horários"
+    timeout: 10000
+    label: "00b.14a · 2 de 2 · definicao de horarios"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "abrir-agenda-salvar"
+    label: "00b.14b · Salvar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Liberar"
+    label: "00b.14c · confirma Liberar"
 - extendedWaitUntil:
-    visible:
-      id: "agenda-so-solicitacoes"
+    visible: "Agenda liberada"
     timeout: 20000
-    label: "00b.15a · avisa que so chegam solicitacoes"
+    label: "00b.15 · dia liberado"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "OK"
+    label: "00b.15c · fecha o aviso"
+# abertura-de-agenda-por-calendario (DEC-467) e DEC-460: o dia liberado aceita agendamento direto
+# (nao vira solicitacao), entao o aviso "so chegam solicitacoes" nao aparece mais. Confere o dia liberado.
+- extendedWaitUntil:
+    visible: "Dia [0-9]+, liberado"
+    timeout: 20000
+    label: "00b.15a · o dia volta como Liberado"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
-      NOME: agenda-so-solicitacoes
-      O_QUE: "Minha agenda: dia aberto sem a semana montada, com o aviso de que so chegam solicitacoes"
-    label: "00b.15b · print para o Andre (agenda-so-solicitacoes)"
+      NOME: agenda-dia-liberado
+      O_QUE: "Minha agenda: depois de Salvar e Liberar, o dia aparece como Liberado (DEC-467)"
+    label: "00b.15b · print para o Andre (agenda-dia-liberado)"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-fila"
