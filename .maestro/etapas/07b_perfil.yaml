@@ -159,46 +159,79 @@ appId: ${APP_ID}
       id: "abrir-agenda"
     timeout: 20000
     label: "07.64a · abrir-agenda · o cartao com os dias aparece"
-# calendario-abrir-agenda (Andre, 01/12): um mes inteiro, seta para trocar,
-# tocar de novo desmarca, cores com legenda. Marca e desmarca sem abrir nada.
+# abertura-de-agenda-por-calendario (DEC-467): 1 de 2 Selecionar dias, 2 de 2 Definicao de
+# horarios. Percorre as duas telas e volta sem salvar (nao muda a agenda que outras etapas usam).
+- assertVisible:
+    text: "1 de 2 · Selecionar dias"
+    label: "07.64c · agenda · 1 de 2 Selecionar dias"
+- assertVisible:
+    text: "Clique nas datas para selecionar."
+    label: "07.64c2 · agenda · texto de ajuda"
 - assertVisible:
     text: "(Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro) de \\d{4}"
-    label: "07.64c · calendario · um mes so no titulo (sem 'e')"
+    label: "07.64d · agenda · mes e ano no titulo"
 - assertVisible:
     id: "agenda-mes-seguinte"
-    label: "07.64d · calendario · a seta do proximo mes aparece"
+    label: "07.64d2 · agenda · a seta do proximo mes aparece"
+- assertVisible:
+    id: "agenda-legenda"
+    label: "07.64i · agenda · legenda Liberado, Nao liberado, Selecionado"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: 07.64l_agenda-1-de-2
+      O_QUE: "Liberar agenda, 1 de 2 Selecionar dias (DEC-467)"
+    label: "07.64l · print 1 de 2"
 - runFlow:
     when:
-      visible: "Dia \\d+, para abrir"
+      visible: "Dia \\d+, não liberado"
     commands:
       - tapOn:
           waitToSettleTimeoutMs: 3000
-          text: "Dia \\d+, para abrir"
+          text: "Dia \\d+, não liberado"
           index: 0
-          label: "07.64e · calendario · marca um dia para abrir"
-      - assertVisible:
-          text: "Abrir 1 dia"
-          label: "07.64f · calendario · botao diz Abrir 1 dia"
+          label: "07.64e · agenda · marca um dia"
       - tapOn:
           waitToSettleTimeoutMs: 3000
-          text: "Dia \\d+, selecionado para abrir"
-          label: "07.64g · calendario · toca de novo no mesmo dia"
+          text: "Dia \\d+, selecionado"
+          label: "07.64g · agenda · toca de novo e desmarca"
+      - assertNotVisible:
+          text: "Dia \\d+, selecionado"
+          label: "07.64h · agenda · nenhum dia marcado"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Dia \\d+, não liberado"
+          index: 0
+          label: "07.64m · agenda · marca o dia de novo"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "abrir-agenda-seguinte"
+          label: "07.64n · agenda · Seguinte"
+      - extendedWaitUntil:
+          visible: "2 de 2 · Definição de horários"
+          timeout: 10000
+          label: "07.64o · agenda · 2 de 2 Definicao de horarios"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Dia \\d+, definir horário"
+          label: "07.64p · agenda · toca no dia escolhido"
       - assertVisible:
-          text: "Abrir os dias marcados"
-          label: "07.64h · calendario · desmarcou (nenhum dia marcado)"
-- scrollUntilVisible:
-    element:
-      id: "agenda-legenda"
-    direction: DOWN
-    visibilityPercentage: 100
-    timeout: 20000
-    label: "07.64i · calendario · rola ate a legenda"
-- assertVisible:
-    text: "Selecionado para abrir.*"
-    label: "07.64j · calendario · legenda do selecionado"
-- assertVisible:
-    text: "Hoje.*"
-    label: "07.64k · calendario · legenda do dia de hoje"
+          id: "agenda-card-do-dia"
+          label: "07.64q · agenda · o card do horario do dia aparece"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: 07.64r_agenda-2-de-2
+            O_QUE: "Liberar agenda, 2 de 2 Definicao de horarios com o card do dia (DEC-467)"
+          label: "07.64r · print 2 de 2"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "abrir-agenda-voltar"
+          label: "07.64s · agenda · Voltar"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Dia \\d+, selecionado"
+          label: "07.64t · agenda · desmarca (sai sem salvar)"
 - scrollUntilVisible:
     element: "Repetir a minha agenda padrão"
     direction: DOWN

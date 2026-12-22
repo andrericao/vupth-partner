@@ -80,18 +80,36 @@ tags:
     visible: ".* de 20[0-9][0-9].*"
     timeout: 20000
     label: "00b.12 · a agenda mostra mes e ano"
+# abertura-de-agenda-por-calendario (DEC-467): 1 de 2 escolhe o dia, 2 de 2 confirma o horario.
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    text: "Dia [0-9]+(, hoje)?, para abrir"
-    label: "00b.13 · marca o primeiro dia livre"
+    text: "Dia [0-9]+, não liberado"
+    index: 0
+    label: "00b.13 · 1 de 2 · marca o primeiro dia nao liberado"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    text: "Abrir 1 dia"
-    label: "00b.14 · abre o dia"
+    id: "abrir-agenda-seguinte"
+    label: "00b.14 · Seguinte"
 - extendedWaitUntil:
-    visible: "Dias abertos."
+    visible: "2 de 2 · Definição de horários"
+    timeout: 10000
+    label: "00b.14a · 2 de 2 · definicao de horarios"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "abrir-agenda-salvar"
+    label: "00b.14b · Salvar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Liberar"
+    label: "00b.14c · confirma Liberar"
+- extendedWaitUntil:
+    visible: "Agenda liberada"
     timeout: 20000
-    label: "00b.15 · dia aberto"
+    label: "00b.15 · dia liberado"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "OK"
+    label: "00b.15c · fecha o aviso"
 # abrir-dia-sem-semana (PAR-6, BAK dce1562): a conta nao montou a semana, entao o dia abre
 # so para solicitacoes, e a tela avisa. Log 2026-11-06_100733: antes o Backend recusava.
 - extendedWaitUntil:
