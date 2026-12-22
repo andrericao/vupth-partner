@@ -30,6 +30,7 @@ env:
     env:
       TAG: ${output.TAG}
       ETAPA: "6"
+      QUEM: "21"
     label: "21.A6 · preparo pela API (o que as etapas anteriores deixariam)"
 - runScript:
     file: ../scripts/segunda_conta.js
