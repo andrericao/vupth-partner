@@ -91,16 +91,19 @@ export default function OwnerAttendancesScreen() {
     if (!establishment?.id) return;
     setIsLoading(true);
     setErrorMsg(null);
+    let velha = false;
     try {
-      const { hasNext } = await fetchHistoryPage(paramsDoHistoricoDaLoja(establishment.id, filter, period), 0);
+      const r = await fetchHistoryPage(paramsDoHistoricoDaLoja(establishment.id, filter, period), 0);
+      velha = !!r.velha;
+      if (velha) return;
       setPagina(0);
-      setTemMais(hasNext);
+      setTemMais(r.hasNext);
       setLoaded(true);
     } catch (error: any) {
       const msg = getApiErrorMessage(error, "Não foi possível carregar os atendimentos.");
       setErrorMsg(msg);
     } finally {
-      setIsLoading(false);
+      if (!velha) setIsLoading(false);
     }
   }, [establishment?.id, filter, period, fetchHistoryPage]);
 
@@ -109,7 +112,11 @@ export default function OwnerAttendancesScreen() {
     setCarregandoMais(true);
     try {
       const proxima = pagina + 1;
-      const { hasNext } = await fetchHistoryPage(paramsDoHistoricoDaLoja(establishment.id, filter, period), proxima);
+      const { hasNext, velha } = await fetchHistoryPage(
+        paramsDoHistoricoDaLoja(establishment.id, filter, period),
+        proxima
+      );
+      if (velha) return;
       setPagina(proxima);
       setTemMais(hasNext);
     } catch {
