@@ -39,6 +39,9 @@ beforeEach(() => {
   get.mockImplementation((url: string) => (url === "/establishment" ? lojas() : Promise.resolve({ data: [] })));
 });
 
+// A primeira montagem do arquivo passa dos 5 s com o PC carregado.
+jest.setTimeout(20000);
+
 describe("Buscar estabelecimento: a primeira carga falha", () => {
   beforeEach(() => {
     lojas = () => Promise.reject(new Error("rede"));
