@@ -184,6 +184,16 @@ appId: ${APP_ID}
       id: "abas-do-relatorio"
     direction: UP
     label: "06.30 · saldo · volta ao topo do Relatorios"
+# Log 2026-12-23_181112 (06.33): a rolagem parava com o cartao cortado, por baixo da barra de status, e o
+# toque nao chegava nele. Dois arrastos levam ao topo da tela.
+- swipe:
+    start: "50%, 40%"
+    end: "50%, 85%"
+    label: "06.30a · saldo · arrasta ate o topo"
+- swipe:
+    start: "50%, 40%"
+    end: "50%, 85%"
+    label: "06.30b · saldo · arrasta de novo"
 - runFlow:
     when:
       visible:
