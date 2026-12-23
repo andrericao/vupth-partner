@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { LinksLegais } from "@components/LinksLegais";
+import { MedicaoDeUso } from "@components/MedicaoDeUso";
 import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
 import { DicasDoVupth } from "@components/DicasDoVupth";
 import { CHAVE_DO_ENCAIXE, useRecurso } from "@lib/recursos";
@@ -426,6 +427,8 @@ export default function ProfessionalSettingsScreen() {
             )}
           </Grupo>
   
+          <MedicaoDeUso />
+
           <Pressable onPress={handleLogout} className="py-1" accessibilityRole="button" accessibilityLabel="Sair">
             <Text className="font-body text-sm font-semibold text-vupth-danger text-center">
               Sair da conta
