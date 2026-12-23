@@ -1,4 +1,4 @@
-import { podeAbrir, type DiaDaAgenda } from "@lib/agendaAberta";
+import type { DiaDaAgenda } from "@lib/agendaAberta";
 
 // abertura-de-agenda-por-calendario (DEC-467): as regras puras das 2 telas do
 // AbrirAgenda. Quem desenha e o componente; aqui so o estado de cada dia e os textos.
@@ -7,12 +7,19 @@ import { podeAbrir, type DiaDaAgenda } from "@lib/agendaAberta";
 export type EstadoNaSelecao = "apagado" | "liberado" | "nao-liberado" | "selecionado";
 
 /**
+ * Da para tocar e definir o horario: a loja abre e o dia tem horario. O dia ja liberado tambem
+ * responde, para mudar o horario; quem ja agendou continua (DEC-485).
+ */
+export function podeDefinirHorario(dia: DiaDaAgenda): boolean {
+  return dia.storeOpen && !dia.closed && !!dia.opens && !!dia.closes;
+}
+
+/**
  * 1 de 2 · Selecionar dias: passado e dia que nao da para abrir (loja fechada,
  * sem horario) ficam apagados; o resto e nao liberado, ou selecionado se ele tocou.
  *
- * "Liberado" e o dia em que o cliente ja agenda direto (`agenda_released`, DEC-456): a semana
- * montada, ou hoje com a loja aberta, mesmo que a semana feche hoje. O dia que ele abriu a mao
- * sem ter semana segue "liberado", com o aviso de que so chegam solicitacoes.
+ * "Liberado" e o dia em que o cliente ja agenda direto: o que ele abriu a mao (DEC-484), a semana
+ * montada, ou hoje com a loja aberta, mesmo que a semana feche hoje (`agenda_released`, DEC-456).
  */
 export function estadoNaSelecao(
   date: string,
@@ -21,11 +28,10 @@ export function estadoNaSelecao(
   marcado: boolean,
 ): EstadoNaSelecao {
   if (date < hoje || !dia) return "apagado";
-  if (dia.openedByMe) return "liberado";
-  if (dia.agendaReleased && date === hoje) return marcado ? "selecionado" : "liberado";
-  if (!podeAbrir(dia)) return "apagado";
-  if (marcado) return "selecionado";
-  return dia.agendaReleased ? "liberado" : "nao-liberado";
+  const tocavel = podeDefinirHorario(dia);
+  if (tocavel && marcado) return "selecionado";
+  if (dia.openedByMe || (dia.agendaReleased && (tocavel || date === hoje))) return "liberado";
+  return tocavel ? "nao-liberado" : "apagado";
 }
 
 /** 2 de 2 · Definicao de horarios: so os escolhidos aparecem (e respondem); o resto apaga. */

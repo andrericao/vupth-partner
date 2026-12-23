@@ -10,8 +10,9 @@ describe("estadoNaSelecao (1 de 2)", () => {
     expect(estadoNaSelecao("2026-12-20", "2026-12-22", dia(), false)).toBe("apagado");
     expect(estadoNaSelecao("2026-12-25", "2026-12-22", undefined, false)).toBe("apagado");
   });
-  it("liberado por mim: liberado, mesmo marcado", () => {
-    expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ openedByMe: true }), true)).toBe("liberado");
+  it("liberado por mim: liberado; tocado, selecionado para mudar o horario (DEC-485)", () => {
+    expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ openedByMe: true }), false)).toBe("liberado");
+    expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ openedByMe: true }), true)).toBe("selecionado");
   });
   it("loja fechada ou dia fechado: apagado", () => {
     expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ storeOpen: false }), false)).toBe("apagado");
