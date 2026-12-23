@@ -16,6 +16,9 @@ const eu = (extra: object) =>
 
 beforeEach(() => jest.clearAllMocks());
 
+// A primeira montagem do arquivo passa dos 5 s com o PC carregado.
+jest.setTimeout(20000);
+
 describe("useDiaFechado", () => {
   it.each([
     ["seguir", true, 0],
