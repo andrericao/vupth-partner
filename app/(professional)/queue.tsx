@@ -67,6 +67,8 @@ import { escolherAtendimentoAtual } from "@lib/atendimentoAtual";
 import { finalizarAtendimento } from "@lib/finalizar";
 import { motivoDoBloqueio, type AcaoDoAtendimento } from "@lib/motivoDoBloqueio";
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
+import { useDiaFechado } from "@hooks/useDiaFechado";
+import { useLiberarAgenda } from "@hooks/useLiberarAgenda";
 import { fechaFilaAoSair, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
@@ -532,6 +534,8 @@ export default function ProfessionalQueueScreen() {
 
   // DS3 (c) — a fila aceita gente nova? Ausente => aceitando.
   const aceitandoNovos = professional?.accepting_new ?? true;
+  const podeTrabalhar = useDiaFechado("queue");
+  const agenda = useLiberarAgenda();
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const aplicarAceitando = async (valor: boolean) => {
@@ -539,6 +543,7 @@ export default function ProfessionalQueueScreen() {
       // A porta de tras da mesma regra: abrir a fila estando "Fora" recriaria o
       // estado proibido. Abrir a fila implica estar em cena.
       if (viraTrabalhandoAoAbrirFila(statusAtual, valor)) {
+        if (!(await podeTrabalhar())) return;
         await updateMyStatus("WORKING");
         await avisar({
           titulo: "Você voltou para a fila",
@@ -608,6 +613,7 @@ export default function ProfessionalQueueScreen() {
   // o AVISO de loja aberta/fechada mora em `avisoDeLoja`, compartilhado, pra
   // nao existirem duas versoes da mesma decisao.
   const selectStatus = async (next: StatusKey) => {
+    if (next === "trabalhando" && !(await podeTrabalhar())) return;
     const abertaAntes = data?.open_status === "OPEN";
     try {
       await updateMyStatus(KEY_TO_WORK[next]);
@@ -1135,7 +1141,11 @@ export default function ProfessionalQueueScreen() {
                   icon={<UserPlus size={16} color={cores.textPrimary} />}
                 />
               </View>
-              <AceitandoNovos aceitando={aceitandoNovos} onToggle={alternarAceitando} />
+              <AceitandoNovos
+                aceitando={agenda ? agenda.liberada : aceitandoNovos}
+                soAgenda={!!agenda}
+                onToggle={agenda ? agenda.alternar : alternarAceitando}
+              />
             </View>
           )}
 

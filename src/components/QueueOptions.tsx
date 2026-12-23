@@ -36,7 +36,7 @@ type Props = {
    * ja esta fechada (drenando), o item vira "Reabrir fila". Sem a prop, cai no
    * comingSoon (defesa — nao deveria ocorrer com o backend no ar).
    */
-  closeQueue?: { acceptingNew: boolean; onToggle: () => void };
+  closeQueue?: { acceptingNew: boolean; onToggle: () => void; /** Só agenda (DEC-473). */ soAgenda?: boolean };
   pendingRequests?: number;
   onOpenRequests?: () => void;
 };
@@ -216,15 +216,15 @@ export function QueueOptions({
       {closeQueue && !closeQueue.acceptingNew ? (
         <Row
           icon={<Unlock size={18} color={cores.textPrimary} />}
-          label="Reabrir fila"
-          hint="fila fechada para proximos clientes"
+          label={closeQueue.soAgenda ? "Liberar agenda" : "Reabrir fila"}
+          hint={closeQueue.soAgenda ? "agenda fechada para clientes novos" : "fila fechada para proximos clientes"}
           onPress={closeQueue.onToggle}
         />
       ) : (
         <Row
           icon={<Lock size={18} color={cores.textPrimary} />}
-          label="Fechar fila"
-          hint="termina quem já está; ninguém novo entra"
+          label={closeQueue?.soAgenda ? "Fechar agenda" : "Fechar fila"}
+          hint={closeQueue?.soAgenda ? "quem já agendou continua" : "termina quem já está; ninguém novo entra"}
           onPress={() => (closeQueue ? closeQueue.onToggle() : comingSoon("Fechar fila"))}
         />
       )}

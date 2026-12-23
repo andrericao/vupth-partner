@@ -41,12 +41,12 @@ appId: ${APP_ID}
     id: "compartilhar-no-topo"
     label: "05.04a · confere compartilhar-no-topo"
 # fila-cabecalho-corrigido (22/10): "Adicionar cliente" fica na linha do titulo
-# "Lista de Espera", a direita; a chave "Aceitando novos" logo abaixo do titulo.
+# "Lista de Espera", a direita; a chave "Libera a fila" (antes "Aceitando novos") logo abaixo do titulo.
 - scrollUntilVisible:
     element:
       id: "aceitando-novos"
     direction: DOWN
-    label: "05.04c · fila-cabecalho-corrigido · a chave Aceitando novos aparece abaixo do titulo"
+    label: "05.04c · fila-cabecalho-corrigido · a chave Libera a fila aparece abaixo do titulo"
 - assertVisible:
     id: "adicionar-cliente-topo"
     label: "05.04d · fila-cabecalho-corrigido · o botao Adicionar cliente aparece na linha do titulo"

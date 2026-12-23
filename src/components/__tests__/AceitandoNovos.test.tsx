@@ -7,15 +7,15 @@ describe("AceitandoNovos", () => {
     const { getByText, queryByText } = renderWithProvider(
       <AceitandoNovos aceitando onToggle={jest.fn()} />
     );
-    getByText("Aceitando novos");
-    expect(queryByText("Entrada na fila liberada")).toBeNull();
+    getByText("Libera a fila");
+    expect(queryByText("Clientes novos podem entrar na fila.")).toBeNull();
   });
 
   it("aberta: a dica diz que dá para entrar", () => {
     const { getByTestId } = renderWithProvider(
       <AceitandoNovos aceitando onToggle={jest.fn()} />
     );
-    expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe("Entrada na fila liberada");
+    expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe("Clientes novos podem entrar na fila.");
   });
 
   it("fechada: a legenda diz o que acontece com quem JA esta", () => {
@@ -24,7 +24,7 @@ describe("AceitandoNovos", () => {
     const { getByTestId } = renderWithProvider(
       <AceitandoNovos aceitando={false} onToggle={jest.fn()} />
     );
-    expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe("Fila fechada — só quem já está espera");
+    expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe("Fechada para clientes novos. Quem já está na fila continua.");
   });
 
   it("a chave reflete o estado, nao so a legenda", () => {
@@ -32,6 +32,18 @@ describe("AceitandoNovos", () => {
       <AceitandoNovos aceitando={false} onToggle={jest.fn()} />
     );
     expect(getByTestId("aceitando-novos").props.value).toBe(false);
+  });
+
+  it("só agenda: o texto e a dica falam da agenda (DEC-473)", () => {
+    const { getByText, getByTestId, rerender } = renderWithProvider(
+      <AceitandoNovos aceitando soAgenda onToggle={jest.fn()} />
+    );
+    getByText("Liberar agenda");
+    expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe("Clientes novos podem agendar.");
+    rerender(<AceitandoNovos aceitando={false} soAgenda onToggle={jest.fn()} />);
+    expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe(
+      "Fechada para clientes novos. Quem já agendou continua."
+    );
   });
 
   it("mexer na chave avisa quem chamou", () => {

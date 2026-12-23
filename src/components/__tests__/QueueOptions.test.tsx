@@ -136,6 +136,16 @@ describe("QueueOptions", () => {
       expect(comingSoon).not.toHaveBeenCalled();
     });
 
+    it("só agenda: fecha e libera a agenda, sem falar em fila (DEC-473)", () => {
+      const onToggle = jest.fn();
+      const view = renderWithProvider(<QueueOptions closeQueue={{ acceptingNew: true, onToggle, soAgenda: true }} />);
+      fireEvent.press(view.getByLabelText("Fechar agenda"));
+      expect(onToggle).toHaveBeenCalledTimes(1);
+      view.rerender(<QueueOptions closeQueue={{ acceptingNew: false, onToggle, soAgenda: true }} />);
+      expect(view.getByLabelText("Liberar agenda")).toBeTruthy();
+      expect(view.queryByLabelText("Reabrir fila")).toBeNull();
+    });
+
     it("fila fechada (drenando): vira 'Reabrir fila' e dispara onToggle", () => {
       const onToggle = jest.fn();
       const view = renderWithProvider(

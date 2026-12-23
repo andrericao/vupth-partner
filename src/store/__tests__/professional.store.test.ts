@@ -446,6 +446,37 @@ describe("professional.store", () => {
     });
   });
 
+  describe("abrir-loja-em-dia-fechado (DEC-473 e 476)", () => {
+    const CORPO = { opens: "09:00", closes: "18:00", lunch: null, dinner: null };
+
+    it("abrirHoje: uma chamada só, e re-lê o /me", async () => {
+      mock.onPost("/professional/me/hours/today").reply(200, {});
+      mock.onGet("/professional/me").reply(200, { ...AFFILIATE_RESPONSE, work_status: "WORKING" });
+      await useProfessionalStore.getState().abrirHoje(CORPO);
+      expect(JSON.parse(mock.history.post[0].data)).toEqual(CORPO);
+      expect(mock.history.patch).toHaveLength(0);
+      expect(useProfessionalStore.getState().professional?.work_status).toBe("WORKING");
+    });
+
+    it("abrirHoje recusado: conta incompleta leva às Configurações e o erro sobe", async () => {
+      const { router } = jest.requireMock("expo-router");
+      mock.onPost("/professional/me/hours/today").reply(422, { code: "ACCOUNT_INCOMPLETE" });
+      await expect(useProfessionalStore.getState().abrirHoje(CORPO)).rejects.toMatchObject({ response: { status: 422 } });
+      expect(router.push).toHaveBeenCalled();
+    });
+
+    it("Liberar agenda: PATCH próprio; sem o campo no /me fica null", async () => {
+      mock.onPatch("/professional/me/accepting-appointments").reply(200, { accepting_appointments: false });
+      mock.onGet("/professional/me").replyOnce(200, { ...AFFILIATE_RESPONSE, accepting_appointments: false });
+      await useProfessionalStore.getState().setAcceptingAppointments(false);
+      expect(JSON.parse(mock.history.patch[0].data)).toEqual({ value: false });
+      expect(useProfessionalStore.getState().professional?.accepting_appointments).toBe(false);
+      mock.onGet("/professional/me").reply(200, AFFILIATE_RESPONSE);
+      await useProfessionalStore.getState().fetchMe();
+      expect(useProfessionalStore.getState().professional?.accepting_appointments).toBeNull();
+    });
+  });
+
   describe("updateMyStatus: 422 ACCOUNT_INCOMPLETE (aviso-7-dias-banner, BAK 5a59cbd)", () => {
     it("leva as Configuracoes e sobe o erro; nao re-le o /me", async () => {
       const { router } = jest.requireMock("expo-router");

@@ -6,6 +6,8 @@ import { QueueOptions } from "@components/QueueOptions";
 import { ModoDeFuncionamento, type Modo } from "@components/ModoDeFuncionamento";
 import { ExporPosicao } from "@components/ExporPosicao";
 import { useProfessionalStore } from "@store/professional.store";
+import { useDiaFechado } from "@hooks/useDiaFechado";
+import { useLiberarAgenda } from "@hooks/useLiberarAgenda";
 import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair } from "@lib/coerenciaFila";
 import { statusDoProfissional } from "@lib/workStatus";
 import { useIntervalStore, mealName } from "@store/interval.store";
@@ -26,6 +28,8 @@ export default function QueueOptionsScreen() {
   const updateMyStatus = useProfessionalStore((s) => s.updateMyStatus);
   const setAcceptingNew = useProfessionalStore((s) => s.setAcceptingNew);
   const setOperationMode = useProfessionalStore((s) => s.setOperationMode);
+  const podeTrabalhar = useDiaFechado("queue-options");
+  const agenda = useLiberarAgenda();
   const [trocandoModo, setTrocandoModo] = useState(false);
   // Fila e agenda x so agenda (D9; 8e6c00f), decidido antes de atender (Andre,
   // 26/09). Depois do 1o cliente do dia o backend responde 409 e a frase explica.
@@ -87,6 +91,7 @@ export default function QueueOptionsScreen() {
   // so AVISAMOS, comparando o open_status antes/depois (o resultado real do
   // derivado, sem adivinhar quem e o ultimo).
   const selectStatus = async (next: keyof typeof KEY_TO_WORK) => {
+    if (next === "trabalhando" && !(await podeTrabalhar())) return;
     const wasOpen = data?.open_status === "OPEN";
     try {
       await updateMyStatus(KEY_TO_WORK[next]);
@@ -134,6 +139,7 @@ export default function QueueOptionsScreen() {
       // interruptor: abrir a fila estando "Fora" recriaria o estado que nao
       // existe. Ver src/lib/coerenciaFila.ts.
       if (viraTrabalhandoAoAbrirFila(statusKey, value)) {
+        if (!(await podeTrabalhar())) return;
         await updateMyStatus("WORKING");
         await avisar({
           titulo: "Você voltou para a fila",
@@ -200,7 +206,11 @@ export default function QueueOptionsScreen() {
           mealLabel={mealLabel}
           hasQueue={hasQueue}
           status={statusControl}
-          closeQueue={{ acceptingNew, onToggle: toggleQueue }}
+          closeQueue={
+            agenda
+              ? { acceptingNew: agenda.liberada, onToggle: agenda.alternar, soAgenda: true }
+              : { acceptingNew, onToggle: toggleQueue }
+          }
           pendingRequests={pendingCutRequests}
           onOpenRequests={() => router.push("/(professional)/cut-requests" as any)}
         />
