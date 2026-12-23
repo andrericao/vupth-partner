@@ -205,7 +205,7 @@ appId: ${APP_ID}
           file: ../apoio/para_o_andre.yaml
           env:
             NOME: saldo_recebido
-            O_QUE: "Saldo: recebido no periodo, o aviso do i e o extrato"
+            O_QUE: "Receita do periodo: recebido, o aviso do i e o extrato"
           label: "06.35 · print do Saldo"
       - tapOn:
           waitToSettleTimeoutMs: 3000
@@ -220,3 +220,104 @@ appId: ${APP_ID}
             NOME: saldo_balanco
             O_QUE: "Balanco: a receber, a pagar, liquido e fluxo em aberto"
           label: "06.38 · print do Balanco"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "back-button"
+          label: "06.39 · saldo · volta ao Relatorios"
+# saldo-com-servicos-e-bonificacao (DEC-477): as duas linhas abaixo do Saldo abrem o detalhe.
+- scrollUntilVisible:
+    element:
+      id: "linha-servicos"
+    direction: UP
+    label: "06.39a · servicos · acha a linha"
+- assertVisible:
+    text: "Receita do período"
+    label: "06.39a2 · o cartao diz Receita do periodo"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: relatorios_saldo_e_linhas
+      O_QUE: "Relatorios: a Receita do periodo e as linhas Serviços e Bonificação"
+    label: "06.39b · print das linhas"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "linha-servicos"
+    label: "06.39c · servicos · toca na linha"
+- extendedWaitUntil:
+    visible:
+      id: "servicos-total"
+    timeout: 20000
+    label: "06.39d · servicos · o Total aparece"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: servicos_recebidos
+      O_QUE: "Serviços: Total, ja recebido, a receber e a lista de Recebidos"
+    label: "06.39e · print de Serviços"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "servicos-aba-a-receber"
+    label: "06.39f · servicos · aba A receber"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "back-button"
+    label: "06.39g · servicos · volta ao Relatorios"
+# tela-de-bonificacao (DEC-472): a linha abre a tela; a conta da bateria pode nao ter premio, entao
+# os passos conferem o Total e as duas abas. Com campanha, abre o primeiro cartao.
+- scrollUntilVisible:
+    element:
+      id: "linha-bonificacao"
+    direction: UP
+    label: "06.40 · bonificacao · acha a linha"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "linha-bonificacao"
+    label: "06.41 · bonificacao · toca na linha"
+- extendedWaitUntil:
+    visible:
+      id: "bonificacao-total"
+    timeout: 20000
+    label: "06.42 · bonificacao · o Total aparece"
+- assertVisible:
+    id: "bonificacao-a-receber"
+    label: "06.43 · bonificacao · o A receber aparece"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: bonificacao_abertas
+      O_QUE: "Bonificacao: Total no topo, ja recebido, a receber e a aba Abertas"
+    label: "06.44 · print da Bonificacao"
+- runFlow:
+    when:
+      visible:
+        id: "bonificacao-cartao-0"
+    label: "06.45 · bonificacao · so com campanha"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "bonificacao-cartao-0"
+          label: "06.46 · bonificacao · abre a campanha"
+      - assertVisible:
+          id: "bonificacao-detalhe-quando"
+          label: "06.47 · bonificacao · o detalhe diz quando chega"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: bonificacao_detalhe
+            O_QUE: "Bonificacao: o detalhe da campanha (valor, quando chega, periodo e pagamentos)"
+          label: "06.48 · print do detalhe"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "back-button"
+          label: "06.49 · bonificacao · volta aos cartoes"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "bonificacao-aba-pagas"
+    label: "06.50 · bonificacao · aba Pagas"
+- assertVisible:
+    id: "bonificacao-total"
+    label: "06.51 · bonificacao · o Total continua na aba Pagas"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "back-button"
+    label: "06.52 · bonificacao · volta ao Relatorios"

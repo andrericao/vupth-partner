@@ -11,6 +11,7 @@ import { ExpedienteCard } from "@components/ExpedienteCard";
 import { StatCard } from "@components/brand/StatCard";
 import { avisoSemSplit } from "@lib/split";
 import { RelatorioDasLojas } from "@components/RelatorioDasLojas";
+import { BonificacaoDoDono } from "@components/LinhaDoRelatorio";
 import { NaoRealizadosCard } from "@components/NaoRealizadosCard";
 import { formatarReais } from "@lib/dinheiro";
 
@@ -226,6 +227,7 @@ export default function OwnerReportsScreen() {
             )}
           </>
         )}
+        <BonificacaoDoDono />
       </View>
     </ScrollView>
   );

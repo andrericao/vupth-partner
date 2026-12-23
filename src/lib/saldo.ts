@@ -64,12 +64,16 @@ export type LinhaDoExtrato = {
 
 export type Extrato = { page: number; size: number; total: number; items: LinhaDoExtrato[] };
 
-export type Periodo = "semana" | "mes" | "mes-passado";
+// DEC-478: sempre dias corridos, com o de hoje dentro.
+export type Periodo = "hoje" | "7dias" | "30dias" | "60dias";
 
-export const PERIODOS: { valor: Periodo; texto: string }[] = [
-  { valor: "semana", texto: "Esta semana" },
-  { valor: "mes", texto: "Este mês" },
-  { valor: "mes-passado", texto: "Mês passado" },
+export const PERIODO_PADRAO: Periodo = "30dias";
+
+export const PERIODOS: { valor: Periodo; texto: string; dias: number }[] = [
+  { valor: "hoje", texto: "Hoje", dias: 1 },
+  { valor: "7dias", texto: "7 dias", dias: 7 },
+  { valor: "30dias", texto: "30 dias", dias: 30 },
+  { valor: "60dias", texto: "60 dias", dias: 60 },
 ];
 
 export const ORIGENS: { valor: Origem | null; texto: string }[] = [
@@ -83,20 +87,11 @@ export const TAMANHO_DA_PAGINA = 20;
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-/** As datas do periodo (dias inclusos). "mes" nao manda datas: o servidor usa o mes corrente. */
-export function datasDoPeriodo(periodo: Periodo, hoje: Date = new Date()): { dateFrom?: string; dateTo?: string } {
-  if (periodo === "semana") {
-    // A semana comeca na segunda, como o acerto (fecha no domingo, DEC-404).
-    const inicio = new Date(hoje);
-    inicio.setDate(hoje.getDate() - ((hoje.getDay() + 6) % 7));
-    return { dateFrom: iso(inicio), dateTo: iso(hoje) };
-  }
-  if (periodo === "mes-passado") {
-    const inicio = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
-    const fim = new Date(hoje.getFullYear(), hoje.getMonth(), 0);
-    return { dateFrom: iso(inicio), dateTo: iso(fim) };
-  }
-  return {};
+/** As datas do periodo (dias inclusos): "7dias" e hoje e os seis dias antes. */
+export function datasDoPeriodo(periodo: Periodo, hoje: Date = new Date()): { dateFrom: string; dateTo: string } {
+  const dias = PERIODOS.find((p) => p.valor === periodo)?.dias ?? 1;
+  const inicio = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - (dias - 1));
+  return { dateFrom: iso(inicio), dateTo: iso(hoje) };
 }
 
 const num = (v: unknown) => {
@@ -230,4 +225,10 @@ export function textoDoPendente(p: Pendente): { titulo: string; detalhe: string 
   if (p.type === "COUPON_REFUND") return { titulo: "Reembolso do cupom", detalhe: `serviço${quando}` };
   // DEC-386: sem "em analise": travado ou a pagar, e "a receber"; toda bonificacao traz a campanha.
   return { titulo: p.campaign_name?.trim() || "Bonificação", detalhe: `bonificação${quando}` };
+}
+
+/** DEC-477: o que falta receber de servico (reembolso do cupom); a divida e saida e fica no Balanco. */
+export function servicosAReceber(pendentes: Pendente[]): { total: number; itens: Pendente[] } {
+  const itens = pendentes.filter((p) => p.origin === "SERVICE" && p.direction === "IN");
+  return { itens, total: itens.reduce((n, p) => n + Math.round(num(p.amount) * 100), 0) / 100 };
 }

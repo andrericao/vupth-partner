@@ -83,6 +83,31 @@ appId: ${APP_ID}
     element: "recebe R\\$.*"
     direction: DOWN
     label: "08.07 · rola ate recebe R$…"
+# tela-de-bonificacao (DEC-472): o dono tem a mesma tela, com as abas dele.
+- scrollUntilVisible:
+    element:
+      id: "linha-bonificacao"
+    direction: DOWN
+    label: "08.07a · rola ate a linha Bonificacao, no fim"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "linha-bonificacao"
+    label: "08.07b · toca na linha da Bonificacao"
+- extendedWaitUntil:
+    visible:
+      id: "bonificacao-total"
+    timeout: 20000
+    label: "08.07c · o Total aparece"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: bonificacao_do_dono
+      O_QUE: "Bonificacao do dono: Total, ja recebido e a receber"
+    label: "08.07d · print da Bonificacao do dono"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "back-button"
+    label: "08.07e · volta aos Relatorios"
 
 - tapOn:
     waitToSettleTimeoutMs: 3000
