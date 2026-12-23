@@ -15,6 +15,9 @@ const montar = (dia: DiaDeHoje | Error = GUARDADO, onAbrir = jest.fn().mockResol
   return { ...renderWithProvider(<HorarioDeHoje onVoltar={jest.fn()} onAbrir={onAbrir} buscar={buscar} />), onAbrir };
 };
 
+// A primeira montagem do arquivo passa dos 5 s com o PC carregado.
+jest.setTimeout(20000);
+
 describe("HorarioDeHoje (DEC-476)", () => {
   it("abre vazia e travada; cada Repetir preenche só o seu", async () => {
     const t = montar();
