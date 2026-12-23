@@ -32,6 +32,9 @@ beforeEach(() => {
   get.mockResolvedValue({ data: { closed_today: true, last_hours: { opens: "18:00:00", closes: "02:00:00" } } });
 });
 
+// A primeira montagem do arquivo passa dos 5 s com o PC carregado.
+jest.setTimeout(20000);
+
 describe("Horário de hoje, pelo dono", () => {
   it("só o funcionamento; repete, define e diz quando a loja abre", async () => {
     post.mockResolvedValue({ data: { open_status: "CLOSED" } });
