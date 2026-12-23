@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { View, Text, ScrollView, Alert, RefreshControl } from "react-native";
 import { SkeletonList } from "@components/Skeleton";
 import { useLocalSearchParams, useFocusEffect, router } from "expo-router";
@@ -24,8 +24,14 @@ type Affiliation = {
 
 export default function OwnerAffiliationsScreen() {
   const { establishmentId } = useLocalSearchParams<{ establishmentId: string }>();
-  const [affiliations, setAffiliations] = useState<Affiliation[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // solicitacoes-da-outra-loja: a lista guarda de qual loja ela e. Trocou de loja, a da outra some na
+  // hora (os botoes dela tambem). `lista` nula = nao carregou, que nao e o mesmo que nao ter pedido.
+  const [carga, setCarga] = useState<{ loja: string; lista: Affiliation[] | null } | null>(null);
+  const lojaNaTela = useRef<string | undefined>(undefined);
+  const daLoja = carga && carga.loja === establishmentId ? carga : null;
+  const affiliations = daLoja?.lista ?? [];
+  const isLoading = !daLoja;
+  const falhou = daLoja?.lista === null;
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -39,13 +45,15 @@ export default function OwnerAffiliationsScreen() {
         `/establishment/${establishmentId}/affiliations`,
         { params: { status: "ALL" } }
       );
-      setAffiliations(data);
-      // O badge do Menu le a mesma lista: acompanha o que esta na tela.
+      // O badge do Menu le a mesma lista, guardada por loja.
       queryClient.setQueryData(chaveDosVinculos(establishmentId), data);
+      // A resposta atrasada da loja anterior nao troca a lista desta.
+      if (lojaNaTela.current === establishmentId) setCarga({ loja: establishmentId, lista: data });
     } catch (error: any) {
+      if (lojaNaTela.current !== establishmentId) return;
+      // Falhou ao reler: fica o que ja estava na tela.
+      setCarga((c) => (c?.loja === establishmentId && c.lista ? c : { loja: establishmentId, lista: null }));
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível carregar as solicitações."));
-    } finally {
-      setIsLoading(false);
     }
   }, [establishmentId, queryClient]);
 
@@ -53,8 +61,9 @@ export default function OwnerAffiliationsScreen() {
   // cada vez que ganha o foco — senao um pedido novo nao aparece ao voltar.
   useFocusEffect(
     useCallback(() => {
+      lojaNaTela.current = establishmentId;
       fetchAffiliations();
-    }, [fetchAffiliations])
+    }, [fetchAffiliations, establishmentId])
   );
 
   const onRefresh = useCallback(async () => {
@@ -111,7 +120,13 @@ export default function OwnerAffiliationsScreen() {
           </View>
         )}
 
-        {!isLoading && pending.length === 0 && resolved.length === 0 && (
+        {falhou && (
+          <Text className="font-body text-sm text-vupth-textSecondary text-center mt-12">
+            Não foi possível carregar as solicitações. Puxe a tela para tentar de novo.
+          </Text>
+        )}
+
+        {!isLoading && !falhou && pending.length === 0 && resolved.length === 0 && (
           <View className="items-center mt-12">
             <Text className="font-body text-vupth-textSecondary text-center">
               Nenhuma solicitação recebida ainda.
