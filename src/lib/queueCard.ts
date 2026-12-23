@@ -63,11 +63,20 @@ export function formatServices(services: { customName: string }[]): string {
  * (e328629): atraso 1 e 2 trocam de lugar com o proximo; no 3o o cliente leva
  * multa e sai da fila (24/10, /no-show). O valor nao aparece: a multa e do app (DEC-83).
  * Texto do Andre (DEC-500): a troca de lugar so e dita quando ha alguem depois.
- * Sozinho na fila, ele continua na vez. O app nao sabe em qual atraso o cliente
- * esta, e por isso a caixa diz o que acontece no 3o sem dizer que e o 3o. A multa
- * mora no "Saiba mais" (artigo de atrasos). O nome do cliente fica no titulo.
+ * Sozinho na fila, ele continua na vez. O servidor diz se este toque conta e se
+ * e o 3o; sem os campos (servidor antigo), vale o texto que serve para todos.
+ * A multa mora no "Saiba mais" (artigo de atrasos). O nome fica no titulo.
  */
-export function mensagemDoAtraso(temAlguemDepois: boolean): string {
+export function mensagemDoAtraso(
+  temAlguemDepois: boolean,
+  proximo?: { next_counts?: boolean | null; next_removes_from_queue?: boolean | null } | null
+): string {
+  if (proximo?.next_removes_from_queue === true) {
+    return temAlguemDepois ? "É o 3º atraso: ele sai da fila." : "É o 3º atraso: ele sai da fila e surge uma vaga.";
+  }
+  if (proximo?.next_counts === false) {
+    return temAlguemDepois ? "Troca de lugar com o próximo, sem contar atraso." : "Não conta atraso, e ele continua na vez.";
+  }
   return temAlguemDepois
     ? "Troca de lugar com o próximo. No 3º atraso, sai da fila."
     : "Conta um atraso, e ele continua na vez. No 3º, sai da fila.";

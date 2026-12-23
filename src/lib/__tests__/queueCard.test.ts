@@ -98,8 +98,18 @@ describe("mensagemDoAtraso", () => {
     expect(mensagemDoAtraso(false)).toBe("Conta um atraso, e ele continua na vez. No 3º, sai da fila.");
   });
 
-  it.each([true, false])("em uma linha e sem valor (a multa e do app, DEC-83)", (depois) => {
-    expect(mensagemDoAtraso(depois).length).toBeLessThanOrEqual(70);
-    expect(mensagemDoAtraso(depois)).not.toMatch(/R\$/);
+  // Os campos do servidor: conta atraso? e o 3o?
+  it.each([
+    [true, true, true, "É o 3º atraso: ele sai da fila."],
+    [false, true, true, "É o 3º atraso: ele sai da fila e surge uma vaga."],
+    [true, false, false, "Troca de lugar com o próximo, sem contar atraso."],
+    [false, false, false, "Não conta atraso, e ele continua na vez."],
+    [true, true, false, "Troca de lugar com o próximo. No 3º atraso, sai da fila."],
+    [false, true, false, "Conta um atraso, e ele continua na vez. No 3º, sai da fila."],
+  ])("alguem depois %s, conta %s, 3o %s", (depois, next_counts, next_removes_from_queue, texto) => {
+    const m = mensagemDoAtraso(depois, { next_counts, next_removes_from_queue });
+    expect(m).toBe(texto);
+    expect(m.length).toBeLessThanOrEqual(70);
+    expect(m).not.toMatch(/R\$/); // a multa e do app (DEC-83)
   });
 });
