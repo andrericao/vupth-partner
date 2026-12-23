@@ -77,6 +77,9 @@ beforeEach(() => {
 
 afterAll(() => useProfessionalStore.setState(inicial, true));
 
+// A primeira montagem do arquivo passa dos 5 s com o PC carregado.
+jest.setTimeout(20000);
+
 describe("Meus serviços: novo serviço", () => {
   it.each([
     ["Cliente paga tudo", 32.9, 30],
