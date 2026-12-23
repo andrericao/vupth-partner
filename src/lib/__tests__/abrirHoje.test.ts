@@ -4,6 +4,7 @@ import {
   buscarHoje,
   conferirHoje,
   corpoDeHoje,
+  fechaAmanha,
   mensagemDoDiaFechado,
   type DiaDeHoje,
   type PedidoDeHoje,
@@ -53,8 +54,14 @@ describe("conferirHoje", () => {
     ["só o funcionamento", {}, true, null],
     ["em branco: trava sem acusar erro", { horario: f("", "") }, false, null],
     ["hora que não existe", { horario: f("09:00", "25:00") }, false, null],
-    ["fecha antes de abrir", { horario: f("18:00", "09:00") }, false, "O fechamento precisa ser depois da abertura."],
-    ["fecha na hora em que abre", { horario: f("09:00", "09:00") }, false, "O fechamento precisa ser depois da abertura."],
+    ["fecha na hora em que abre", { horario: f("09:00", "09:00") }, false, "A abertura e o fechamento não podem ser iguais."],
+    ["fecha depois da meia-noite", { horario: f("18:00", "02:00") }, true, null],
+    ["jantar que atravessa a meia-noite", { horario: f("18:00", "02:00"), jantar: f("23:30", "00:30") }, true, null],
+    ["jantar na madrugada, dentro do expediente", { horario: f("18:00", "02:00"), jantar: f("01:00", "02:00") }, true, null],
+    ["jantar depois de fechar, na madrugada", { horario: f("18:00", "02:00"), jantar: f("01:30", "02:30") }, false, `O jantar ${FORA}`],
+    ["almoço ao meio-dia numa loja que abre à noite", { horario: f("18:00", "02:00"), almoco: f("12:00", "13:00") }, false, `O almoço ${FORA}`],
+    ["refeições cruzadas na madrugada", { horario: f("18:00", "02:00"), almoco: f("23:30", "00:30"), jantar: f("00:00", "01:00") }, false, "O almoço e o jantar não podem se cruzar."],
+    ["almoço sem o funcionamento: trava sem acusar", { horario: f("", ""), almoco: f("12:00", "13:00") }, false, null],
     ["refeição ligada e em branco", { almoco: f("", "") }, false, null],
     ["refeição na borda do horário", { almoco: f("09:00", "10:00"), jantar: f("17:00", "18:00") }, true, null],
     ["almoço antes de abrir", { almoco: f("08:00", "09:30") }, false, `O almoço ${FORA}`],
@@ -64,6 +71,14 @@ describe("conferirHoje", () => {
     ["uma refeição colada na outra", { almoco: f("12:00", "13:00"), jantar: f("13:00", "14:00") }, true, null],
   ])("%s", (_nome, p, pronto, erro) => {
     expect(conferirHoje(pedido(p))).toEqual({ pronto, erro });
+  });
+});
+
+describe("fechaAmanha", () => {
+  it("só quando a hora de fechar vem antes da de abrir", () => {
+    expect(fechaAmanha(f("18:00", "02:00"))).toBe(true);
+    expect(fechaAmanha(f("09:00", "18:00"))).toBe(false);
+    expect(fechaAmanha(f("18:00", ""))).toBe(false);
   });
 });
 

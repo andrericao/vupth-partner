@@ -4,7 +4,7 @@ import { ScreenHeader } from "@components/ScreenHeader";
 import { LinhaComInterruptor } from "@components/LinhaComInterruptor";
 import { NwButton } from "@components/nw/Button";
 import { NwInput } from "@components/nw/Input";
-import { buscarHoje, conferirHoje, type DiaDeHoje, type Faixa, type PedidoDeHoje } from "@lib/abrirHoje";
+import { buscarHoje, conferirHoje, fechaAmanha, type DiaDeHoje, type Faixa, type PedidoDeHoje } from "@lib/abrirHoje";
 import { maskTime } from "@lib/time";
 
 const VAZIA: Faixa = { de: "", ate: "" };
@@ -71,6 +71,11 @@ export function HorarioDeHoje({
       <Campos faixa={horario} rotulos={["Abre", "Fecha"]} testID="hoje-horario" onMudar={mexer(setHorario)} />
       <Refeicao nome="Almoço" id="almoco" faixa={almoco} guardada={guardado?.almoco} onMudar={mexer(setAlmoco)} />
       <Refeicao nome="Jantar" id="jantar" faixa={jantar} guardada={guardado?.jantar} onMudar={mexer(setJantar)} />
+      {!erro && fechaAmanha(horario) && (
+        <Text testID="hoje-fecha-amanha" className="font-body text-sm text-vupth-textPrimary mt-2">
+          {`Fecha amanhã, às ${horario.ate}.`}
+        </Text>
+      )}
       {!!aviso && (
         <Text testID="hoje-erro" accessibilityRole="alert" className="font-body text-sm text-vupth-danger mt-4">
           {aviso}

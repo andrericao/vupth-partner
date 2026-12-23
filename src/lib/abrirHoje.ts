@@ -37,23 +37,37 @@ export function corpoDeHoje({ horario, almoco, jantar }: PedidoDeHoje) {
 
 const completa = (f: Faixa) => isValidTime(f.de) && isValidTime(f.ate);
 
-/** Dá para abrir? `erro` é o que a tela mostra; campo ainda incompleto só trava o botão. */
+/** A loja que fecha depois da meia-noite: a hora de fechar vem antes da de abrir. */
+export function fechaAmanha(horario: Faixa): boolean {
+  return completa(horario) && horario.ate < horario.de;
+}
+
+/**
+ * Dá para abrir? `erro` é o que a tela mostra; campo ainda incompleto só trava o botão. O dia pode
+ * virar a meia-noite (18:00 às 02:00): a hora menor que a de abrir é da madrugada seguinte.
+ */
 export function conferirHoje({ horario, almoco, jantar }: PedidoDeHoje): { pronto: boolean; erro: string | null } {
-  let pronto = completa(horario);
-  if (pronto && horario.ate <= horario.de) {
-    return { pronto: false, erro: "O fechamento precisa ser depois da abertura." };
+  const abre = completa(horario);
+  if (abre && horario.ate === horario.de) {
+    return { pronto: false, erro: "A abertura e o fechamento não podem ser iguais." };
   }
+  // "0"/"1" na frente: compara como texto, com a madrugada depois do resto do dia.
+  const n = (hora: string) => (abre && hora < horario.de ? "1" : "0") + hora;
+  let pronto = abre;
   for (const [nome, f] of [["almoço", almoco], ["jantar", jantar]] as const) {
     if (!f) continue;
     if (!completa(f)) {
       pronto = false;
       continue;
     }
-    const fora = completa(horario) && (f.de < horario.de || f.ate > horario.ate);
-    if (f.ate <= f.de || fora) return { pronto: false, erro: `O ${nome} precisa caber no horário de funcionamento.` };
+    if (f.ate === f.de || (abre && (n(f.ate) <= n(f.de) || n(f.ate) > n(horario.ate)))) {
+      return { pronto: false, erro: `O ${nome} precisa caber no horário de funcionamento.` };
+    }
   }
-  if (almoco && jantar && completa(almoco) && completa(jantar) && almoco.de < jantar.ate && jantar.de < almoco.ate) {
-    return { pronto: false, erro: "O almoço e o jantar não podem se cruzar." };
+  if (abre && almoco && jantar && completa(almoco) && completa(jantar)) {
+    if (n(almoco.de) < n(jantar.ate) && n(jantar.de) < n(almoco.ate)) {
+      return { pronto: false, erro: "O almoço e o jantar não podem se cruzar." };
+    }
   }
   return { pronto, erro: null };
 }

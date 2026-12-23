@@ -59,11 +59,15 @@ describe("HorarioDeHoje (DEC-476)", () => {
     await waitFor(() => expect(t.onAbrir).toHaveBeenCalled());
   });
 
-  it("horário errado mostra o motivo", () => {
+  it("horário errado mostra o motivo; depois da meia-noite, diz que fecha amanhã", () => {
     const t = montar();
     fireEvent.changeText(t.getByTestId("hoje-horario-de"), "1800");
-    fireEvent.changeText(t.getByTestId("hoje-horario-ate"), "0900");
-    expect(t.getByTestId("hoje-erro").props.children).toBe("O fechamento precisa ser depois da abertura.");
+    fireEvent.changeText(t.getByTestId("hoje-horario-ate"), "1800");
+    expect(t.getByTestId("hoje-erro").props.children).toBe("A abertura e o fechamento não podem ser iguais.");
+    expect(t.queryByTestId("hoje-fecha-amanha")).toBeNull();
+    fireEvent.changeText(t.getByTestId("hoje-horario-ate"), "0200");
+    expect(t.getByText("Fecha amanhã, às 02:00.")).toBeTruthy();
+    expect(t.queryByTestId("hoje-erro")).toBeNull();
   });
 
   it("recusa do servidor aparece e some ao mexer", async () => {
