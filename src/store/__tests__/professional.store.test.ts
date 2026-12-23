@@ -22,6 +22,7 @@ const REGISTER_RESPONSE = {
   is_available: true,
   work_status: null,
   accepting_new: null,
+  accepting_appointments: null,
   message: "Professional created! Your ID is permanent.",
 };
 
@@ -36,6 +37,7 @@ const AFFILIATE_RESPONSE = {
   is_available: true,
   work_status: null,
   accepting_new: null,
+  accepting_appointments: null,
   message: "Affiliated successfully.",
 };
 
