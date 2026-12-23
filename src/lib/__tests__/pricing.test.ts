@@ -2,7 +2,9 @@ import {
   calculatePricing,
   roundTo90,
   ceilTo90,
+  absorcaoNaTela,
   getAbsorptionOptions,
+  opcoesQueMudamOPreco,
   estimateDesiredFromClient,
   passaNaProvaReal,
   precoParaReceber,
@@ -241,5 +243,45 @@ describe("voceRecebeDoPreco (DEC-186)", () => {
 
   it("chave ligada: o que sobra das taxas", () => {
     expect(voceRecebeDoPreco(p, true)).toBe(p.proReceives);
+  });
+});
+
+describe("so-opcoes-que-mudam-o-preco (DEC-494)", () => {
+  it.each([
+    [10, [0, 100]],
+    [15, [0, 50]],
+    [20, [0, 50]],
+    [25, [0, 50]],
+    [30, [0, 50, 100]],
+    [50, [0, 25, 75]],
+    [55, [0, 25, 75]],
+    [100, [0, 25, 75, 100]],
+  ])("R$ %i mostra %j", (digitado, opcoes) => {
+    expect(opcoesQueMudamOPreco(digitado)).toEqual(opcoes);
+  });
+
+  it("nenhum valor mostra dois totais iguais, e a escondida custaria mais a ele", () => {
+    for (let v = 5; v <= 300; v += 0.5) {
+      const opcoes = opcoesQueMudamOPreco(v);
+      const totais = opcoes.map((p) => calculatePricing(v, p).clientPrice);
+      expect(new Set(totais).size).toBe(totais.length);
+      for (const p of getAbsorptionOptions(v)) {
+        const naTela = calculatePricing(v, absorcaoNaTela(v, p));
+        expect(naTela.clientPrice).toBe(calculatePricing(v, p).clientPrice);
+        expect(naTela.proReceives).toBeGreaterThanOrEqual(calculatePricing(v, p).proReceives);
+      }
+    }
+  });
+
+  it("servico salvo com a opcao que sumiu marca a equivalente", () => {
+    expect(absorcaoNaTela(50, 100)).toBe(75);
+    expect(absorcaoNaTela(10, 50)).toBe(0);
+    expect(absorcaoNaTela(30, 50)).toBe(50);
+  });
+
+  it("o valor mudou de faixa: a escolha marcada e sempre uma das que aparecem", () => {
+    for (let v = 0; v <= 200; v += 0.5) {
+      for (const p of [0, 25, 50, 75, 100]) expect(opcoesQueMudamOPreco(v)).toContain(absorcaoNaTela(v, p));
+    }
   });
 });
