@@ -37,6 +37,9 @@ beforeEach(() => {
   extrato.mockResolvedValue({ page: 0, size: 20, total: 2, items: [corte("a1"), corte("a3", { type: "SPLIT_CANCELED", direction: "OUT", amount: 30 })] });
 });
 
+// A primeira montagem do arquivo passa dos 5 s com o PC carregado.
+jest.setTimeout(20000);
+
 describe("TelaDeServicos (DEC-477)", () => {
   it("soma só o serviço: bonificação e dívida ficam fora do a receber", async () => {
     const t = montar();

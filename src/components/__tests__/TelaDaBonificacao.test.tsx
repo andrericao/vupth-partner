@@ -51,6 +51,9 @@ beforeEach(() => {
   useAuthStore.setState({ user: { id: "u", email: "", roles: ["PROFESSIONAL"] } } as any);
 });
 
+// A primeira montagem do arquivo passa dos 5 s com o PC carregado.
+jest.setTimeout(20000);
+
 describe("TelaDaBonificacao (DEC-472)", () => {
   it("o Total não muda ao trocar de aba; cada aba mostra as suas campanhas", async () => {
     const t = comQuery(<TelaDaBonificacao onVoltar={jest.fn()} />);
