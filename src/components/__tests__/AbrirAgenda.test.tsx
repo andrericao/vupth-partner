@@ -4,7 +4,7 @@ import type { DiaDaAgenda } from "@lib/agendaAberta";
 
 // abertura-de-agenda-por-calendario (DEC-467): 1 de 2 Selecionar dias, 2 de 2 Definicao de horarios.
 const dia = (date: string, extra: Partial<DiaDaAgenda> = {}): DiaDaAgenda => ({
-  date, closed: false, opens: "09:00:00", closes: "18:00:00", storeOpen: true, openedByMe: false, agendaReleased: true, ...extra,
+  date, closed: false, opens: "09:00:00", closes: "18:00:00", storeOpen: true, openedByMe: false, agendaReleased: false, ...extra,
 });
 const hoje = new Date(2026, 10, 1);
 
@@ -84,6 +84,20 @@ describe("AbrirAgenda — 1 de 2 · Selecionar dias", () => {
     fireEvent.press(screen.getByTestId("abrir-agenda-salvar"));
     await waitFor(() => expect(p.abrir).toHaveBeenCalled());
     expect(p.abrir.mock.calls[0][0].map((d: DiaDaAgenda) => d.date)).toEqual(["2026-11-02", "2026-12-01"]);
+  });
+
+  it("dia liberado pela semana diz Liberado e segue podendo ser tocado; hoje com a loja aberta tambem diz (DEC-456)", async () => {
+    montar({
+      buscar: jest.fn().mockResolvedValue([
+        dia("2026-11-01", { agendaReleased: true, closed: true, opens: null, closes: null }),
+        dia("2026-11-02", { agendaReleased: true }),
+      ]),
+    });
+    const d2 = await screen.findByTestId("agenda-dot-2026-11-02");
+    expect(d2.props.accessibilityLabel).toBe("Dia 2, liberado");
+    expect(screen.getByTestId("agenda-dot-2026-11-01").props.accessibilityLabel).toBe("Dia 1, liberado");
+    fireEvent.press(d2);
+    expect(screen.getByTestId("agenda-dot-2026-11-02").props.accessibilityLabel).toBe("Dia 2, selecionado");
   });
 
   it("dia aberto sem agenda disponivel avisa que so chegam solicitacoes", async () => {

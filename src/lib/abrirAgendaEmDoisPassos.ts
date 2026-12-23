@@ -8,8 +8,11 @@ export type EstadoNaSelecao = "apagado" | "liberado" | "nao-liberado" | "selecio
 
 /**
  * 1 de 2 · Selecionar dias: passado e dia que nao da para abrir (loja fechada,
- * sem horario) ficam apagados; o liberado por mim aparece como liberado; o resto
- * e nao liberado, ou selecionado se ele tocou.
+ * sem horario) ficam apagados; o resto e nao liberado, ou selecionado se ele tocou.
+ *
+ * "Liberado" e o dia em que o cliente ja agenda direto (`agenda_released`, DEC-456): a semana
+ * montada, ou hoje com a loja aberta, mesmo que a semana feche hoje. O dia que ele abriu a mao
+ * sem ter semana segue "liberado", com o aviso de que so chegam solicitacoes.
  */
 export function estadoNaSelecao(
   date: string,
@@ -19,8 +22,10 @@ export function estadoNaSelecao(
 ): EstadoNaSelecao {
   if (date < hoje || !dia) return "apagado";
   if (dia.openedByMe) return "liberado";
+  if (dia.agendaReleased && date === hoje) return marcado ? "selecionado" : "liberado";
   if (!podeAbrir(dia)) return "apagado";
-  return marcado ? "selecionado" : "nao-liberado";
+  if (marcado) return "selecionado";
+  return dia.agendaReleased ? "liberado" : "nao-liberado";
 }
 
 /** 2 de 2 · Definicao de horarios: so os escolhidos aparecem (e respondem); o resto apaga. */
