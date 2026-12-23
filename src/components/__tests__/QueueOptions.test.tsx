@@ -141,9 +141,10 @@ describe("QueueOptions", () => {
       const view = renderWithProvider(<QueueOptions closeQueue={{ acceptingNew: true, onToggle, soAgenda: true }} />);
       fireEvent.press(view.getByLabelText("Fechar agenda"));
       expect(onToggle).toHaveBeenCalledTimes(1);
-      view.rerender(<QueueOptions closeQueue={{ acceptingNew: false, onToggle, soAgenda: true }} />);
-      expect(view.getByLabelText("Liberar agenda")).toBeTruthy();
-      expect(view.queryByLabelText("Reabrir fila")).toBeNull();
+      view.unmount();
+      const fechada = renderWithProvider(<QueueOptions closeQueue={{ acceptingNew: false, onToggle, soAgenda: true }} />);
+      expect(fechada.getByLabelText("Liberar agenda")).toBeTruthy();
+      expect(fechada.queryByLabelText("Reabrir fila")).toBeNull();
     });
 
     it("fila fechada (drenando): vira 'Reabrir fila' e dispara onToggle", () => {
