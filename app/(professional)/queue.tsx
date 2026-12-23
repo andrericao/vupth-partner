@@ -53,6 +53,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   buscarNoShowStatus,
   dentroDaTolerancia,
+  marcarNaoChegou,
+  recusaDoNaoChegou,
   avisoDaTolerancia,
   faixaDaTolerancia,
   liberacaoDoAtraso,
@@ -341,7 +343,7 @@ export default function ProfessionalQueueScreen() {
   const { data, isLoading, refetch } = useQueuePolling(establishmentId ?? null);
   const {
     startAttendance, finishAttendance, pauseAttendance, resumeAttendance,
-    markLate, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
+    markLate, noShow: marcarFalta, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
   } = useAttendanceStore();
 
   const intervals = useIntervalStore((s) => s.intervals);
@@ -804,7 +806,7 @@ export default function ProfessionalQueueScreen() {
     });
     if (!ok) return;
     try {
-      await markLate(att.id);
+      await marcarNaoChegou(att.id, { noShow: marcarFalta, late: markLate });
       await refetch();
     } catch (error: any) {
       // DEC-185: o primeiro agendado do dia so vira atrasado depois de horario + 10.
@@ -812,6 +814,12 @@ export default function ProfessionalQueueScreen() {
       if (liberaEm) {
         setAtrasoLiberaEm((m) => ({ ...m, [att.id]: liberaEm }));
         Alert.alert("Tolerância", avisoDoPrimeiroDoDia(liberaEm));
+        return;
+      }
+      const recusa = recusaDoNaoChegou(error);
+      if (recusa) {
+        Alert.alert(recusa.titulo, recusa.mensagem);
+        void refetch();
         return;
       }
       Alert.alert("Erro", getApiErrorMessage(error, "Erro ao executar ação."));

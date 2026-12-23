@@ -39,6 +39,36 @@ export function faixaDaTolerancia(s?: NoShowStatus | null): string | null {
   return `Tolerância de ${s?.wait_minutes ?? MINUTOS_PADRAO} minutos: faltam ${min} min`;
 }
 
+/**
+ * O toque no "Não chegou" (nao-chegou-tira-da-fila, regra de 24/10). Passada a tolerância vale o
+ * /no-show: no 3º, multa e o cliente SAI da fila. Antes dela, com outros na fila, segue o /late.
+ * O status é lido na hora do toque: o do menu pode estar velho. Sem ele nada é marcado, porque o
+ * /late no lugar errado mandaria o cliente para o fim da fila em vez de tirá-lo.
+ */
+export async function marcarNaoChegou(
+  attendanceId: string,
+  rotas: { noShow: (id: string) => Promise<void>; late: (id: string) => Promise<void> },
+  buscar: typeof buscarNoShowStatus = buscarNoShowStatus
+): Promise<void> {
+  const status = await buscar(attendanceId);
+  await (status?.can_mark_no_show === true ? rotas.noShow : rotas.late)(attendanceId);
+}
+
+/** O aviso das duas recusas do /no-show; nulo para qualquer outro erro. */
+export function recusaDoNaoChegou(error: any): { titulo: string; mensagem: string } | null {
+  const data = error?.response?.data;
+  if (error?.response?.status !== 409) return null;
+  if (data?.code === "NO_SHOW_NOT_FIRST") {
+    return { titulo: "A fila mudou", mensagem: "Só dá para marcar quem é o primeiro da fila." };
+  }
+  if (data?.code !== "NO_SHOW_TOO_EARLY") return null;
+  const hora = hhmmFromIso(data.available_at);
+  return {
+    titulo: "Tolerância",
+    mensagem: hora ? `Ainda na tolerância. Tente a partir das ${hora}.` : avisoDaTolerancia(),
+  };
+}
+
 // atraso-so-apos-tolerancia (DEC-185, Backend c38ba90): o PRIMEIRO agendado do
 // dia so pode ser marcado atrasado depois de horario + 10 min. O no-show-status
 // nao sabe disso; o PATCH /late responde 409 LATE_TOO_EARLY com available_at, e
