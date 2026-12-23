@@ -27,9 +27,8 @@ import { CarrosselDeCampanhas } from "@components/CarrosselDeCampanhas";
 import { AvisoLojaSemPonto } from "@components/AvisoLojaSemPonto";
 import { FaixaCpfPendente } from "@components/FaixaCpfPendente";
 import type { ProfessionalWithQueue } from "@lib/types";
-import { confirmar } from "@lib/confirmar";
-import { avisoDeAberturaSemProfissional } from "@lib/abertura";
-import { confirmarComArtigo } from "@lib/confirmarComArtigo";
+import { avisar, confirmar } from "@lib/confirmar";
+import { antesDeAbrirALoja, NINGUEM_TRABALHANDO } from "@lib/abertura";
 import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
 import { linkDaLoja, mensagemDeDivulgacao } from "@lib/linkPublico";
@@ -107,13 +106,13 @@ export default function OwnerDashboardScreen() {
   const setStatus = async (newStatus: string) => {
     if (!establishment || newStatus === status) return;
 
-    // Abrir sem ninguem trabalhando e legitimo (a equipe ainda vai chegar), mas
-    // nao pode ser mudo: o cliente veria a loja aberta e sem quem atenda.
-    // Avisa e deixa seguir — decisao do Andre, 07/09. Ver src/lib/abertura.ts.
+    // dono-define-o-dia (DEC-487): num dia fechado, o dono da o horario de hoje antes.
+    // O aviso do CPF saiu daqui: abre uma vez por dia, na abertura do app (DEC-323).
     if (newStatus === "OPEN") {
-      const aviso = avisoDeAberturaSemProfissional(professionals);
-      if (aviso && !(await confirmarComArtigo({ ...aviso, artigo: "statusEFila" }))) return;
-      // O aviso do CPF saiu daqui: abre uma vez por dia, na abertura do app (DEC-323).
+      setIsToggling(true);
+      const passo = await antesDeAbrirALoja(establishment.id).finally(() => setIsToggling(false));
+      if (passo === "definir") router.push("/(owner)/horario-de-hoje" as any);
+      if (passo !== "seguir") return;
     }
 
     // A validacao de "estabelecimento pronto" (>=1 profissional com >=1 servico)
@@ -135,6 +134,8 @@ export default function OwnerDashboardScreen() {
               params: { establishmentId: establishment.id },
             } as any);
         });
+      } else if (code === "ESTABLISHMENT_NOBODY_WORKING") {
+        void avisar(NINGUEM_TRABALHANDO);
       } else if (code === "ESTABLISHMENT_HOURS_REQUIRED") {
         confirmar({
           titulo: "Defina o horário de funcionamento",

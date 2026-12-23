@@ -17,11 +17,14 @@ export function HorarioDeHoje({
   onVoltar,
   onAbrir,
   buscar = buscarHoje,
+  daLoja = false,
 }: {
   onVoltar: () => void;
   /** Rejeita com a mensagem já traduzida. */
   onAbrir: (pedido: PedidoDeHoje) => Promise<void>;
   buscar?: typeof buscarHoje;
+  /** O dono define só o funcionamento; as refeições são de cada profissional (DEC-487). */
+  daLoja?: boolean;
 }) {
   const [guardado, setGuardado] = useState<DiaDeHoje | null>(null);
   const [horario, setHorario] = useState<Faixa>(VAZIA);
@@ -69,8 +72,12 @@ export function HorarioDeHoje({
       <Text className="font-heading text-base text-vupth-textPrimary mt-4 mb-2">Funcionamento</Text>
       <Repetir faixa={guardado?.horario} testID="hoje-repetir-horario" onRepetir={mexer(setHorario)} />
       <Campos faixa={horario} rotulos={["Abre", "Fecha"]} testID="hoje-horario" onMudar={mexer(setHorario)} />
-      <Refeicao nome="Almoço" id="almoco" faixa={almoco} guardada={guardado?.almoco} onMudar={mexer(setAlmoco)} />
-      <Refeicao nome="Jantar" id="jantar" faixa={jantar} guardada={guardado?.jantar} onMudar={mexer(setJantar)} />
+      {!daLoja && (
+        <>
+          <Refeicao nome="Almoço" id="almoco" faixa={almoco} guardada={guardado?.almoco} onMudar={mexer(setAlmoco)} />
+          <Refeicao nome="Jantar" id="jantar" faixa={jantar} guardada={guardado?.jantar} onMudar={mexer(setJantar)} />
+        </>
+      )}
       {!erro && fechaAmanha(horario) && (
         <Text testID="hoje-fecha-amanha" className="font-body text-sm text-vupth-textPrimary mt-2">
           {`Fecha amanhã, às ${horario.ate}.`}
@@ -83,7 +90,7 @@ export function HorarioDeHoje({
       )}
       <NwButton
         testID="hoje-abrir"
-        title="Abrir a loja"
+        title={daLoja ? "Definir horário" : "Abrir a loja"}
         variant="vupthPrimary"
         className="mt-6"
         disabled={!pronto}

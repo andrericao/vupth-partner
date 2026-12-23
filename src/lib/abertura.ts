@@ -1,38 +1,42 @@
-// Abrir a loja sem ninguem trabalhando.
+import { buscarHojeDaLoja } from "@lib/abrirHoje";
+import { confirmar } from "@lib/confirmar";
+
+// O botão do dono: "Abrir estabelecimento" (dono-define-o-dia, DEC-487).
 //
-// O cliente que abre o app ve a loja aberta e nenhum profissional para atender
-// — e a loja "aberta" nao entrega nada. O dono nao tinha como perceber isso: o
-// botao abria em silencio (a unica barreira era do backend, "pelo menos um
-// profissional com servico cadastrado", que e sobre CADASTRO, nao sobre quem
-// esta trabalhando AGORA).
-//
-// Decisao do Andre (07/09), entre tirar a opcao, esconder no menu ou avisar:
-// AVISAR E DEIXAR ABRIR. O caso legitimo existe — abrir antes de a equipe
-// chegar —, entao o caminho continua; o que muda e que ele deixa de ser mudo.
-export type AvisoDeAbertura = {
-  titulo: string;
-  mensagem: string;
-  confirmar: string;
-  cancelar: string;
-} | null;
+// Regra de 26/09: a loja só abre com alguém trabalhando, e quem decide é o servidor
+// (ESTABLISHMENT_NOBODY_WORKING). O aviso de 07/09 ("A loja abre sem quem atenda") prometia o
+// contrário e saiu; o app também não adivinha mais pela lista da fila, que pode estar velha.
 
-export function avisoDeAberturaSemProfissional(
-  professionals: { is_available?: boolean | null }[] | null | undefined
-): AvisoDeAbertura {
-  // Sem dado nao se inventa alerta: a fila ainda pode nao ter carregado, e um
-  // aviso falso na primeira abertura do dia ensina o dono a ignorar avisos.
-  if (!Array.isArray(professionals)) return null;
+/** A recusa do servidor por não haver ninguém trabalhando. */
+export const NINGUEM_TRABALHANDO = {
+  titulo: "Ninguém trabalhando",
+  mensagem: "A loja abre quando um profissional começar.",
+};
 
-  const alguemTrabalhando = professionals.some((p) => p?.is_available === true);
-  if (alguemTrabalhando) return null;
-
-  // Uma linha (guia de texto, regras 1 a 3): o que ficou de fora — o caminho
-  // normal e o profissional se marcar como disponivel, e a loja abre por
-  // consequencia — mora no "Saiba mais" (artigo de status e fila).
+/** Depois de o dono definir o horário do dia fechado. */
+export function avisoDoDiaDefinido(aberta: boolean): { titulo: string; mensagem: string } {
   return {
-    titulo: "Ninguém trabalhando",
-    mensagem: "A loja abre sem quem atenda.",
-    confirmar: "Abrir",
-    cancelar: "Cancelar",
+    titulo: "Horário de hoje definido",
+    mensagem: aberta ? "A loja está aberta." : NINGUEM_TRABALHANDO.mensagem,
   };
+}
+
+/**
+ * Antes de abrir. `seguir`: hoje é dia normal; `definir`: dia fechado, e o dono quer dar o horário de
+ * hoje; `parar`: "Agora não". Sem resposta (rota fora do ar, rede), segue: o servidor decide.
+ */
+export async function antesDeAbrirALoja(
+  id: string,
+  { buscar = buscarHojeDaLoja, perguntar = confirmar }: { buscar?: typeof buscarHojeDaLoja; perguntar?: typeof confirmar } = {}
+): Promise<"seguir" | "definir" | "parar"> {
+  const hoje = await buscar(id).catch(() => null);
+  if (!hoje?.fechado) return "seguir";
+  const definir = await perguntar({
+    titulo: "Hoje é dia fechado",
+    mensagem: "Defina o horário de hoje. A loja abre quando um profissional começar.",
+    confirmar: "Definir horário",
+    cancelar: "Agora não",
+    tipo: "atencao",
+  });
+  return definir ? "definir" : "parar";
 }

@@ -27,6 +27,23 @@ export async function buscarHoje(): Promise<DiaDeHoje> {
   };
 }
 
+/** GET /establishment/{id}/hours/today (DEC-487): o mesmo, para o dono da loja; sem refeições. */
+export async function buscarHojeDaLoja(id: string): Promise<DiaDeHoje> {
+  const { data } = await api.get(`/establishment/${id}/hours/today`);
+  return {
+    fechado: data?.closed_today === true,
+    horario: faixa(data?.last_hours?.opens, data?.last_hours?.closes),
+    almoco: null,
+    jantar: null,
+  };
+}
+
+/** O dono define o horário de hoje. Devolve se a loja está aberta: sem ninguém trabalhando, não abre. */
+export async function definirHojeDaLoja(id: string, horario: Faixa): Promise<boolean> {
+  const { data } = await api.post(`/establishment/${id}/hours/today`, { opens: horario.de, closes: horario.ate });
+  return data?.open_status === "OPEN";
+}
+
 export type PedidoDeHoje = { horario: Faixa; almoco: Faixa | null; jantar: Faixa | null };
 
 /** O corpo do POST /professional/me/hours/today. */

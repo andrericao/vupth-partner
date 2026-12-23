@@ -56,9 +56,10 @@ describe("quem é dono escolhe em duas palavras: Também atendo / Só dono", () 
   });
 });
 
-describe("abrir a loja sem ninguém trabalhando leva ao artigo, no terceiro botão", () => {
-  it("o dashboard pergunta por confirmarComArtigo (o confirmar() sozinho não tem Saiba mais)", () => {
+describe("abrir a loja sem ninguém trabalhando (regra de 26/09)", () => {
+  it("o dashboard não promete abrir: mostra o aviso quando o servidor recusa", () => {
     const codigo = ler("app/(owner)/(tabs)/dashboard.tsx");
-    expect(codigo).toContain('confirmarComArtigo({ ...aviso, artigo: "statusEFila" })');
+    expect(codigo).toMatch(/ESTABLISHMENT_NOBODY_WORKING"\) \{\s*void avisar\(NINGUEM_TRABALHANDO\)/);
+    expect(codigo).not.toContain("sem quem atenda");
   });
 });

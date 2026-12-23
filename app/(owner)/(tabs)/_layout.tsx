@@ -103,6 +103,7 @@ export default function OwnerTabsLayout() {
       <Tabs.Screen name="establishment-data" options={{ href: null }} />
       <Tabs.Screen name="establishment-registration" options={{ href: null }} />
       <Tabs.Screen name="establishment-hours" options={{ href: null }} />
+      <Tabs.Screen name="horario-de-hoje" options={{ href: null }} />
       <Tabs.Screen name="invite-professional" options={{ href: null }} />
       <Tabs.Screen name="passar-posse" options={{ href: null }} />
       <Tabs.Screen name="sistema" options={{ href: null }} />
