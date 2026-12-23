@@ -9,6 +9,7 @@ import { useAuthStore } from "@store/auth.store";
 // posthog-no-app, passo 2 (DEC-501): cada passo sai uma vez, depois de o servidor aceitar.
 jest.mock("@lib/medicao", () => ({ medir: jest.fn(async () => undefined), trocarIdentificador: jest.fn(async () => undefined) }));
 jest.mock("@lib/push", () => ({ acaoDoPush: jest.fn(), unregisterDevice: jest.fn(async () => undefined) }));
+jest.mock("@lib/jwt", () => ({ getRolesFromToken: () => [], decodeToken: jest.fn() }));
 jest.mock("@lib/limparDadosDaConta", () => ({ limparDadosDaConta: jest.fn(async () => undefined) }));
 jest.mock("@lib/api", () => {
   const ok = () => jest.fn(async () => ({ data: {} }));
@@ -25,7 +26,6 @@ const aceitou = ["respondeu_solicitacao", { resposta: "aceitou" }];
 const recusou = ["respondeu_solicitacao", { resposta: "recusou" }];
 
 const CASOS: [string, () => Promise<unknown>, unknown[]][] = [
-  ["criar a conta", () => conta().register("a@b.c", "senha"), ["criou_a_conta", {}]],
   ["finalizar", () => fila().finishAttendance("a1"), ["finalizou_atendimento", {}]],
   ["Recebi", () => confirmarRecebimento("a1", 30), ["confirmou_pagamento", {}]],
   ["aceitar a solicitação", () => fila().acceptCutRequest("c1"), aceitou],
@@ -50,6 +50,27 @@ describe("medicao nas acoes", () => {
     expect(medir).not.toHaveBeenCalled();
     (api.post as jest.Mock).mockReset().mockResolvedValue({ data: {} });
     (api.patch as jest.Mock).mockReset().mockResolvedValue({ data: {} });
+  });
+
+  it("a conta criada so conta depois de entrar, e uma vez (DEC-510)", async () => {
+    const entrar = () => {
+      (api.post as jest.Mock).mockResolvedValueOnce({ data: { user: { id: "u", email: "a@b.c" }, tokens: { access_token: "a", refresh_token: "r" } } });
+      return conta().login("a@b.c", "senha");
+    };
+    await conta().register("a@b.c", "senha");
+    expect(medir).not.toHaveBeenCalled();
+    await entrar();
+    expect((medir as jest.Mock).mock.calls).toEqual([["criou_a_conta", {}]]);
+    await entrar();
+    expect(medir).toHaveBeenCalledTimes(1);
+  });
+
+  it("cadastro recusado: entrar depois nao conta como conta criada", async () => {
+    (api.post as jest.Mock).mockRejectedValueOnce(new Error("409"));
+    await conta().register("a@b.c", "senha").catch(() => undefined);
+    (api.post as jest.Mock).mockResolvedValueOnce({ data: { user: { id: "u", email: "a@b.c" }, tokens: { access_token: "a", refresh_token: "r" } } });
+    await conta().login("a@b.c", "senha");
+    expect(medir).not.toHaveBeenCalled();
   });
 
   it("recusar o pagamento nao conta como confirmado", async () => {
