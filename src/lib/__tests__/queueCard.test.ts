@@ -87,16 +87,19 @@ describe("queueMenuActions — quem já está sendo atendido", () => {
 });
 
 // Regra dos atrasos refeita pelo backend em 26/09 (e328629): atraso 1 e 2 troca
-// de lugar com o proximo; no 3o, multa de R$ 5,00 e o cliente vai para o FIM da
-// fila. O profissional precisa saber disso ao marcar.
-//
-// Guia de texto (§4.9): a caixa diz so o que vale sempre, em uma linha; o 3o
-// atraso, a multa e o fim da fila moram no "Saiba mais" (artigo de atrasos).
+// de lugar com o proximo; no 3o, multa e o cliente SAI da fila (24/10, DEC-499).
+// A caixa diz isso em uma linha (DEC-500); a multa mora no "Saiba mais".
 describe("mensagemDoAtraso", () => {
-  it("diz a troca de lugar em uma linha, sem valor (a multa e do app, DEC-83)", () => {
-    const m = mensagemDoAtraso();
-    expect(m).toBe("Troca de lugar com o próximo.");
-    expect(m.length).toBeLessThanOrEqual(70);
-    expect(m).not.toMatch(/R\$/);
+  it("com alguem depois, diz a troca de lugar e a saida no 3o", () => {
+    expect(mensagemDoAtraso(true)).toBe("Troca de lugar com o próximo. No 3º atraso, sai da fila.");
+  });
+
+  it("sem ninguem depois, nao promete troca de lugar (DEC-500)", () => {
+    expect(mensagemDoAtraso(false)).toBe("Conta um atraso, e ele continua na vez. No 3º, sai da fila.");
+  });
+
+  it.each([true, false])("em uma linha e sem valor (a multa e do app, DEC-83)", (depois) => {
+    expect(mensagemDoAtraso(depois).length).toBeLessThanOrEqual(70);
+    expect(mensagemDoAtraso(depois)).not.toMatch(/R\$/);
   });
 });

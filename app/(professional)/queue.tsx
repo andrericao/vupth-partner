@@ -801,7 +801,7 @@ export default function ProfessionalQueueScreen() {
   const confirmLate = async (att: AttendanceInQueue) => {
     const ok = await confirmarComArtigo({
       titulo: `${att.clientName} não chegou`,
-      mensagem: mensagemDoAtraso(),
+      mensagem: mensagemDoAtraso(waitingList.length > 1),
       artigo: "atraso",
     });
     if (!ok) return;
