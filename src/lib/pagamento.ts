@@ -1,3 +1,4 @@
+import { medir } from "@lib/medicao";
 import { api } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
 import { formatarReais } from "@lib/dinheiro";
@@ -135,6 +136,7 @@ export async function confirmarRecebimento(
     `/attendances/${attendanceId}/payment/confirm`,
     valorRecebido !== undefined ? { received_amount: valorRecebido } : undefined
   );
+  void medir("confirmou_pagamento", {});
 }
 
 /**
