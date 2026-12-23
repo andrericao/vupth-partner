@@ -30,6 +30,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# alertas-do-codeql (23/12): o token do GitHub so le o codigo; nenhum passo escreve no repositorio.
+permissions:
+  contents: read
+
 jobs:
   lint-and-test:
     # fluxo-pr-por-item (DEC-276, 01/12): cada item vai por branch e PR para a dev;
