@@ -94,8 +94,12 @@ export function normalizarChave(tipo: TipoDeChave, texto: string): string {
 /** "Telefone · (11) 98888-7777": o tipo e a chave legivel. */
 export function chaveParaMostrar(c: ChavePix): string {
   const rotulo = TIPOS_DE_CHAVE.find((t) => t.tipo === c.key_type)?.rotulo ?? c.key_type;
-  const valor = c.key_type === "PHONE" ? maskPhone(digitosDoTelefone(c.key)) : c.key;
-  return `${rotulo} · ${valor}`;
+  return `${rotulo} · ${chaveLegivel(c.key, c.key_type)}`;
+}
+
+/** So a chave, como se le: o telefone com DDD, sem o +55. */
+export function chaveLegivel(chave: string, tipo: string | null | undefined): string {
+  return tipo === "PHONE" ? maskPhone(digitosDoTelefone(chave)) : chave;
 }
 
 /** A chave cadastrada, ou null quando ainda nao ha (404 PIX_KEY_NOT_SET). */

@@ -8,6 +8,15 @@ import { useTema } from "@hooks/useTema";
 // tema-fixo: o leitor de QR precisa de preto sobre branco nos dois temas
 const [QR_TRACO, QR_FUNDO] = ["#000000", "#FFFFFF"];
 
+/** O QR sempre preto no branco, com a margem que o leitor precisa. */
+export function QrPretoNoBranco({ valor, tamanho, testID }: { valor: string; tamanho: number; testID?: string }) {
+  return (
+    <View testID={testID} style={{ backgroundColor: QR_FUNDO, padding: 16, borderRadius: 12 }}>
+      <QRCode value={valor} size={tamanho} color={QR_TRACO} backgroundColor={QR_FUNDO} />
+    </View>
+  );
+}
+
 type Props = {
   /** O link de divulgacao (da loja ou do perfil), o mesmo do compartilhar. */
   link: string;
@@ -41,9 +50,7 @@ export function QrDoLink({ link, alvo, testID = "qr-do-link" }: Props) {
         <View className="flex-1 justify-center px-6" style={{ backgroundColor: veu }}>
           <View className="bg-vupth-painel rounded-card p-6 gap-4 items-center">
             <Text className="font-heading text-lg text-vupth-textPrimary">QR Code {alvo}</Text>
-            <View testID={`${testID}-codigo`} style={{ backgroundColor: QR_FUNDO, padding: 16, borderRadius: 12 }}>
-              <QRCode value={link} size={220} color={QR_TRACO} backgroundColor={QR_FUNDO} />
-            </View>
+            <QrPretoNoBranco valor={link} tamanho={220} testID={`${testID}-codigo`} />
             <Text className="font-body text-xs text-vupth-textSecondary text-center">
               Mostre na tela ou tire um print para imprimir.
             </Text>

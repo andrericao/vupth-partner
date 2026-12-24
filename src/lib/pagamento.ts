@@ -2,6 +2,7 @@ import { api } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
 import { formatarReais } from "@lib/dinheiro";
 import { calculoComAChave, textoDoCalculo, type Calculo } from "@lib/bonificacao";
+import { pixDoAtendimento, type PixDoAtendimento } from "@lib/qrDoPix";
 import type { LinhaDoDialogo } from "@store/dialogo.store";
 
 // pagamento-pix (contrato do Backend 2a2b0ec; adendos 1a0616c e 62295f1). O
@@ -67,23 +68,33 @@ export async function buscarTaxas(attendanceId: string, prazoMs = 2000): Promise
  */
 export async function perguntarPagamento(
   attendanceId: string,
-  deps: { perguntar?: typeof confirmar; cliente?: string | null } = {}
+  deps: {
+    perguntar?: typeof confirmar;
+    cliente?: string | null;
+    /** So para o cliente sem app (DEC-525): mostra o QR; true = "Recebi", false = fechou. */
+    mostrarQr?: (pix: PixDoAtendimento) => Promise<boolean>;
+  } = {}
 ): Promise<boolean | undefined> {
   const perguntar = deps.perguntar ?? confirmar;
   let status: StatusDoPagamento;
   let valor: number;
   let calculo: Calculo | null = null;
   let taxas: LinhaDoDialogo[] = [];
+  let pix: PixDoAtendimento | null = null;
   try {
     const { data } = await api.get(`/attendances/${attendanceId}/payment`);
     status = data?.status;
     valor = Number(data?.amount ?? 0);
     calculo = calculoComAChave((data?.breakdown ?? null) as Calculo | null, data?.fees_active !== false, data?.amount);
     taxas = linhasDasTaxas(data);
+    pix = pixDoAtendimento(data, deps.cliente ?? null);
   } catch {
     return undefined;
   }
   if (status !== "PENDING" && status !== "AWAITING_CONFIRMATION") return undefined;
+  // qr-do-pix-no-profissional (DEC-525): sem app, o cliente paga pelo QR no celular do profissional.
+  // As taxas ficam fora: quem olha a tela e o cliente. Fechar deixa o pagamento pendente.
+  if (deps.mostrarQr && pix && status === "PENDING") return deps.mostrarQr(pix);
   // recebi-ao-finalizar-corte (Andre, 25/10): logo apos o Finalizar, com o pagamento ainda
   // pendente, o profissional sempre ve "Recebeu o pagamento?" — com ou sem Asaas conectado
   // (o Asaas e o "Recebi" quitam o mesmo atendimento; quem chega primeiro vence).
