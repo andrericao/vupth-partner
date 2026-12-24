@@ -102,3 +102,16 @@ export function dataEHoraComFuso(instante: Instante, fuso: string | null | undef
   const [ano, mes, dia] = loja.dia.split("-");
   return `${dia}/${mes}/${ano} ${horaComFuso(instante, fuso)}`;
 }
+
+/**
+ * O relogio da loja agora. O "esta na hora" da refeicao compara com ele, e nao com o do celular:
+ * a refeicao das 12:00 e 12:00 na loja.
+ */
+export function agoraNaLoja(fuso: string | null | undefined, agora: Date = new Date()): Partes {
+  return naLoja(agora, fuso)!;
+}
+
+/** Hora fixa de todo dia ("12:00", hora da loja), com a do celular quando difere hoje. */
+export function horaFixaComFuso(hora: string, fuso: string | null | undefined, agora: Date = new Date()): string {
+  return horarioDaLojaComFuso(agoraNaLoja(fuso, agora).dia, hora, fuso);
+}
