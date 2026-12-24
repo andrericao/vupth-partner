@@ -24,7 +24,7 @@ import { isMealNudgeDisabled, setMealNudgeDisabled } from "@lib/mealNudge";
 import { confirmar } from "@lib/confirmar";
 
 const PATTERNS = [
-  { label: "Dias uteis", value: "WEEKDAYS" },
+  { label: "Dias úteis", value: "WEEKDAYS" },
   { label: "Todos os dias", value: "DAILY" },
   { label: "Fins de semana", value: "WEEKENDS" },
 ];
@@ -351,7 +351,7 @@ export default function MealsScreen() {
                 </View>
               </View>
 
-              <Text className="font-body text-sm text-vupth-textSecondary mb-2">Recorrencia</Text>
+              <Text className="font-body text-sm text-vupth-textSecondary mb-2">Recorrência</Text>
               <View className="flex-row flex-wrap gap-1 mb-4">
                 {PATTERNS.map((p) => {
                   const selected = addPattern === p.value;

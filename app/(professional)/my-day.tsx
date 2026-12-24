@@ -60,6 +60,8 @@ import { SecaoRecolhivel } from "@components/SecaoRecolhivel";
 import { seloDoStatus, observacaoDoAtendimento } from "@lib/statusAtendimento";
 import {
   composicaoDoAtendimento,
+  contaDoServidor,
+  comTaxasRiscadas,
   somaDasContas,
   servicosComPrecoAntigo,
   avisoDoPrecoAntigo,
@@ -343,14 +345,23 @@ export default function MyDayScreen() {
   // relatorio-todas-as-linhas (DEC-55): os totais do topo somam as linhas do
   // historico. So quando o historico do periodo esta inteiro e inclui os
   // finalizados; senao, o resumo do backend.
-  const contaDoPeriodo =
+  // valor-mostrado-e-o-da-rota (DEC-479): a conta pronta do servidor vem antes; sem ela, a do app.
+  const contaDoItem = (h: (typeof history)[number]) => {
+    const doApp = composicaoDoAtendimento(h, myServices);
+    const doServidor = contaDoServidor(report?.cuts?.find((c) => c.attendance_id === h.id)?.parcels);
+    return comTaxasRiscadas(doServidor, doApp, taxasAtivas) ?? doApp;
+  };
+  const contaDoPeriodo = comTaxasRiscadas(
+    contaDoServidor(report?.parcels_total),
     historyLoaded && !temMais && (filter === "ALL" || filter === "FINISHED")
       ? somaDasContas(
           history
             .filter((h) => h.status === "FINISHED")
-            .map((h) => composicaoDoAtendimento(h, myServices))
+            .map(contaDoItem)
         )
-      : null;
+      : null,
+    taxasAtivas
+  );
   const precoAntigo =
     contaDoPeriodo?.estimados ??
     (report?.attendancesWithoutSplit ? servicosComPrecoAntigo(myServices) : []);
@@ -364,18 +375,21 @@ export default function MyDayScreen() {
     if (!professional?.id) return;
     setHistoryLoading(true);
     setHistoryError(null);
+    let velha = false;
     try {
-      const { hasNext } = await fetchHistoryPage(
+      const r = await fetchHistoryPage(
         paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
         0
       );
+      velha = !!r.velha;
+      if (velha) return;
       setPagina(0);
-      setTemMais(hasNext);
+      setTemMais(r.hasNext);
       setHistoryLoaded(true);
     } catch (error: any) {
       setHistoryError(getApiErrorMessage(error, "Não foi possível carregar os atendimentos."));
     } finally {
-      setHistoryLoading(false);
+      if (!velha) setHistoryLoading(false);
     }
   }, [professional?.id, filter, period, diaEscolhido, fetchHistoryPage]);
 
@@ -385,10 +399,11 @@ export default function MyDayScreen() {
     setCarregandoMais(true);
     try {
       const proxima = pagina + 1;
-      const { hasNext } = await fetchHistoryPage(
+      const { hasNext, velha } = await fetchHistoryPage(
         paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
         proxima
       );
+      if (velha) return;
       setPagina(proxima);
       setTemMais(hasNext);
     } catch {
@@ -662,7 +677,7 @@ export default function MyDayScreen() {
                   <AttendanceHistoryCard
                     key={item.id}
                     item={item}
-                    conta={composicaoDoAtendimento(item, myServices)}
+                    conta={contaDoItem(item)}
                     taxasAtivas={taxasAtivas}
                   />
                 ))}
