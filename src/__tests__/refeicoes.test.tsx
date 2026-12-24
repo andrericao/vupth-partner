@@ -15,7 +15,7 @@ jest.mock("@lib/mealNudge", () => ({
   isMealNudgeDisabled: jest.fn(() => Promise.resolve(false)),
   setMealNudgeDisabled: jest.fn(() => Promise.resolve()),
 }));
-jest.mock("@lib/api", () => ({ api: {}, getApiErrorMessage: (_e: unknown, m: string) => m }));
+jest.mock("@lib/api", () => ({ api: {}, getApiErrorMessage: (_e: unknown, m: string) => m, aoContaDesativada: jest.fn() }));
 jest.setTimeout(20000);
 configure({ asyncUtilTimeout: 8000 });
 
