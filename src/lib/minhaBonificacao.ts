@@ -36,6 +36,8 @@ export type CampanhaDaBonificacao = {
   pagamentos: PagamentoDaCampanha[];
   /** O pago no periodo pedido, pronto do servidor (DEC-479); sem ele, a soma dos pagamentos. */
   pagoNoPeriodo?: number;
+  /** Aberto + tudo o que ja pagou, pronto do servidor; sem ele, a tela soma. */
+  total?: number;
 };
 
 /** `recebido` e `total` vem prontos do servidor (DEC-479); sem eles, a tela soma. */
@@ -185,6 +187,8 @@ export type BonusDoServidor = {
     received_in_period: number;
     /** Tudo o que a campanha ja pagou. */
     received: number;
+    /** open + received: nao depende do periodo. */
+    total_all_time?: number | null;
     expected_on?: string | null;
     payments?: { day: string; amount: number }[] | null;
   }[] | null;
@@ -202,6 +206,7 @@ export function bonificacaoDoServidor(b: BonusDoServidor, agora: Date = new Date
       aberto: Number(c.open),
       pago: Number(c.received),
       pagoNoPeriodo: Number(c.received_in_period),
+      total: c.total_all_time == null ? undefined : Number(c.total_all_time),
       juntando: c.pending_release_count,
       aReceber: Number(c.to_receive) > 0,
       previsto: c.expected_on && c.expected_on >= hoje ? c.expected_on : null,

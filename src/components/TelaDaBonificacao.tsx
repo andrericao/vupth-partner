@@ -138,7 +138,7 @@ function Detalhe({ c }: { c: CampanhaDaBonificacao }) {
         </Text>
       </View>
       {c.periodo && <Linha rotulo="Período" valor={c.periodo} />}
-      <Linha rotulo="Total nesta campanha" valor={formatarReais(c.aberto + c.pago)} dinheiro />
+      <Linha rotulo="Total nesta campanha" valor={formatarReais(c.total ?? c.aberto + c.pago)} dinheiro />
       <Text className="font-heading text-sm text-vupth-textPrimary mt-4">Pagamentos</Text>
       {c.pagamentos.length === 0 && (
         <Text className="font-body text-xs text-vupth-textSecondary mt-2">Nenhum pagamento ainda.</Text>

@@ -223,7 +223,7 @@ describe("buscarBonificacao", () => {
     campaigns: [
       {
         campaign_id: "verao", name: "Verão 2026", starts_at: "2026-12-01T12:00:00Z", ends_at: "2027-02-28T12:00:00Z",
-        open: 40, to_receive: 30, pending_release_count: 2, received_in_period: 18.5, received: 25, expected_on: "2026-12-30",
+        open: 40, to_receive: 30, pending_release_count: 2, received_in_period: 18.5, received: 25, total_all_time: 65, expected_on: "2026-12-30",
         payments: [{ day: "2026-10-02", amount: 6.5 }, { day: "2026-12-16", amount: 18.5 }],
       },
     ],
@@ -239,7 +239,7 @@ describe("buscarBonificacao", () => {
   it("cada campanha vem com os valores do servidor, e o pagamento mais novo primeiro", () => {
     const [c] = bonificacaoDoServidor(PRONTA, AGORA).campanhas;
     expect(c).toEqual({
-      id: "verao", nome: "Verão 2026", aberto: 40, pago: 25, pagoNoPeriodo: 18.5, juntando: 2, aReceber: true,
+      id: "verao", nome: "Verão 2026", aberto: 40, pago: 25, pagoNoPeriodo: 18.5, total: 65, juntando: 2, aReceber: true,
       previsto: "2026-12-30", periodo: "01/12/2026 a 28/02/2027",
       pagamentos: [{ dia: "2026-12-16", valor: 18.5 }, { dia: "2026-10-02", valor: 6.5 }],
     });

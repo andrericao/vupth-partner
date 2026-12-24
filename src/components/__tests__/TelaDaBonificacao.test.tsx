@@ -87,12 +87,14 @@ describe("TelaDaBonificacao (DEC-472)", () => {
 
   it("DEC-479: com a conta pronta, mostra os valores do servidor, sem somar", async () => {
     const [verao] = DADOS.campanhas;
-    buscar.mockResolvedValue({ aReceber: 40, recebido: 7.77, total: 47.78, campanhas: [{ ...verao, pagoNoPeriodo: 7.77 }] });
+    buscar.mockResolvedValue({ aReceber: 40, recebido: 7.77, total: 47.78, campanhas: [{ ...verao, pagoNoPeriodo: 7.77, total: 61.61 }] });
     const t = comQuery(<TelaDaBonificacao onVoltar={jest.fn()} />);
     expect((await t.findByTestId("bonificacao-total")).props.children).toBe("R$ 47,78");
     expect(t.getByTestId("bonificacao-recebido").props.children).toBe("R$ 7,77");
     fireEvent.press(t.getByTestId("bonificacao-aba-pagas"));
     expect(t.getAllByText("R$ 7,77")).toHaveLength(2);
+    fireEvent.press(t.getByTestId("bonificacao-cartao-0"));
+    expect(t.getByText("R$ 61,61")).toBeTruthy();
   });
 
   it("o cartão abre a campanha; o voltar leva à lista e depois sai", async () => {
