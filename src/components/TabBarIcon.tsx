@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
-import { House, Users, List, Hourglass, ChartColumn, User } from "lucide-react-native";
+import { House, Users, List, Hourglass, ChartColumn, User, ArrowLeftRight } from "lucide-react-native";
 import type { ComponentType } from "react";
 import { EASE, movimentoReduzido } from "@lib/motion";
 import { useTema } from "@hooks/useTema";
@@ -44,11 +44,13 @@ const ICONS = {
   fits: Hourglass,
   reports: ChartColumn,
   profile: User,
+  // Trocar perfil (DEC-516): acao, nunca fica ativa.
+  switch: ArrowLeftRight,
 } satisfies Record<string, ComponentType<{ size?: number; color?: string }>>;
 
 export type TabIconName = keyof typeof ICONS;
 
-export function TabBarIcon({ name, focused }: { name: TabIconName; focused: boolean }) {
+export function TabBarIcon({ name, focused, cor }: { name: TabIconName; focused: boolean; cor?: string }) {
   const { cores } = useTema();
   const Icon = ICONS[name];
   const pilula = usePilula(focused);
@@ -64,7 +66,7 @@ export function TabBarIcon({ name, focused }: { name: TabIconName; focused: bool
       {/* O icone ativo repousa sobre a pilula greenTint: o par dele e `onGreenTint`
           (forest no claro, green no escuro). O inativo repousa na barra
           (`background`) e e o `textSecondary`, como o rotulo. */}
-      <Icon size={22} color={focused ? cores.onGreenTint : cores.textSecondary} />
+      <Icon size={22} color={cor ?? (focused ? cores.onGreenTint : cores.textSecondary)} />
     </View>
   );
 }

@@ -2,7 +2,9 @@ import {
   calculatePricing,
   roundTo90,
   ceilTo90,
+  absorcaoNaTela,
   getAbsorptionOptions,
+  opcoesQueMudamOPreco,
   estimateDesiredFromClient,
   passaNaProvaReal,
   precoParaReceber,
@@ -241,5 +243,71 @@ describe("voceRecebeDoPreco (DEC-186)", () => {
 
   it("chave ligada: o que sobra das taxas", () => {
     expect(voceRecebeDoPreco(p, true)).toBe(p.proReceives);
+  });
+});
+
+describe("so-opcoes-que-mudam-o-preco (DEC-494)", () => {
+  it.each([
+    [10, [0, 100]],
+    [15, [0, 50]],
+    [20, [0, 50]],
+    [25, [0, 50]],
+    [30, [0, 50, 100]],
+    [50, [0, 25, 75]],
+    [55, [0, 25, 75]],
+    [100, [0, 25, 75, 100]],
+  ])("R$ %i mostra %j", (digitado, opcoes) => {
+    expect(opcoesQueMudamOPreco(digitado)).toEqual(opcoes);
+  });
+
+  it("nenhum valor mostra dois totais iguais, e a escondida custaria mais a ele", () => {
+    for (let v = 5; v <= 300; v += 0.5) {
+      const opcoes = opcoesQueMudamOPreco(v);
+      const totais = opcoes.map((p) => calculatePricing(v, p).clientPrice);
+      expect(new Set(totais).size).toBe(totais.length);
+      for (const p of getAbsorptionOptions(v)) {
+        const naTela = calculatePricing(v, absorcaoNaTela(v, p));
+        expect(naTela.clientPrice).toBe(calculatePricing(v, p).clientPrice);
+        expect(naTela.proReceives).toBeGreaterThanOrEqual(calculatePricing(v, p).proReceives);
+      }
+    }
+  });
+
+  it("servico salvo com a opcao que sumiu marca a equivalente", () => {
+    expect(absorcaoNaTela(50, 100)).toBe(75);
+    expect(absorcaoNaTela(10, 50)).toBe(0);
+    expect(absorcaoNaTela(30, 50)).toBe(50);
+  });
+
+  it("o valor mudou de faixa: a escolha marcada e sempre uma das que aparecem", () => {
+    for (let v = 0; v <= 200; v += 0.5) {
+      for (const p of [0, 25, 50, 75, 100]) expect(opcoesQueMudamOPreco(v)).toContain(absorcaoNaTela(v, p));
+    }
+  });
+});
+
+// DEC-486 e 491: as taxas saem do valor cheio (o que o cliente paga), e absorver refaz o preco.
+describe("digitou R$ 30,00 (DEC-486 e 491)", () => {
+  it.each([
+    [0, 32.9, 30],
+    [50, 31.9, 29.1],
+    [100, 30.9, 28.2],
+  ])("absorve %i%%: o cliente paga %f e ele recebe %f", (absorve, cliente, recebe) => {
+    const p = calculatePricing(30, absorve);
+    expect(p.clientPrice).toBe(cliente);
+    expect(p.proReceives).toBe(recebe);
+  });
+
+  it("sem absorver: empresa de pagamento 1,99 e app 0,91, somando os 2,90", () => {
+    const p = calculatePricing(30, 0);
+    expect(p.intermediaryFee).toBe(1.99);
+    expect(p.appFee).toBe(0.91);
+    expect(p.platformFee).toBe(2.9);
+  });
+
+  it("a taxa do cartao e sobre o que o cliente paga, nao sobre os 100,00 digitados", () => {
+    const p = calculatePricing(100, 0);
+    expect(p.intermediaryFee).toBe(Math.ceil(49 + (p.clientPrice * 100 * 299) / 10000 - 1e-9) / 100);
+    expect(p.clientPrice).toBeGreaterThan(100);
   });
 });

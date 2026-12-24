@@ -1,5 +1,5 @@
-# troca-de-perfil (PAR-14, DEC-437, Andre 20/12): quem e dono e profissional ve em qual perfil esta e
-# como trocar; "Ver fila" no Inicio do dono; o aviso de pedido diz o perfil e abre a tela do
+# troca-de-perfil (DEC-437 e 516, Andre 24/12): quem e dono e profissional ve o rotulo do perfil no
+# alto e troca pelo rodape; em Filas, abre a propria fila; o aviso de pedido diz o perfil e abre a tela do
 # profissional. Entra com a conta que tem os dois papeis, na area do dono. Depois do push, ver a 18.
 appId: ${APP_ID}
 ---
@@ -14,38 +14,58 @@ appId: ${APP_ID}
     visible: 
       id: "perfil-atual-dono"
     timeout: 30000
-    label: "23.03 · o Inicio diz: Voce esta como dono"
+    label: "23.03 · o Inicio diz: Perfil: proprietario"
 - assertVisible:
-    text: "Você está como dono"
+    text: "Perfil: proprietário"
     label: "23.04 · o texto do perfil de dono"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: "23-inicio-do-dono"
-      O_QUE: "Inicio do dono: a faixa Voce esta como dono, com Ver fila"
+      O_QUE: "Inicio do dono: Perfil: proprietario no alto e Trocar perfil no rodape"
     label: "23.05 · print do Inicio do dono"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-menu"
     label: "23.06 · toca em aba-menu"
 - extendedWaitUntil:
-    visible: "Você está como dono"
+    visible: "Perfil: proprietário"
     timeout: 30000
     label: "23.07 · o Menu diz o perfil"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: "23-menu-do-dono"
-      O_QUE: "Menu do dono: Atender como profissional, com o perfil atual embaixo"
+      O_QUE: "Menu do dono: Perfil: proprietario no alto, sem o cartao antigo de troca"
     label: "23.08 · print do Menu"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-inicio"
     label: "23.09 · volta ao Inicio"
+- extendedWaitUntil:
+    visible:
+      id: "trocar-de-perfil"
+    timeout: 20000
+    label: "23.09b · o rodape tem Trocar perfil"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    text: "Ver fila"
-    label: "23.10 · toca em Ver fila"
+    id: "aba-filas"
+    label: "23.09c · toca em aba-filas"
+- extendedWaitUntil:
+    visible:
+      id: "ver-minha-fila"
+    timeout: 30000
+    label: "23.09d · Filas tem Ver minha fila como profissional"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "23-filas-do-proprietario"
+      O_QUE: "Filas do proprietario: o botao Ver minha fila como profissional"
+    label: "23.09e · print de Filas"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "ver-minha-fila"
+    label: "23.10 · toca em Ver minha fila como profissional"
 - extendedWaitUntil:
     visible: 
       id: "aba-fila"
@@ -55,14 +75,14 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "23.12 · fecha o aviso, se houver"
 - extendedWaitUntil:
-    visible: "Você está como profissional"
+    visible: "Perfil: profissional"
     timeout: 30000
     label: "23.13 · a Fila diz o perfil"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: "23-fila-do-profissional"
-      O_QUE: "Fila do profissional: a faixa Voce esta como profissional, com Area do dono"
+      O_QUE: "Fila do profissional: Perfil: profissional no alto e Trocar perfil no rodape"
     label: "23.14 · print da Fila"
 - tapOn:
     waitToSettleTimeoutMs: 3000
@@ -72,14 +92,14 @@ appId: ${APP_ID}
     file: ../apoio/fechar_aviso.yaml
     label: "23.16 · fecha o aviso, se houver"
 - extendedWaitUntil:
-    visible: "Você está como profissional"
+    visible: "Perfil: profissional"
     timeout: 30000
     label: "23.17 · o Perfil diz o perfil"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: "23-perfil-do-profissional"
-      O_QUE: "Perfil do profissional: Area do dono, com o perfil atual embaixo"
+      O_QUE: "Perfil do profissional: Perfil: profissional no alto, sem o cartao antigo de troca"
     label: "23.18 · print do Perfil"
 - tapOn:
     waitToSettleTimeoutMs: 3000
@@ -88,7 +108,7 @@ appId: ${APP_ID}
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "trocar-de-perfil"
-    label: "23.20 · toca em Area do dono"
+    label: "23.20 · toca em Trocar perfil, no rodape"
 - extendedWaitUntil:
     visible: 
       id: "perfil-atual-dono"
@@ -129,7 +149,7 @@ appId: ${APP_ID}
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: "23-solicitacoes-do-profissional"
-      O_QUE: "Solicitacoes: Voce esta como profissional, com o pedido do cliente"
+      O_QUE: "Solicitacoes: Perfil: profissional no alto, com o pedido do cliente"
     label: "23.29 · print de Solicitacoes"
 - tapOn:
     waitToSettleTimeoutMs: 3000
