@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderWithProvider } from "../../test-utils/renderWithProvider";
 import { SaldoDoProfissional } from "../SaldoDoProfissional";
 import { buscarExtrato, buscarSaldo } from "@lib/saldo";
+import { useReceitaStore } from "@store/receita.store";
 import { buscarDivida } from "@lib/dividaPorFora";
 
 jest.mock("@lib/saldo", () => ({
@@ -43,42 +44,34 @@ const comQuery = (ui: React.ReactElement) =>
 
 describe("SaldoDoProfissional (DEC-399)", () => {
   beforeEach(() => {
+    useReceitaStore.setState({ periodo: "30dias" });
     (buscarSaldo as jest.Mock).mockReset().mockResolvedValue(SALDO);
     (buscarDivida as jest.Mock).mockReset().mockResolvedValue(null);
     (buscarExtrato as jest.Mock).mockReset().mockResolvedValue({ page: 0, size: 20, total: 2, items: LINHAS });
   });
 
-  it("aba Saldo: total do mes, extrato com sinal e cor, aba Balanço", async () => {
+  it("aba Extrato: total do periodo, extrato com sinal e cor, aba Balanço", async () => {
     const { getByTestId, getByText, findByText } = comQuery(<SaldoDoProfissional />);
     expect(await findByText("R$ 1.280,00")).toBeTruthy();
-    expect(getByText("Este mês ⌄")).toBeTruthy();
     expect(getByText("Recebido")).toBeTruthy();
     expect(await findByText("Corte · João")).toBeTruthy();
     expect(getByText("+ R$ 42,90")).toBeTruthy();
     expect(getByText("− R$ 5,00")).toBeTruthy();
+    expect(getByText("Extrato")).toBeTruthy();
     expect(getByText("Balanço")).toBeTruthy();
-    expect(buscarSaldo).toHaveBeenCalledWith("mes", null);
+    expect(buscarSaldo).toHaveBeenCalledWith("30dias", null);
     fireEvent.press(getByTestId("saldo-origem-BONUS"));
-    await waitFor(() => expect(buscarSaldo).toHaveBeenLastCalledWith("mes", "BONUS"));
-    await waitFor(() => expect(buscarExtrato).toHaveBeenLastCalledWith("mes", "BONUS", 0));
+    await waitFor(() => expect(buscarSaldo).toHaveBeenLastCalledWith("30dias", "BONUS"));
+    await waitFor(() => expect(buscarExtrato).toHaveBeenLastCalledWith("30dias", "BONUS", 0));
   });
 
-  it("troca o periodo pelo seletor", async () => {
-    const escolher = jest.fn().mockResolvedValue("mes-passado");
-    const { getByTestId, findByText } = comQuery(<SaldoDoProfissional escolher={escolher} />);
+  it("DEC-478: os quatro periodos a vista; tocar troca", async () => {
+    const { getByTestId, getByText, findByText } = comQuery(<SaldoDoProfissional />);
     await findByText("R$ 1.280,00");
-    fireEvent.press(getByTestId("saldo-periodo"));
-    await waitFor(() => expect(buscarSaldo).toHaveBeenLastCalledWith("mes-passado", null));
-    expect(await findByText("Mês passado ⌄")).toBeTruthy();
-  });
-
-  it("cancelar o seletor nao muda o periodo", async () => {
-    const escolher = jest.fn().mockResolvedValue(null);
-    const { getByTestId, findByText } = comQuery(<SaldoDoProfissional escolher={escolher} />);
-    await findByText("R$ 1.280,00");
-    fireEvent.press(getByTestId("saldo-periodo"));
-    await waitFor(() => expect(escolher).toHaveBeenCalled());
-    expect(await findByText("Este mês ⌄")).toBeTruthy();
+    for (const texto of ["Hoje", "7 dias", "30 dias", "60 dias"]) expect(getByText(texto)).toBeTruthy();
+    fireEvent.press(getByTestId("periodo-aba-60dias"));
+    await waitFor(() => expect(buscarSaldo).toHaveBeenLastCalledWith("60dias", null));
+    await waitFor(() => expect(buscarExtrato).toHaveBeenLastCalledWith("60dias", null, 0));
   });
 
   it("a linha com as partes abre o detalhe; a que nao tem partes nao abre", async () => {
@@ -121,7 +114,7 @@ describe("SaldoDoProfissional (DEC-399)", () => {
     expect(getByText("Dívida com o app")).toBeTruthy();
   });
 
-  it("as dividas ficam no Balanço, com o detalhe ao tocar; na aba Saldo nao (DEC-410)", async () => {
+  it("as dividas ficam no Balanço, com o detalhe ao tocar; na aba Extrato nao (DEC-410)", async () => {
     (buscarDivida as jest.Mock).mockResolvedValue({
       real: true, open_amount: 7.9, simulated_amount: 0, limit: 25, over_limit: false,
       items: [{ attendance_id: "a1", amount: 7.9, origin: "PAID_OUTSIDE", status: "OPEN", created_at: "2026-12-18T15:00:00Z" }],
@@ -162,7 +155,7 @@ describe("SaldoDoProfissional (DEC-399)", () => {
     const { findByTestId, findByText } = comQuery(<SaldoDoProfissional />);
     fireEvent.press(await findByTestId("saldo-ver-mais"));
     expect(await findByText("Corte · Pedro")).toBeTruthy();
-    expect(buscarExtrato).toHaveBeenLastCalledWith("mes", null, 1);
+    expect(buscarExtrato).toHaveBeenLastCalledWith("30dias", null, 1);
   });
 
   it("erro do servidor: avisa", async () => {

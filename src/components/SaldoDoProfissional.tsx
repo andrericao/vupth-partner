@@ -3,13 +3,12 @@ import { View, Text, Pressable } from "react-native";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { NwButton } from "@components/nw/Button";
 import { DividasDoBalanco } from "@components/DividasDoBalanco";
+import { SeletorDePeriodo } from "@components/SeletorDePeriodo";
 import { formatarReais } from "@lib/dinheiro";
-import { escolherOpcao } from "@lib/confirmar";
 import { abrirDialogo } from "@store/dialogo.store";
 import {
   CHAVE_SALDO,
   ORIGENS,
-  PERIODOS,
   buscarExtrato,
   buscarSaldo,
   detalheDaLinha,
@@ -20,28 +19,27 @@ import {
   type LinhaDoExtrato,
   type Origem,
   type Pendente,
-  type Periodo,
 } from "@lib/saldo";
+import { useReceitaStore } from "@store/receita.store";
 
 export type AbaDoSaldo = "saldo" | "balanco";
 
 /**
- * saldo-em-duas-abas (DEC-399 e 410; mockup aprovado em 18/12). Aba Saldo: o total na origem
+ * saldo-em-duas-abas (DEC-399 e 410; mockup aprovado em 18/12; o nome na
+ * tela e "Receita do período" desde a DEC-478). Aba Extrato: o total na origem
  * escolhida e o extrato (o detalhe abre ao tocar). Aba Balanco: a receber, a pagar, o liquido e o
  * fluxo em aberto de hoje (nao segue o periodo). O "i" avisa que o valor e calculado pelo app.
  * Cores so do tema: entrada em textPrimary, saida em danger.
  */
 export function SaldoDoProfissional({
-  escolher = escolherOpcao,
   abrir = abrirDialogo,
   onAba,
 }: {
-  escolher?: typeof escolherOpcao;
   abrir?: typeof abrirDialogo;
   onAba?: (aba: AbaDoSaldo) => void;
 }) {
   const [aba, setAba] = useState<AbaDoSaldo>("saldo");
-  const [periodo, setPeriodo] = useState<Periodo>("mes");
+  const periodo = useReceitaStore((s) => s.periodo);
   const [origem, setOrigem] = useState<Origem | null>(null);
 
   const saldo = useQuery({
@@ -61,17 +59,7 @@ export function SaldoDoProfissional({
     retry: false,
   });
 
-  const rotuloDoPeriodo = PERIODOS.find((p) => p.valor === periodo)?.texto ?? "";
   const linhas = extrato.data?.pages.flatMap((p) => p.items) ?? [];
-
-  const trocarPeriodo = async () => {
-    const escolhido = await escolher({
-      titulo: "Período",
-      mensagem: "Escolha o período do saldo.",
-      opcoes: PERIODOS.map((p) => ({ texto: p.texto, valor: p.valor })),
-    });
-    if (escolhido) setPeriodo(escolhido);
-  };
 
   const abrirLinha = (l: LinhaDoExtrato) => {
     const d = detalheDaLinha(l);
@@ -83,7 +71,7 @@ export function SaldoDoProfissional({
       <View testID="saldo-abas" className="flex-row bg-vupth-surface rounded-full p-1 gap-0.5 mt-4">
         {(
           [
-            ["saldo", "Saldo"],
+            ["saldo", "Extrato"],
             ["balanco", "Balanço"],
           ] as [AbaDoSaldo, string][]
         ).map(([chave, rotulo]) => {
@@ -110,15 +98,13 @@ export function SaldoDoProfissional({
 
       {saldo.isError && (
         <Text testID="saldo-erro" className="font-body text-sm text-vupth-textSecondary mt-6">
-          Não foi possível carregar o saldo. Tente de novo em instantes.
+          Não foi possível carregar a receita. Tente de novo em instantes.
         </Text>
       )}
 
       {aba === "saldo" && !saldo.isError && (
         <View className="mt-5">
-          <Pressable testID="saldo-periodo" onPress={trocarPeriodo} accessibilityRole="button" className="self-start active:opacity-70">
-            <Text className="font-body text-sm text-vupth-textSecondary">{`${rotuloDoPeriodo} ⌄`}</Text>
-          </Pressable>
+          <SeletorDePeriodo />
           <View className="mt-3">
             <RotuloComInfo rotulo="Recebido" testID="saldo-info" />
           </View>
