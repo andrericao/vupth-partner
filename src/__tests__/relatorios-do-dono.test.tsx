@@ -15,7 +15,7 @@ jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
 jest.mock("@hooks/useQueuePolling", () => ({ useQueuePolling: () => ({ data: mockFila, refetch: jest.fn() }) }));
 jest.mock("@lib/api", () => ({
   api: { get: jest.fn() },
-  getApiErrorMessage: (_e: unknown, m: string) => m,
+  getApiErrorMessage: (_e: unknown, m: string) => m, aoContaDesativada: jest.fn(),
 }));
 jest.setTimeout(20000);
 configure({ asyncUtilTimeout: 8000 });
