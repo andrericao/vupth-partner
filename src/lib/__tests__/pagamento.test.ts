@@ -101,7 +101,9 @@ describe("perguntarPagamento", () => {
     );
     pergunta.mockResolvedValueOnce(false);
     await expect(perguntarPagamento("a1", { perguntar: pergunta, cliente: "Ana" })).resolves.toBe(false);
-    expect(api.post).not.toHaveBeenCalled();
+    // DEC-531: a resposta vai ao servidor mesmo sem o "ja paguei"; so o "Recebi" acima nao recusa.
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith("/attendances/a1/payment/refuse");
   });
 
   it("'Nao recebi' diante do 'ja paguei' do cliente recusa o pagamento (volta a pendente)", async () => {
