@@ -8,6 +8,7 @@ import { useEstablishmentStore } from "@store/establishment.store";
 
 // faltas-de-teste-da-varredura (DEC-481): o detalhe da loja, que vem do servidor, manda sobre o que
 // ficou guardado no aparelho; e cada pendencia leva a tela que a resolve.
+jest.mock("expo-router", () => ({ router: { navigate: jest.fn(), push: jest.fn() } }));
 jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
 jest.mock("@lib/api", () => ({ api: { get: jest.fn() } }));
 let mockEquipe: unknown[];
