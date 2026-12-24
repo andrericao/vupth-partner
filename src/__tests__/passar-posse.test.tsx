@@ -10,7 +10,7 @@ import { renderWithProvider } from "../test-utils/renderWithProvider";
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@lib/api", () => ({
   api: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
-  getApiErrorMessage: (_e: unknown, m: string) => m,
+  getApiErrorMessage: (_e: unknown, m: string) => m, aoContaDesativada: jest.fn(),
 }));
 jest.mock("@hooks/useQueuePolling", () => ({
   useProfessionalsWithQueueQuery: () => ({
