@@ -17,7 +17,7 @@ import { useEstablishmentStore } from "@store/establishment.store";
 import { useAuthStore } from "@store/auth.store";
 import { getApiErrorMessage } from "@lib/api";
 import { useProfessionalStore } from "@store/professional.store";
-import { podeCriarLoja } from "@lib/sairAntesDeCriar";
+import { avisouSairAntes, podeCriarLoja } from "@lib/sairAntesDeCriar";
 import { voltaDoCadastroDaLoja } from "@lib/lojaPropria";
 import { SaidasSemLoja } from "@components/SaidasSemLoja";
 
@@ -35,6 +35,8 @@ export default function EstablishmentScreen() {
   const quickCreate = useEstablishmentStore((s) => s.quickCreate);
   const refreshToken = useAuthStore((s) => s.refreshToken);
 
+  const irParaVinculo = () => router.push("/(professional)/settings-vinculo" as any);
+
   const handleSubmit = async () => {
     if (!ownerName.trim() || !name.trim() || !serviceType) {
       setIsInvalid(true);
@@ -46,7 +48,7 @@ export default function EstablishmentScreen() {
 
     try {
       // DEC-513: quem atende em loja de outra pessoa sai dela primeiro.
-      if (!(await podeCriarLoja(() => router.push("/(professional)/settings-vinculo" as any)))) return;
+      if (!(await podeCriarLoja(irParaVinculo))) return;
       await quickCreate(name.trim(), serviceType);
       await SecureStore.setItemAsync("vupth_owner_name", ownerName.trim());
 
@@ -63,6 +65,7 @@ export default function EstablishmentScreen() {
         },
       } as any);
     } catch (error: any) {
+      if (await avisouSairAntes(error, irParaVinculo)) return;
       const code = error?.response?.data?.code;
       if (code === "VALIDATION_ERROR") {
         const fieldErrors = error.response.data.fieldErrors;

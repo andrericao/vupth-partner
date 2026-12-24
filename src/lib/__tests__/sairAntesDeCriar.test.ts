@@ -1,7 +1,7 @@
 import { api } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
 import { useAuthStore } from "@store/auth.store";
-import { abrirCadastroDaLoja, avisoDeSairAntes, lojaDeOutraPessoa, podeCriarLoja } from "../sairAntesDeCriar";
+import { abrirCadastroDaLoja, avisoDeSairAntes, avisouSairAntes, lojaDeOutraPessoa, podeCriarLoja } from "../sairAntesDeCriar";
 
 jest.mock("@lib/api", () => ({ api: { get: jest.fn() } }));
 jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn() }));
@@ -72,6 +72,17 @@ describe("sair da loja antes de criar outra", () => {
   it("o texto cabe sem o nome da loja", () => {
     expect(avisoDeSairAntes(null).mensagem).toBe("Para criar uma loja, saia dela primeiro.");
     expect(avisoDeSairAntes("Barbearia do Zé").mensagem).toBe("Para criar uma loja, saia de Barbearia do Zé primeiro.");
+  });
+
+  it("o servidor recusou por isso: o mesmo aviso; outro erro segue o caminho de sempre", async () => {
+    const ir = jest.fn();
+    perguntar.mockResolvedValue(true);
+    const recusa = { response: { status: 409, data: { code: "LEAVE_ESTABLISHMENT_FIRST" } } };
+    expect(await avisouSairAntes(recusa, ir)).toBe(true);
+    expect(ir).toHaveBeenCalledTimes(1);
+    expect(await avisouSairAntes({ response: { status: 409, data: { code: "OWNER_STORE_LIMIT" } } }, ir)).toBe(false);
+    expect(await avisouSairAntes(new Error("sem rede"), ir)).toBe(false);
+    expect(perguntar).toHaveBeenCalledTimes(1);
   });
 
   it("a porta: presa, não abre; livre ou sem rede, abre", async () => {

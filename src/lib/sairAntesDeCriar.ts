@@ -44,6 +44,14 @@ export async function podeCriarLoja(irParaVinculo: () => void): Promise<boolean>
   return false;
 }
 
+/** 409 do servidor (contrato de 24/12) ao criar a loja, ainda preso a outra. Foi esse o erro? Entao ja avisou. */
+export async function avisouSairAntes(erro: unknown, irParaVinculo: () => void): Promise<boolean> {
+  const code = (erro as { response?: { data?: { code?: string } } })?.response?.data?.code;
+  if (code !== "LEAVE_ESTABLISHMENT_FIRST") return false;
+  if (await confirmar(avisoDeSairAntes())) irParaVinculo();
+  return true;
+}
+
 /** A porta do cadastro: avisa antes de a pessoa preencher. Sem rede, abre: o botao de criar confere de novo. */
 export async function abrirCadastroDaLoja(abrir: () => void, irParaVinculo: () => void): Promise<void> {
   if (await podeCriarLoja(irParaVinculo).catch(() => true)) abrir();

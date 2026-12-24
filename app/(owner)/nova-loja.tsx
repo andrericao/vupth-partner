@@ -8,7 +8,7 @@ import { SelectService } from "@components/SelectService";
 import { NwButton } from "@components/nw/Button";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { getApiErrorMessage } from "@lib/api";
-import { podeCriarLoja } from "@lib/sairAntesDeCriar";
+import { avisouSairAntes, podeCriarLoja } from "@lib/sairAntesDeCriar";
 import { ehTetoDeLojas, MSG_TETO_DE_LOJAS } from "@lib/multiLoja";
 
 // multi-loja-do-dono: "Adicionar outra loja" e um fluxo curto — so o nome e o
@@ -20,6 +20,8 @@ export default function NovaLojaScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const quickCreate = useEstablishmentStore((s) => s.quickCreate);
 
+  const irParaVinculo = () => router.push("/(professional)/settings-vinculo" as any);
+
   const handleSubmit = async () => {
     if (!name.trim() || !serviceType) {
       setIsInvalid(true);
@@ -29,10 +31,11 @@ export default function NovaLojaScreen() {
     setIsLoading(true);
     try {
       // DEC-513: quem atende em loja de outra pessoa sai dela primeiro; a propria e filial.
-      if (!(await podeCriarLoja(() => router.push("/(professional)/settings-vinculo" as any)))) return;
+      if (!(await podeCriarLoja(irParaVinculo))) return;
       await quickCreate(name.trim(), serviceType);
       router.replace("/(owner)/menu" as any);
     } catch (error: any) {
+      if (await avisouSairAntes(error, irParaVinculo)) return;
       Alert.alert(
         "Erro",
         ehTetoDeLojas(error)
