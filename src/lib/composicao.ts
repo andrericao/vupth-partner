@@ -117,6 +117,24 @@ export function contaDoServidor(p: ParcelasDoServidor | null | undefined): Compo
   };
 }
 
+/**
+ * Com a taxa desligada o servidor manda as tres taxas zeradas, e a tela as mostra riscadas com o
+ * valor que seria cobrado (DEC-166): so elas seguem vindo da conta do app. Sem essa conta (historico
+ * incompleto), nulo: a tela fica com o resumo, como antes.
+ */
+export function comTaxasRiscadas(
+  doServidor: Composicao | null,
+  doApp: Composicao | null,
+  taxasAtivas: boolean
+): Composicao | null {
+  if (!doServidor) return doApp;
+  const zeradas = !doServidor.empresaDePagamento && !doServidor.app && !doServidor.arredondamento;
+  if (taxasAtivas || !zeradas) return doServidor;
+  if (!doApp) return null;
+  const { empresaDePagamento, app, arredondamento, estimados } = doApp;
+  return { ...doServidor, empresaDePagamento, app, arredondamento, estimados };
+}
+
 /** A conta do periodo: a soma das linhas de cada atendimento (fecha no total). */
 export function somaDasContas(contas: Composicao[]): Composicao {
   const soma = (campo: keyof Omit<Composicao, "estimados">) =>

@@ -60,6 +60,7 @@ import { seloDoStatus, observacaoDoAtendimento } from "@lib/statusAtendimento";
 import {
   composicaoDoAtendimento,
   contaDoServidor,
+  comTaxasRiscadas,
   somaDasContas,
   servicosComPrecoAntigo,
   avisoDoPrecoAntigo,
@@ -345,17 +346,22 @@ export default function MyDayScreen() {
   // historico. So quando o historico do periodo esta inteiro e inclui os
   // finalizados; senao, o resumo do backend.
   // valor-mostrado-e-o-da-rota (DEC-479): a conta pronta do servidor vem antes; sem ela, a do app.
-  const contaDoItem = (h: (typeof history)[number]) =>
-    contaDoServidor(report?.cuts?.find((c) => c.attendance_id === h.id)?.parcels) ?? composicaoDoAtendimento(h, myServices);
-  const contaDoPeriodo =
-    contaDoServidor(report?.parcels_total) ??
-    (historyLoaded && !temMais && (filter === "ALL" || filter === "FINISHED")
+  const contaDoItem = (h: (typeof history)[number]) => {
+    const doApp = composicaoDoAtendimento(h, myServices);
+    const doServidor = contaDoServidor(report?.cuts?.find((c) => c.attendance_id === h.id)?.parcels);
+    return comTaxasRiscadas(doServidor, doApp, taxasAtivas) ?? doApp;
+  };
+  const contaDoPeriodo = comTaxasRiscadas(
+    contaDoServidor(report?.parcels_total),
+    historyLoaded && !temMais && (filter === "ALL" || filter === "FINISHED")
       ? somaDasContas(
           history
             .filter((h) => h.status === "FINISHED")
             .map(contaDoItem)
         )
-      : null);
+      : null,
+    taxasAtivas
+  );
   const precoAntigo =
     contaDoPeriodo?.estimados ??
     (report?.attendancesWithoutSplit ? servicosComPrecoAntigo(myServices) : []);

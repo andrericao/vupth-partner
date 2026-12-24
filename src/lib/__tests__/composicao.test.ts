@@ -1,6 +1,7 @@
 import {
   composicaoDoAtendimento,
   contaDoServidor,
+  comTaxasRiscadas,
   somaDasContas,
   servicosComPrecoAntigo,
   avisoDoPrecoAntigo,
@@ -204,5 +205,41 @@ describe("contaDoServidor (valor-mostrado-e-o-da-rota, DEC-479)", () => {
     expect(contaDoServidor(undefined)).toBeNull();
     expect(contaDoServidor(null)).toBeNull();
     expect(contaDoServidor({ ...parcelas, without_split_value: 32.9, without_split_count: 1 })).toBeNull();
+  });
+});
+
+describe("comTaxasRiscadas (DEC-166 com a conta do servidor)", () => {
+  const conta = (over: Partial<Composicao> = {}): Composicao => ({
+    clientePagou: 32.9,
+    voceRecebeu: 30,
+    empresaDePagamento: 1.99,
+    app: 0.66,
+    arredondamento: 0.25,
+    outros: 0,
+    estimados: [],
+    ...over,
+  });
+  const zerada = conta({ voceRecebeu: 32.9, empresaDePagamento: 0, app: 0, arredondamento: 0 });
+
+  it("taxa desligada: o dinheiro é o do servidor, e as três taxas riscadas seguem com o valor de hoje", () => {
+    const c = comTaxasRiscadas(zerada, conta({ clientePagou: 99, voceRecebeu: 88, outros: 7 }), false)!;
+    expect(c).toEqual({ ...zerada, empresaDePagamento: 1.99, app: 0.66, arredondamento: 0.25 });
+    expect(voceRecebeDaConta(c, false)).toBe(32.9);
+  });
+
+  it("taxa desligada e histórico incompleto: sem conta, fica o resumo", () => {
+    expect(comTaxasRiscadas(zerada, null, false)).toBeNull();
+  });
+
+  it("taxa ligada, ou atendimento que teve taxa: tudo do servidor", () => {
+    expect(comTaxasRiscadas(zerada, conta(), true)).toBe(zerada);
+    const comTaxa = conta();
+    expect(comTaxasRiscadas(comTaxa, conta({ app: 9 }), false)).toBe(comTaxa);
+  });
+
+  it("servidor sem as parcelas: a conta do app", () => {
+    const doApp = conta();
+    expect(comTaxasRiscadas(null, doApp, false)).toBe(doApp);
+    expect(comTaxasRiscadas(null, null, true)).toBeNull();
   });
 });
