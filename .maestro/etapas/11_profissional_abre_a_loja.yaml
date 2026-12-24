@@ -1,16 +1,66 @@
-# O profissional abre a propria loja pelo Perfil (abrir-meu-estabelecimento,
-# que era so a mao): cria a loja nova e escolhe atender nela — a role OWNER se
-# soma a PROFESSIONAL e o Vinculo passa a mostrar a loja nova. Conta propria
-# (EMAIL_ABRE), vinculada a loja do dono, para aparecer "Onde voce vai atender?".
+# O profissional abre a propria loja pelo Perfil (abrir-meu-estabelecimento). Conta propria
+# (EMAIL_ABRE), vinculada a loja do dono: o app manda sair dela primeiro
+# (sair-da-loja-antes-de-criar, DEC-513). Depois de sair, cria a loja e o app o vincula a ela
+# direto — a role OWNER se soma a PROFESSIONAL e o Vinculo mostra a loja nova.
 appId: ${APP_ID}
 ---
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "11.00a · sair-antes · toca em aba-perfil"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "11.00b · sair-antes · fecha o aviso, se houver"
+- scrollUntilVisible:
+    element: "Abrir meu estabelecimento"
+    direction: DOWN
+    label: "11.00c · sair-antes · rola ate Abrir meu estabelecimento"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Abrir meu estabelecimento"
+    label: "11.00d · sair-antes · toca, ainda vinculado"
+- extendedWaitUntil:
+    visible: "Você atende em outra loja"
+    timeout: 30000
+    label: "11.00e · sair-antes · o app manda sair primeiro"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: 11.00f_sair-da-loja-antes-de-criar
+      O_QUE: o aviso Voce atende em outra loja, com Ir para Vinculo e Agora nao (DEC-513)
+    label: "11.00f · sair-antes · print para o Andre"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Ir para Vínculo"
+    label: "11.00g · sair-antes · toca em Ir para Vínculo"
+- extendedWaitUntil:
+    visible: "Sair da loja"
+    timeout: 20000
+    label: "11.00h · sair-antes · espera Sair da loja"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Sair da loja"
+    label: "11.00i · sair-antes · toca em Sair da loja"
+- runFlow:
+    file: ../apoio/confirmar.yaml
+    label: "11.00j · sair-antes · confirma"
+- extendedWaitUntil:
+    visible: "Desafiliado"
+    timeout: 20000
+    label: "11.00k · sair-antes · espera Desafiliado"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "11.00l · sair-antes · fecha o aviso"
+- extendedWaitUntil:
+    visible: "Não vinculado"
+    timeout: 20000
+    label: "11.00m · sair-antes · espera Não vinculado"
 - runFlow:
     file: ../conjunta/prof_abrir_loja.yaml
     env:
       DONO: "Dono Abre${output.TAG}"
       LOJA_NOVA: "Loja N${output.TAG}"
-      ESCOLHA: nova
-    label: "11.01 · roda prof_abrir_loja (atender na loja nova)"
+    label: "11.01 · roda prof_abrir_loja (sem loja, o app vincula na nova)"
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "11.01a · fecha a caixa do push, se vier (bateria 20:08)"
@@ -28,8 +78,7 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           waitToSettleTimeoutMs: 3000
-          id: "aba-menu"
-      - tapOn: "Atender como profissional"
+          id: "trocar-de-perfil"
     label: "11.01b1 · na visao de dono, troca para a de profissional"
 - extendedWaitUntil:
     visible:
