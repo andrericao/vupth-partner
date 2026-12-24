@@ -9,6 +9,7 @@ import {
   Platform,
   RefreshControl,
 } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { NwInput } from "@components/nw/Input";
@@ -276,7 +277,10 @@ export default function MealsScreen() {
                   className="flex-row items-center justify-between bg-vupth-surface p-3 rounded-card"
                 >
                   <View className="flex-1">
-                    <Text className="font-heading text-vupth-textPrimary">{mealName(m.description)}</Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text className="font-heading text-vupth-textPrimary shrink">{mealName(m.description)}</Text>
+                      <InfoDoFuso fuso={fuso} />
+                    </View>
                     <Text className="font-body text-xs text-vupth-textSecondary">
                       {horaFixaComFuso(parseApiTime(m.fixedStartTime) ?? "--:--", fuso)} • {m.durationMinutes}min •{" "}
                       {patternLabel(m.recurrencePattern)}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
 import { View, Text, ScrollView, RefreshControl, Alert } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock } from "lucide-react-native";
@@ -193,12 +194,12 @@ export default function CutRequestsScreen() {
                       </View>
                     </View>
   
-                    <Text
-                      testID="encaixe-quando"
-                      className="font-body text-sm text-vupth-textPrimary"
-                    >
-                      {quandoOClienteQuer(req.desired_time, nowMs, req.time_zone)}
-                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text testID="encaixe-quando" className="font-body text-sm text-vupth-textPrimary shrink">
+                        {quandoOClienteQuer(req.desired_time, nowMs, req.time_zone)}
+                      </Text>
+                      <InfoDoFuso instante={req.desired_time} fuso={req.time_zone} />
+                    </View>
 
                     {time && (
                       <Text className="font-body text-f11 text-vupth-textSecondary">
