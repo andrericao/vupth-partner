@@ -19,7 +19,7 @@ jest.mock("expo-router", () => ({
 jest.mock("expo-secure-store", () => ({ setItemAsync: jest.fn(), getItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
 jest.mock("@hooks/useSolicitacoesDeVinculo", () => ({ useSolicitacoesDeVinculo: () => 0 }));
 jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn(), avisar: jest.fn(), confirmarComSaibaMais: jest.fn() }));
-jest.mock("@lib/api", () => ({ api: { get: jest.fn() }, getApiErrorMessage: (_e: unknown, m: string) => m }));
+jest.mock("@lib/api", () => ({ api: { get: jest.fn() }, getApiErrorMessage: (_e: unknown, m: string) => m, aoContaDesativada: jest.fn() }));
 jest.setTimeout(20000);
 configure({ asyncUtilTimeout: 8000 });
 
