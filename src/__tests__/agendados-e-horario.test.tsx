@@ -1,5 +1,5 @@
 import { Alert } from "react-native";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { configure, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { router } from "expo-router";
 
@@ -21,6 +21,8 @@ jest.mock("@lib/api", () => ({
 jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn(), avisar: jest.fn() }));
 jest.mock("@lib/marcarHorario", () => ({ cancelarHorario: jest.fn() }));
 jest.setTimeout(20000);
+// Com o PC ocupado, reler a lista depois do cancelamento passou de 1 s (medido: 1,3 s), o limite padrao.
+configure({ asyncUtilTimeout: 8000 });
 
 const get = api.get as jest.Mock;
 const patch = api.patch as jest.Mock;
