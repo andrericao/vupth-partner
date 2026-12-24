@@ -82,7 +82,7 @@ describe("medicao", () => {
     });
   });
 
-  it("DEC-528: todo evento da lista diz que veio do Partner, e a tela nao escolhe o app", async () => {
+  it("DEC-529: todo evento da lista diz que veio do Partner, e a tela nao escolhe o app", async () => {
     for (const [nome, campos] of Object.entries(m.EVENTOS)) {
       const dados = Object.fromEntries(Object.entries(campos).map(([c, opcoes]) => [c, (opcoes as readonly string[])[0]]));
       await m.medir(nome as never, dados as never, LIGADA);
