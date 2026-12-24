@@ -25,7 +25,7 @@ jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn(), avisar: jest.fn() }))
 jest.mock("@lib/horariosApi", () => ({ buscarHorarios: jest.fn(async () => null) }));
 jest.mock("@lib/api", () => ({
   api: { get: jest.fn(), post: jest.fn() },
-  getApiErrorMessage: (_e: unknown, m: string) => m,
+  getApiErrorMessage: (_e: unknown, m: string) => m, aoContaDesativada: jest.fn(),
 }));
 jest.setTimeout(20000);
 configure({ asyncUtilTimeout: 8000 });
