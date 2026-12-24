@@ -74,15 +74,27 @@ describe("TelaDaBonificacao (DEC-472)", () => {
   it("DEC-478: o período muda o já recebido e as Pagas; o a receber e o detalhe não", async () => {
     const t = comQuery(<TelaDaBonificacao onVoltar={jest.fn()} />);
     fireEvent.press(await t.findByTestId("periodo-aba-7dias"));
-    expect(t.getByTestId("bonificacao-recebido").props.children).toBe("R$ 18,50");
+    expect((await t.findByTestId("bonificacao-recebido")).props.children).toBe("R$ 18,50");
     expect(t.getByTestId("bonificacao-a-receber").props.children).toBe("R$ 48,20");
     fireEvent.press(t.getByTestId("bonificacao-aba-pagas"));
     expect(t.queryByText("Primavera 2026")).toBeNull();
     fireEvent.press(t.getByTestId("periodo-aba-hoje"));
-    expect(t.getByText("Nenhuma bonificação paga neste período.")).toBeTruthy();
+    expect(await t.findByText("Nenhuma bonificação paga neste período.")).toBeTruthy();
     fireEvent.press(t.getByTestId("bonificacao-aba-abertas"));
     fireEvent.press(t.getByTestId("bonificacao-cartao-0"));
     expect(t.getByText("R$ 58,50")).toBeTruthy();
+  });
+
+  it("DEC-479: com a conta pronta, mostra os valores do servidor, sem somar", async () => {
+    const [verao] = DADOS.campanhas;
+    buscar.mockResolvedValue({ aReceber: 40, recebido: 7.77, total: 47.78, campanhas: [{ ...verao, pagoNoPeriodo: 7.77, total: 61.61 }] });
+    const t = comQuery(<TelaDaBonificacao onVoltar={jest.fn()} />);
+    expect((await t.findByTestId("bonificacao-total")).props.children).toBe("R$ 47,78");
+    expect(t.getByTestId("bonificacao-recebido").props.children).toBe("R$ 7,77");
+    fireEvent.press(t.getByTestId("bonificacao-aba-pagas"));
+    expect(t.getAllByText("R$ 7,77")).toHaveLength(2);
+    fireEvent.press(t.getByTestId("bonificacao-cartao-0"));
+    expect(t.getByText("R$ 61,61")).toBeTruthy();
   });
 
   it("o cartão abre a campanha; o voltar leva à lista e depois sai", async () => {
@@ -150,14 +162,14 @@ describe("BonificacaoDoDono (DEC-477)", () => {
     fireEvent.press(await t.findByTestId("linha-bonificacao"));
     expect(t.getByTestId("linha-bonificacao-valor").props.children).toBe("R$ 70,50");
     expect(router.navigate).toHaveBeenCalledWith("/(owner)/bonificacao");
-    expect(buscar).toHaveBeenCalledWith(true);
+    expect(buscar).toHaveBeenCalledWith(true, "30dias");
   });
 
   it("quem é só dono não pede o balanço; com erro, a linha não aparece", async () => {
     useAuthStore.setState({ user: { id: "u", email: "", roles: ["OWNER"] } } as any);
     buscar.mockRejectedValue(new Error("404"));
     const t = comQuery(<BonificacaoDoDono />);
-    await waitFor(() => expect(buscar).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(buscar).toHaveBeenCalledWith(false, "30dias"));
     expect(t.queryByTestId("linha-bonificacao")).toBeNull();
   });
 });

@@ -155,7 +155,7 @@ export function SaldoDoProfissional({
       )}
 
       {aba === "balanco" && saldo.data && (
-        <Balanco aReceber={saldo.data.to_receive} aPagar={saldo.data.to_pay} pendentes={saldo.data.pending} />
+        <Balanco aReceber={saldo.data.to_receive} aPagar={saldo.data.to_pay} liquido={saldo.data.net ?? saldo.data.to_receive - saldo.data.to_pay} pendentes={saldo.data.pending} />
       )}
       {aba === "balanco" && <DividasDoBalanco abrir={abrir} />}
     </View>
@@ -191,8 +191,7 @@ function RotuloComInfo({ rotulo, testID }: { rotulo: string; testID: string }) {
   );
 }
 
-function Balanco({ aReceber, aPagar, pendentes }: { aReceber: number; aPagar: number; pendentes: Pendente[] }) {
-  const liquido = aReceber - aPagar;
+function Balanco({ aReceber, aPagar, liquido, pendentes }: { aReceber: number; aPagar: number; liquido: number; pendentes: Pendente[] }) {
   return (
     <View className="mt-5">
       <RotuloComInfo rotulo="A receber" testID="balanco-info" />

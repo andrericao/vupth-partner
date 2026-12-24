@@ -33,6 +33,10 @@ export type Saldo = {
   to_receive: number;
   to_pay: number;
   pending_count: number;
+  /** DEC-479 (contrato de 24/12): prontos do servidor; ausentes em Backend antigo. */
+  services_to_receive?: number | null;
+  services_total?: number | null;
+  net?: number | null;
   pending: Pendente[];
 };
 
@@ -58,6 +62,9 @@ export type LinhaDoExtrato = {
   paid_outside?: boolean | null;
   paid_amount?: number | null;
   parts?: ParteDoAtendimento[] | null;
+  /** DEC-479: as partes ja somadas; juntas dao o paid_amount. */
+  professional_amount?: number | null;
+  app_amount?: number | null;
   /** O motivo pronto para mostrar; so vem no SPLIT_CANCELED (DEC-415). */
   reason?: string | null;
 };
@@ -197,13 +204,15 @@ export function detalheDaLinha(l: LinhaDoExtrato): { titulo: string; mensagem: s
   const soma = (ps: ParteDoAtendimento[]) => ps.reduce((n, p) => n + num(p.amount), 0);
   const pago = formatarReais(num(l.paid_amount));
   if (l.paid_outside) {
+    const suaParte = l.professional_amount ?? soma(partes.filter((p) => p.owner !== "APP"));
+    const parteDoApp = l.app_amount ?? soma(doApp);
     return {
       titulo,
       mensagem: `${diaEMes(l.date)} · pago por fora`,
       linhas: [
         { rotulo: "Recebido", valor: pago },
-        { rotulo: "Sua parte", valor: formatarReais(soma(partes.filter((p) => p.owner !== "APP"))) },
-        ...(soma(doApp) > 0 ? [{ rotulo: "Parte do app (foi para a dívida)", valor: formatarReais(soma(doApp)) }] : []),
+        { rotulo: "Sua parte", valor: formatarReais(suaParte) },
+        ...(parteDoApp > 0 ? [{ rotulo: "Parte do app (foi para a dívida)", valor: formatarReais(parteDoApp) }] : []),
       ],
     };
   }

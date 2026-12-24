@@ -56,6 +56,7 @@ export function TelaDaBonificacao({ onVoltar }: { onVoltar: () => void }) {
     >
       <View className="flex-1 pb-12 px-4">
         <ScreenHeader title="Bonificação" onBack={campanha ? () => setAbertaId(null) : onVoltar} />
+        {!campanha && <SeletorDePeriodo />}
         {!data && !isError && <SkeletonList count={3} />}
         {!data && isError && (
           <Text testID="bonificacao-erro" className="font-body text-sm text-vupth-textSecondary mt-6">
@@ -65,8 +66,7 @@ export function TelaDaBonificacao({ onVoltar }: { onVoltar: () => void }) {
         {data && campanha && <Detalhe c={campanha} />}
         {data && !campanha && (
           <>
-            <SeletorDePeriodo />
-            <ResumoDoDinheiro prefixo="bonificacao" recebido={recebidoNoPeriodo(data, periodo)} aReceber={data.aReceber} />
+            <ResumoDoDinheiro prefixo="bonificacao" recebido={recebidoNoPeriodo(data, periodo)} aReceber={data.aReceber} total={data.total} />
             <AbasDoDinheiro prefixo="bonificacao" abas={ABAS} ativa={aba} onMudar={setAba} />
             <Cartoes aba={aba} periodo={periodo} campanhas={data.campanhas} onAbrir={setAbertaId} />
           </>
@@ -138,7 +138,7 @@ function Detalhe({ c }: { c: CampanhaDaBonificacao }) {
         </Text>
       </View>
       {c.periodo && <Linha rotulo="Período" valor={c.periodo} />}
-      <Linha rotulo="Total nesta campanha" valor={formatarReais(c.aberto + c.pago)} dinheiro />
+      <Linha rotulo="Total nesta campanha" valor={formatarReais(c.total ?? c.aberto + c.pago)} dinheiro />
       <Text className="font-heading text-sm text-vupth-textPrimary mt-4">Pagamentos</Text>
       {c.pagamentos.length === 0 && (
         <Text className="font-body text-xs text-vupth-textSecondary mt-2">Nenhum pagamento ainda.</Text>

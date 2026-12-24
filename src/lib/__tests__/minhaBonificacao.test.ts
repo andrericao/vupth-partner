@@ -1,7 +1,8 @@
 import { api } from "@lib/api";
 import type { Campanha } from "@lib/campanhas";
-import type { Pendente } from "@lib/saldo";
+import { datasDoPeriodo, type Pendente } from "@lib/saldo";
 import {
+  bonificacaoDoServidor,
   buscarBonificacao,
   estadoAberto,
   estadoPago,
@@ -214,16 +215,57 @@ describe("buscarBonificacao", () => {
     get.mockImplementation((url: string) => (url in rotas ? Promise.resolve({ data: rotas[url] }) : Promise.reject(new Error(url))));
   beforeEach(() => get.mockReset());
 
+  // DEC-479: a rota com a conta pronta.
+  const PRONTA = {
+    total: 58.5,
+    open: 40,
+    received_in_period: 18.5,
+    campaigns: [
+      {
+        campaign_id: "verao", name: "Verão 2026", starts_at: "2026-12-01T12:00:00Z", ends_at: "2027-02-28T12:00:00Z",
+        open: 40, to_receive: 30, pending_release_count: 2, received_in_period: 18.5, received: 25, total_all_time: 65, expected_on: "2026-12-30",
+        payments: [{ day: "2026-10-02", amount: 6.5 }, { day: "2026-12-16", amount: 18.5 }],
+      },
+    ],
+  };
+
+  it("com a rota pronta: pede o período e usa só ela", async () => {
+    responder({ "/referrals/me/bonus": PRONTA });
+    const b = await buscarBonificacao(true, "7dias");
+    expect(get.mock.calls).toEqual([["/referrals/me/bonus", { params: datasDoPeriodo("7dias") }]]);
+    expect([b.total, b.aReceber, recebidoNoPeriodo(b, "7dias")]).toEqual([58.5, 40, 18.5]);
+  });
+
+  it("cada campanha vem com os valores do servidor, e o pagamento mais novo primeiro", () => {
+    const [c] = bonificacaoDoServidor(PRONTA, AGORA).campanhas;
+    expect(c).toEqual({
+      id: "verao", nome: "Verão 2026", aberto: 40, pago: 25, pagoNoPeriodo: 18.5, total: 65, juntando: 2, aReceber: true,
+      previsto: "2026-12-30", periodo: "01/12/2026 a 28/02/2027",
+      pagamentos: [{ dia: "2026-12-16", valor: 18.5 }, { dia: "2026-10-02", valor: 6.5 }],
+    });
+    expect(pagoNoPeriodo(c, "hoje", AGORA)).toBe(18.5);
+  });
+
+  it("data prevista que já passou não aparece; campanha só travada está juntando", () => {
+    const [c] = bonificacaoDoServidor(
+      { ...PRONTA, campaigns: [{ ...PRONTA.campaigns[0], expected_on: "2026-12-16", to_receive: 0, payments: null }] },
+      AGORA
+    ).campanhas;
+    expect(c.previsto).toBeNull();
+    expect(estadoAberto(c)).toBe("Juntando · 2 indicações");
+    expect(bonificacaoDoServidor({ ...PRONTA, campaigns: null }, AGORA).campanhas).toEqual([]);
+  });
+
   it("o dono não chama o balanço, que é só do profissional", async () => {
     responder({ "/referrals/me/credits": [premio({})], "/campaigns/me": [campanha({})] });
-    const b = await buscarBonificacao(false);
+    const b = await buscarBonificacao(false, "30dias");
     expect(b.campanhas[0].periodo).toBe("Sem data para acabar");
     expect(get).not.toHaveBeenCalledWith("/professional/me/balance");
   });
 
   it("sem as campanhas e sem o balanço, a tela segue com os prêmios", async () => {
     responder({ "/referrals/me/credits": [premio({})] });
-    const b = await buscarBonificacao(true);
+    const b = await buscarBonificacao(true, "30dias");
     expect(b.aReceber).toBe(5);
     expect(b.campanhas[0].periodo).toBeNull();
     expect(get).toHaveBeenCalledWith("/professional/me/balance");
@@ -231,11 +273,11 @@ describe("buscarBonificacao", () => {
 
   it("sem os prêmios o erro sobe: nada de R$ 0,00 falso", async () => {
     responder({ "/campaigns/me": [] });
-    await expect(buscarBonificacao(false)).rejects.toThrow();
+    await expect(buscarBonificacao(false, "30dias")).rejects.toThrow();
   });
 
   it("resposta que não é lista vira vazio", async () => {
     responder({ "/referrals/me/credits": null, "/campaigns/me": {}, "/professional/me/balance": {} });
-    expect((await buscarBonificacao(true)).campanhas).toEqual([]);
+    expect((await buscarBonificacao(true, "30dias")).campanhas).toEqual([]);
   });
 });
