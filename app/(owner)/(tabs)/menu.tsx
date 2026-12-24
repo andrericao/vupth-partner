@@ -26,6 +26,7 @@ import { confirmar } from "@lib/confirmar";
 import { abrirSuporte } from "@lib/suporte";
 import { sentryLigado } from "@lib/sentry";
 import { ReportarProblema } from "@components/ReportarProblema";
+import { abrirCadastroDaLoja } from "@lib/sairAntesDeCriar";
 import { podeAdicionarLoja } from "@lib/multiLoja";
 import { useTema } from "@hooks/useTema";
 
@@ -212,7 +213,12 @@ export default function OwnerMenuScreen() {
                   <MenuItem
                     icon={Plus}
                     label="Adicionar outra loja"
-                    onPress={() => router.push("/(owner)/nova-loja" as any)}
+                    onPress={() =>
+                      abrirCadastroDaLoja(
+                        () => router.push("/(owner)/nova-loja" as any),
+                        () => router.push("/(professional)/settings-vinculo" as any)
+                      )
+                    }
                     last
                   />
                 )}

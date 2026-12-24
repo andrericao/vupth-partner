@@ -25,9 +25,8 @@ LOGS=.logs-teste
 mkdir -p "$LOGS"
 SAIDA=$(mktemp)
 CODIGO=$(mktemp)
-# DEC-33 (11/10): pesado — espera a vez na trava da bateria (flock sem -n), um
-# pesado por vez na maquina. Dentro da bateria (VUPTH_TRAVA) a trava ja e' nossa.
-if [ -z "$VUPTH_TRAVA" ]; then TRAVA="flock /tmp/vupth-maestro.lock"; else TRAVA=""; fi
+# DEC-480: um teste do PC por vez (/tmp/vupth-pc.lock); o Maestro, no celular, tem a trava dele e anda junto.
+TRAVA="sh tools/com-trava-do-pc.sh"
 # testes-da-noite (DEC-293): o mesmo modo do PR para a dev (so o afetado desde a
 # origin/dev); a suite completa roda a noite e no dev -> main.
 git fetch -q origin dev 2>/dev/null || true
