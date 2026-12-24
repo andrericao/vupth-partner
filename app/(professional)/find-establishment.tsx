@@ -45,7 +45,8 @@ export default function FindEstablishmentScreen() {
   const [pendingAffiliationId, setPendingAffiliationId] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
-  const loadAll = async () => {
+  /** true = a lista chegou. */
+  const loadAll = async (): Promise<boolean> => {
     setIsSearching(true);
     try {
       // A busca de AFILIACAO precisa achar TODOS os estabelecimentos, inclusive os
@@ -55,7 +56,10 @@ export default function FindEstablishmentScreen() {
       const { data } = await api.get("/establishment");
       setResults(data);
       setHasSearched(true);
-    } catch {} finally {
+      return true;
+    } catch {
+      return false;
+    } finally {
       setIsSearching(false);
     }
   };
@@ -79,7 +83,8 @@ export default function FindEstablishmentScreen() {
           try {
             const { data: affs } = await api.get("/professional/me/affiliations");
             const pending = Array.isArray(affs)
-              ? affs.find((a: any) => a.status === "PENDING")
+              ? // Convite do dono nao e pedido da pessoa: o Backend so barra outro pedido (REQUEST).
+                affs.find((a: any) => a.status === "PENDING" && a.type !== "INVITATION")
               : null;
             if (pending) {
               setBlockedName(
@@ -93,8 +98,9 @@ export default function FindEstablishmentScreen() {
         } catch {}
         setGate("open");
         if (carregouLista.current) return;
+        // Marca antes (dois focos seguidos nao buscam duas vezes) e desmarca se falhar: ao voltar, tenta de novo.
         carregouLista.current = true;
-        await loadAll();
+        carregouLista.current = await loadAll();
       };
       init();
     }, [])
@@ -196,8 +202,8 @@ export default function FindEstablishmentScreen() {
             <View className="bg-vupth-warning p-4 rounded-card mt-6">
               <Text className="font-heading text-vupth-onAccentPeach mb-2">Solicitação em andamento</Text>
               <Text className="font-body text-vupth-textSecondary mb-4">
-                Você já solicitou vinculação a {blockedName ?? "um estabelecimento"} e esta
-                aguardando a resposta do proprietário. Só e possível solicitar a um estabelecimento
+                Você já solicitou vinculação a {blockedName ?? "um estabelecimento"} e está
+                aguardando a resposta do proprietário. Só é possível solicitar a um estabelecimento
                 por vez — aguarde o retorno ou cancele a solicitação atual para tentar outro.
               </Text>
               <NwButton
