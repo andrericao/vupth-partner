@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePedidosValidos } from "@hooks/usePedidosValidos";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
 import { View, Text, ScrollView, RefreshControl, Alert } from "react-native";
@@ -11,7 +12,6 @@ import { NwButton } from "@components/nw/Button";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAttendanceStore } from "@store/attendance.store";
 import {
-  activeCutRequests,
   releDepoisDeDecidir,
   cutRequestServices,
   cutRequestClientName,
@@ -55,22 +55,13 @@ export default function CutRequestsScreen() {
   const establishmentId = professional?.establishment_id ?? null;
   const profId = professional?.id;
 
-  // Relogio ancorado em estado, nao em Date.now() no render (react-hooks/purity;
-  // mesmo padrao de queue.tsx/queue-options.tsx) — atualiza a cada fetch,
-  // granularidade de sobra p/ um TTL de 5min (nao ha countdown ao segundo em
-  // lugar nenhum do app para solicitacoes de corte, de proposito).
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const { data, refetch, isFetching } = useQuery({
+  const { data, dataUpdatedAt, refetch, isFetching } = useQuery({
     queryKey: ["cut-requests", profId],
-    queryFn: async () => {
-      const list = await fetchCutRequests();
-      setNowMs(Date.now());
-      return list;
-    },
+    queryFn: () => fetchCutRequests(),
     enabled: !!profId && !!establishmentId,
     refetchInterval: 30000,
   });
-  const pending = activeCutRequests(data, nowMs);
+  const { pending, nowMs } = usePedidosValidos(data, dataUpdatedAt);
 
   // aceitar-encaixe (DEC-136 a 141): os encaixes novos aparecem aqui tambem, junto dos pedidos
   // de corte (DEC-142); a resposta e na tela do pedido (PAR-8).
@@ -98,8 +89,6 @@ export default function CutRequestsScreen() {
           mensagem: `${quandoOClienteQuer(pedido!.desired_time, nowMs).replace(/^Quer/, "Fica agendado para")}.`,
         });
       }
-      // Sem Date.now() aqui (react-hooks/purity barra fora do queryFn): o
-      // refetch ja reexecuta o queryFn abaixo, que atualiza nowMs sozinho.
       await refetch();
       // Aceitar poe o profissional em Trabalhando e muda a fila (Andre, 25/09).
       await releDepoisDeDecidir(accept && !agendado, {
