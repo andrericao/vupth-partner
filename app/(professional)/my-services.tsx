@@ -89,7 +89,7 @@ function PreviaDePreco({
       <Text className="font-heading text-vupth-textSecondary mb-3">Politica de preco (preview)</Text>
 
       <Text className="font-body text-xs text-vupth-textSecondary mb-2">
-        Quem absorve as Taxas Vupth (6%)?
+        Quem absorve as Taxas Vupth?
       </Text>
 
       <View className="flex-row flex-wrap gap-1 mb-3">
