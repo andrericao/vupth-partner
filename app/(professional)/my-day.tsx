@@ -364,18 +364,21 @@ export default function MyDayScreen() {
     if (!professional?.id) return;
     setHistoryLoading(true);
     setHistoryError(null);
+    let velha = false;
     try {
-      const { hasNext } = await fetchHistoryPage(
+      const r = await fetchHistoryPage(
         paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
         0
       );
+      velha = !!r.velha;
+      if (velha) return;
       setPagina(0);
-      setTemMais(hasNext);
+      setTemMais(r.hasNext);
       setHistoryLoaded(true);
     } catch (error: any) {
       setHistoryError(getApiErrorMessage(error, "Não foi possível carregar os atendimentos."));
     } finally {
-      setHistoryLoading(false);
+      if (!velha) setHistoryLoading(false);
     }
   }, [professional?.id, filter, period, diaEscolhido, fetchHistoryPage]);
 
@@ -385,10 +388,11 @@ export default function MyDayScreen() {
     setCarregandoMais(true);
     try {
       const proxima = pagina + 1;
-      const { hasNext } = await fetchHistoryPage(
+      const { hasNext, velha } = await fetchHistoryPage(
         paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
         proxima
       );
+      if (velha) return;
       setPagina(proxima);
       setTemMais(hasNext);
     } catch {
