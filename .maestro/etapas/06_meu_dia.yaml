@@ -69,8 +69,10 @@ appId: ${APP_ID}
       id: "composicao-do-atendimento"
     direction: DOWN
     label: "06.05b · conta · rola ate a conta do atendimento"
-- assertVisible:
-    text: "Você recebe"
+# Log 2026-12-24_065341: a conta abre com so a borda acima do rodape; rola ate a linha.
+- scrollUntilVisible:
+    element: "Você recebe"
+    direction: DOWN
     label: "06.05c · conta · mostra a parte do profissional"
 # PAR-6: a chave profissional_paga_taxa nasce desligada no staging; as taxas vem riscadas.
 # Log 2026-11-15_215648 (emulador): as taxas ficam logo abaixo da dobra; rola ate elas.
