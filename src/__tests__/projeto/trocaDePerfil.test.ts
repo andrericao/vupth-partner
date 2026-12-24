@@ -28,3 +28,8 @@ it.each([
   expect(layout).toContain('<Tabs.Screen name="trocar-perfil" {...abaDeTroca} />');
   expect(layout).toContain(`<AvisoDePerfilTrocado perfil="${perfil}" />`);
 });
+
+it("os cartoes antigos de troca sairam: so o rodape troca", () => {
+  expect(ler("app/(owner)/(tabs)/menu.tsx")).not.toContain("Atender como profissional");
+  expect(ler("app/(professional)/settings.tsx")).not.toMatch(/>Área do dono</);
+});

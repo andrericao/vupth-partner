@@ -28,8 +28,7 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           waitToSettleTimeoutMs: 3000
-          id: "aba-menu"
-      - tapOn: "Atender como profissional"
+          id: "trocar-de-perfil"
     label: "11.01b1 · na visao de dono, troca para a de profissional"
 - extendedWaitUntil:
     visible:

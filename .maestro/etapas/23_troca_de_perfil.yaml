@@ -36,7 +36,7 @@ appId: ${APP_ID}
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: "23-menu-do-dono"
-      O_QUE: "Menu do dono: Perfil: proprietario no alto; Atender como profissional segue"
+      O_QUE: "Menu do dono: Perfil: proprietario no alto, sem o cartao antigo de troca"
     label: "23.08 · print do Menu"
 - tapOn:
     waitToSettleTimeoutMs: 3000
@@ -99,7 +99,7 @@ appId: ${APP_ID}
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: "23-perfil-do-profissional"
-      O_QUE: "Perfil do profissional: Perfil: profissional no alto; Area do dono segue"
+      O_QUE: "Perfil do profissional: Perfil: profissional no alto, sem o cartao antigo de troca"
     label: "23.18 · print do Perfil"
 - tapOn:
     waitToSettleTimeoutMs: 3000
