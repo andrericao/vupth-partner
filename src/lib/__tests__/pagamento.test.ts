@@ -12,7 +12,7 @@ import {
 
 jest.mock("@lib/api", () => ({ api: { get: jest.fn(), post: jest.fn() } }));
 const mockConfirmar = jest.fn();
-jest.mock("@lib/confirmar", () => ({ confirmar: (...a: unknown[]) => mockConfirmar(...a) }));
+jest.mock("@lib/confirmar", () => ({ confirmarOuSair: (...a: unknown[]) => mockConfirmar(...a) }));
 
 // pagamento-pix (adendos 1a0616c e 62295f1): antes do Finalizar ou do Iniciar
 // proximo, o app le o pagamento. PAID -> sem pergunta; PENDING ou
@@ -156,6 +156,36 @@ describe("a pergunta do pagamento segue o guia de texto", () => {
     expect(palavras(texto.confirmar)).toBe(1);
     expect(palavras(texto.cancelar)).toBeLessThanOrEqual(2);
     expect(texto.confirmar).not.toMatch(/^Sim/);
+  });
+});
+
+describe("recebido-salvo-nao-recebi (DEC-531)", () => {
+  beforeEach(() => jest.resetAllMocks());
+  const responder = async (status: string, resposta: boolean | null) => {
+    (api.get as jest.Mock).mockResolvedValueOnce({ data: { status, amount: 32.9 } });
+    return perguntarPagamento("a1", { perguntar: jest.fn().mockResolvedValue(resposta) });
+  };
+
+  it.each(["PENDING", "AWAITING_CONFIRMATION"])("%s: Não recebi sempre vai ao servidor", async (status) => {
+    (api.post as jest.Mock).mockResolvedValueOnce({});
+    await expect(responder(status, false)).resolves.toBe(false);
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith("/attendances/a1/payment/refuse");
+  });
+
+  it("servidor antigo recusa (409): o app segue", async () => {
+    (api.post as jest.Mock).mockRejectedValueOnce(new Error("409"));
+    await expect(responder("PENDING", false)).resolves.toBe(false);
+  });
+
+  it.each(["PENDING", "AWAITING_CONFIRMATION"])("%s: sair sem responder nao e dizer que nao recebeu", async (status) => {
+    await expect(responder(status, null)).resolves.toBeUndefined();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("Recebi: nao recusa", async () => {
+    await expect(responder("PENDING", true)).resolves.toBe(true);
+    expect(api.post).not.toHaveBeenCalled();
   });
 });
 

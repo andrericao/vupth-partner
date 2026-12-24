@@ -1,6 +1,6 @@
 import { Alert } from "react-native";
 
-import { escolherOpcao, confirmar, avisar, confirmarComSaibaMais, avisoComFechar } from "../confirmar";
+import { escolherOpcao, confirmar, avisar, confirmarComSaibaMais, confirmarOuSair, avisoComFechar } from "../confirmar";
 import { useDialogoStore } from "@store/dialogo.store";
 
 // 🔴 DEFEITO REAL (issue #25, teste manual de 30/08): "botao de remover servico
@@ -596,5 +596,25 @@ describe("avisoComFechar (DEC-283)", () => {
     await expect(
       avisoComFechar(texto, { plataforma: "web", confirmImpl: () => { throw new Error("x"); } })
     ).resolves.toBe("fechar");
+  });
+});
+
+describe("confirmarOuSair (DEC-531)", () => {
+  const texto = { titulo: "Recebeu o pagamento?", mensagem: "Ana · R$ 31,90", confirmar: "Recebi", cancelar: "Não recebi" };
+  it("com o DialogoVupth: sim, nao, e sair sem responder (null)", async () => {
+    const dialogo = jest.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(0).mockResolvedValueOnce(-1);
+    const deps = { plataforma: "android" as const, hostMontado: () => true, dialogoImpl: dialogo };
+    await expect(confirmarOuSair(texto, deps)).resolves.toBe(true);
+    await expect(confirmarOuSair(texto, deps)).resolves.toBe(false);
+    await expect(confirmarOuSair(texto, deps)).resolves.toBeNull();
+    expect(dialogo.mock.calls[0][0]).toMatchObject({
+      voltarSemResposta: true,
+      botoes: [{ texto: "Não recebi", estilo: "cancel" }, { texto: "Recebi", estilo: "default" }],
+    });
+  });
+  it("sem o host e na web: o confirmar() normal", async () => {
+    const alerta = jest.fn((_t, _m, botoes: any[]) => botoes[0].onPress());
+    await expect(confirmarOuSair(texto, { plataforma: "android", hostMontado: () => false, alertImpl: alerta as any })).resolves.toBe(false);
+    await expect(confirmarOuSair(texto, { plataforma: "web", confirmImpl: () => true })).resolves.toBe(true);
   });
 });
