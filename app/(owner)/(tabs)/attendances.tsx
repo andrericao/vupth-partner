@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect } from "react";
 import { View, Text, ScrollView, Pressable, RefreshControl } from "react-native";
 import { SkeletonList } from "@components/Skeleton";
 import { router } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { useAttendanceStore } from "@store/attendance.store";
 import { useEstablishmentStore } from "@store/establishment.store";
@@ -13,6 +14,7 @@ import { LinhaDoPagamento } from "@components/LinhaDoPagamento";
 import { confirmarRecebimento, formatarReais } from "@lib/pagamento";
 import { confirmar } from "@lib/confirmar";
 import { paramsDoHistoricoDaLoja, rotuloDoFiltroSemStatus } from "@lib/historicoDoPeriodo";
+import { periodRange } from "@lib/time";
 
 function AttendanceHistoryCard({
   item,
@@ -75,6 +77,8 @@ export default function OwnerAttendancesScreen() {
   const establishment = useEstablishmentStore((s) => s.establishment);
   const history = useAttendanceStore((s) => s.history);
   const fetchHistoryPage = useAttendanceStore((s) => s.fetchHistoryPage);
+
+  const fetchReport = useEstablishmentStore((s) => s.fetchReport);
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [period, setPeriod] = useState<Period>("month");
@@ -148,11 +152,23 @@ export default function OwnerAttendancesScreen() {
     }
   };
 
+  // total-so-do-que-carregou (DEC-479, DEC-488): a receita do periodo vem do servidor, com os mesmos
+  // finalizados da lista, e nao depende de quantas paginas a tela carregou.
+  const { data: relatorio, refetch: relerRelatorio } = useQuery({
+    queryKey: ["receita-dos-atendimentos", establishment?.id, period],
+    queryFn: () => {
+      const { dateFrom, dateTo } = periodRange(period);
+      return fetchReport(establishment!.id, dateFrom, dateTo);
+    },
+    enabled: !!establishment?.id,
+    retry: false,
+  });
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await loadHistory();
+    await Promise.all([loadHistory(), relerRelatorio()]);
     setRefreshing(false);
-  }, [loadHistory]);
+  }, [loadHistory, relerRelatorio]);
 
   const filters: { key: Filter; label: string }[] = [
     { key: "ALL", label: "Todos" },
@@ -162,9 +178,12 @@ export default function OwnerAttendancesScreen() {
     { key: "REMOVED", label: "Retirados" },
   ];
 
-  const totalRevenue = history
+  const contaFinalizados = filter === "ALL" || filter === "FINISHED";
+  const somaDaLista = history
     .filter((a) => a.status === "FINISHED")
     .reduce((sum, a) => sum + a.totalValue, 0);
+  // Sem a resposta do servidor, a soma da lista; ela so fecha com todas as paginas carregadas.
+  const total = (contaFinalizados ? relatorio?.totalRevenue : 0) ?? (temMais ? null : somaDaLista);
 
   return (
     <ScrollView
@@ -248,10 +267,9 @@ export default function OwnerAttendancesScreen() {
                 {history.length} atendimento{history.length !== 1 ? "s" : ""}
                 {temMais ? " carregados" : ""}
               </Text>
-              {/* o total so fecha com a lista inteira: com mais paginas, some ate carregar tudo */}
-              {!temMais ? (
+              {total != null ? (
                 <Text testID="atendimentos-total" className="font-heading text-vupth-onGreenTint">
-                  {formatarReais(totalRevenue)}
+                  {formatarReais(total)}
                 </Text>
               ) : null}
             </View>
