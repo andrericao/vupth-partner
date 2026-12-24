@@ -1,5 +1,6 @@
 import { act, render, screen, fireEvent } from "@testing-library/react-native";
 import { router } from "expo-router";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { PerfilAtual } from "../PerfilAtual";
 import { AvisoDePerfilTrocado } from "../AvisoDePerfilTrocado";
 import { VerMinhaFila } from "../VerMinhaFila";
@@ -11,6 +12,7 @@ jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 
 const com = (roles?: string[]) => useAuthStore.setState({ user: roles ? ({ roles } as never) : null });
 const DOIS = ["OWNER", "PROFESSIONAL"];
+const metricas = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -40,10 +42,10 @@ describe("a troca e o aviso curto", () => {
 
   it("do proprietario vai a fila; o aviso aparece so no perfil novo e some sozinho", () => {
     render(
-      <>
+      <SafeAreaProvider initialMetrics={metricas}>
         <AvisoDePerfilTrocado perfil="dono" />
         <AvisoDePerfilTrocado perfil="profissional" />
-      </>
+      </SafeAreaProvider>
     );
     expect(screen.queryByTestId("aviso-perfil-trocado")).toBeNull();
     act(() => trocarDePerfil("dono"));
@@ -55,7 +57,11 @@ describe("a troca e o aviso curto", () => {
   });
 
   it("do profissional vai ao Inicio do proprietario", () => {
-    render(<AvisoDePerfilTrocado perfil="dono" />);
+    render(
+      <SafeAreaProvider initialMetrics={metricas}>
+        <AvisoDePerfilTrocado perfil="dono" />
+      </SafeAreaProvider>
+    );
     act(() => trocarDePerfil("profissional"));
     expect(router.replace).toHaveBeenCalledWith("/(owner)/dashboard");
     expect(screen.getByText("Agora você está como proprietário.")).toBeTruthy();
