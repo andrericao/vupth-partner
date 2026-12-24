@@ -39,7 +39,7 @@ describe("tools/testes-ci.sh", () => {
   });
 
   it("o pre-push segue com a trava (flock) e o log da falha", () => {
-    expect(prePush).toContain('TRAVA="flock /tmp/vupth-maestro.lock"');
+    expect(prePush).toContain('TRAVA="sh tools/com-trava-do-pc.sh"');
     expect(prePush).toContain("_testes_FALHA.txt");
   });
 

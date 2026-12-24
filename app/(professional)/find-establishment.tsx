@@ -40,14 +40,18 @@ export default function FindEstablishmentScreen() {
   const [results, setResults] = useState<EstablishmentResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [listaFalhou, setListaFalhou] = useState(false);
   const [gate, setGate] = useState<Gate>("loading");
   const [blockedName, setBlockedName] = useState<string | null>(null);
   const [pendingAffiliationId, setPendingAffiliationId] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
+  const carregouLista = useRef(false);
+  // busca-de-loja-em-branco (DEC-488): a carga que falha avisa na tela e tenta de novo ao voltar.
   /** true = a lista chegou. */
   const loadAll = async (): Promise<boolean> => {
     setIsSearching(true);
+    setListaFalhou(false);
     try {
       // A busca de AFILIACAO precisa achar TODOS os estabelecimentos, inclusive os
       // CLOSED — loja recem-criada nasce fechada, e um dono novo tem que ser achado.
@@ -56,8 +60,10 @@ export default function FindEstablishmentScreen() {
       const { data } = await api.get("/establishment");
       setResults(data);
       setHasSearched(true);
+      carregouLista.current = true;
       return true;
     } catch {
+      setListaFalhou(true);
       return false;
     } finally {
       setIsSearching(false);
@@ -68,7 +74,6 @@ export default function FindEstablishmentScreen() {
   // (Perfil → Vínculo → Buscar, com a busca de antes digitada) — o portão lido
   // so na montagem deixava pedir vinculo de novo com um pedido em andamento.
   // Rele o portão a cada foco; a lista completa so carrega na primeira vez.
-  const carregouLista = useRef(false);
   useFocusEffect(
     useCallback(() => {
       const init = async () => {
@@ -111,6 +116,7 @@ export default function FindEstablishmentScreen() {
 
     setIsSearching(true);
     setHasSearched(true);
+    setListaFalhou(false);
     try {
       const { data } = await api.get("/establishment", {
         params: { name: search.trim() },
@@ -240,7 +246,16 @@ export default function FindEstablishmentScreen() {
                 </View>
               )}
 
-              {!isSearching && hasSearched && results.length === 0 && (
+              {!isSearching && listaFalhou && (
+                <View testID="lojas-nao-carregaram" className="items-center mt-8">
+                  <Text className="font-body text-vupth-textSecondary text-center">
+                    Não foi possível carregar os estabelecimentos.
+                  </Text>
+                  <NwButton title="Tentar de novo" variant="vupthOutline" onPress={() => void loadAll()} />
+                </View>
+              )}
+
+              {!isSearching && hasSearched && !listaFalhou && results.length === 0 && (
                 <View className="items-center mt-8">
                   <Text className="font-body text-vupth-textSecondary">
                     Nenhum estabelecimento encontrado.
