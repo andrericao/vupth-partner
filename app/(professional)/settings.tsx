@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { LinksLegais } from "@components/LinksLegais";
 import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
 import { DicasDoVupth } from "@components/DicasDoVupth";
+import { abrirCadastroDaLoja } from "@lib/sairAntesDeCriar";
 import { CHAVE_DO_ENCAIXE, useRecurso } from "@lib/recursos";
 import { BarraDeStatusClara } from "@components/BarraDeStatus";
 import { SkeletonTexto } from "@components/Skeleton";
@@ -350,7 +351,12 @@ export default function ProfessionalSettingsScreen() {
                 title="Abrir meu estabelecimento"
                 hint="cadastre a sua loja — você vira dono também"
                 last
-                onPress={() => router.push("/(owner)/onboarding/establishment?from=professional" as any)}
+                onPress={() =>
+                  abrirCadastroDaLoja(
+                    () => router.push("/(owner)/onboarding/establishment?from=professional" as any),
+                    () => router.push("/(professional)/settings-vinculo" as any)
+                  )
+                }
               />
             )}
           </Grupo>
