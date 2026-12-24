@@ -17,6 +17,7 @@ import { useEstablishmentStore } from "@store/establishment.store";
 import { useAuthStore } from "@store/auth.store";
 import { getApiErrorMessage } from "@lib/api";
 import { useProfessionalStore } from "@store/professional.store";
+import { podeCriarLoja } from "@lib/sairAntesDeCriar";
 import { voltaDoCadastroDaLoja } from "@lib/lojaPropria";
 import { SaidasSemLoja } from "@components/SaidasSemLoja";
 
@@ -44,6 +45,8 @@ export default function EstablishmentScreen() {
     setIsLoading(true);
 
     try {
+      // DEC-513: quem atende em loja de outra pessoa sai dela primeiro.
+      if (!(await podeCriarLoja(() => router.push("/(professional)/settings-vinculo" as any)))) return;
       await quickCreate(name.trim(), serviceType);
       await SecureStore.setItemAsync("vupth_owner_name", ownerName.trim());
 

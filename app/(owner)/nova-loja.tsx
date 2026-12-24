@@ -8,6 +8,7 @@ import { SelectService } from "@components/SelectService";
 import { NwButton } from "@components/nw/Button";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { getApiErrorMessage } from "@lib/api";
+import { podeCriarLoja } from "@lib/sairAntesDeCriar";
 import { ehTetoDeLojas, MSG_TETO_DE_LOJAS } from "@lib/multiLoja";
 
 // multi-loja-do-dono: "Adicionar outra loja" e um fluxo curto — so o nome e o
@@ -27,6 +28,8 @@ export default function NovaLojaScreen() {
     setIsInvalid(false);
     setIsLoading(true);
     try {
+      // DEC-513: quem atende em loja de outra pessoa sai dela primeiro; a propria e filial.
+      if (!(await podeCriarLoja(() => router.push("/(professional)/settings-vinculo" as any)))) return;
       await quickCreate(name.trim(), serviceType);
       router.replace("/(owner)/menu" as any);
     } catch (error: any) {
