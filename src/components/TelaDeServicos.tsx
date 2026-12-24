@@ -68,7 +68,7 @@ export function TelaDeServicos({ onVoltar }: { onVoltar: () => void }) {
         {!saldo.data && saldo.isError && <Aviso testID="servicos-erro" texto="Não foi possível carregar os serviços. Puxe a tela para tentar de novo." />}
         {saldo.data && (
           <>
-            <ResumoDoDinheiro prefixo="servicos" recebido={saldo.data.services} aReceber={pendentes.total} />
+            <ResumoDoDinheiro prefixo="servicos" recebido={saldo.data.services} aReceber={saldo.data.services_to_receive ?? pendentes.total} total={saldo.data.services_total ?? undefined} />
             <AbasDoDinheiro prefixo="servicos" abas={ABAS} ativa={aba} onMudar={setAba} />
             {aba === "a-receber" && (
               <>

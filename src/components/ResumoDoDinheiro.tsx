@@ -5,10 +5,13 @@ import { formatarReais } from "@lib/dinheiro";
 export function ResumoDoDinheiro({
   recebido,
   aReceber,
+  total,
   prefixo,
 }: {
   recebido: number;
   aReceber: number;
+  /** Pronto do servidor (DEC-479); sem ele, a soma das duas linhas. */
+  total?: number;
   prefixo: string;
 }) {
   const linha = (rotulo: string, valor: number, testID: string) => (
@@ -23,7 +26,7 @@ export function ResumoDoDinheiro({
     <View className="bg-vupth-greenTint rounded-card p-4 mt-2">
       <Text className="font-body text-xs text-vupth-onGreenTint">Total</Text>
       <Text testID={`${prefixo}-total`} className="font-mono text-xxl text-vupth-onGreenTint mt-1 mb-2">
-        {formatarReais(recebido + aReceber)}
+        {formatarReais(total ?? recebido + aReceber)}
       </Text>
       {linha("Já recebido", recebido, `${prefixo}-recebido`)}
       {linha("A receber", aReceber, `${prefixo}-a-receber`)}

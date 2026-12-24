@@ -56,6 +56,7 @@ export function TelaDaBonificacao({ onVoltar }: { onVoltar: () => void }) {
     >
       <View className="flex-1 pb-12 px-4">
         <ScreenHeader title="Bonificação" onBack={campanha ? () => setAbertaId(null) : onVoltar} />
+        {!campanha && <SeletorDePeriodo />}
         {!data && !isError && <SkeletonList count={3} />}
         {!data && isError && (
           <Text testID="bonificacao-erro" className="font-body text-sm text-vupth-textSecondary mt-6">
@@ -65,8 +66,7 @@ export function TelaDaBonificacao({ onVoltar }: { onVoltar: () => void }) {
         {data && campanha && <Detalhe c={campanha} />}
         {data && !campanha && (
           <>
-            <SeletorDePeriodo />
-            <ResumoDoDinheiro prefixo="bonificacao" recebido={recebidoNoPeriodo(data, periodo)} aReceber={data.aReceber} />
+            <ResumoDoDinheiro prefixo="bonificacao" recebido={recebidoNoPeriodo(data, periodo)} aReceber={data.aReceber} total={data.total} />
             <AbasDoDinheiro prefixo="bonificacao" abas={ABAS} ativa={aba} onMudar={setAba} />
             <Cartoes aba={aba} periodo={periodo} campanhas={data.campanhas} onAbrir={setAbertaId} />
           </>
