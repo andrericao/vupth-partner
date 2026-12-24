@@ -6,6 +6,7 @@ import { PerfilAtual } from "@components/PerfilAtual";
 import { PedidoDeEncaixeTela } from "@components/PedidoDeEncaixeTela";
 import { EstadoVazio } from "@components/EstadoVazio";
 import { buscarEncaixe, type PedidoDeEncaixe } from "@lib/fitIn";
+import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
 import { CHAVE_DO_ENCAIXE, useRecurso } from "@lib/recursos";
 import { releDepoisDeDecidir } from "@lib/cutRequests";
 import { useProfessionalStore } from "@store/professional.store";
@@ -17,6 +18,7 @@ export default function EncaixeScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const ligado = useRecurso(CHAVE_DO_ENCAIXE);
   const queryClient = useQueryClient();
+  const { fuso } = useFusoDaLoja();
   const { data: pedido, isLoading } = useQuery({
     queryKey: ["fit-in-request", id],
     queryFn: () => buscarEncaixe(id as string),
@@ -55,7 +57,7 @@ export default function EncaixeScreen() {
             Este pedido já foi respondido. Veja em Encaixes.
           </Text>
         ) : pedido ? (
-          <PedidoDeEncaixeTela pedido={pedido} aoResponder={respondeu} />
+          <PedidoDeEncaixeTela pedido={pedido} aoResponder={respondeu} fuso={fuso} />
         ) : null}
       </View>
     </ScrollView>

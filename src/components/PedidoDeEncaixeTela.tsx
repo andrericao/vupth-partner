@@ -5,7 +5,7 @@ import { NwInput } from "@components/nw/Input";
 import { ModalBase } from "@components/ModalBase";
 import { getApiErrorMessage } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
-import { hhmmFromIso } from "@lib/time";
+import { faixaComFuso, horaComFuso } from "@lib/fusoDaLoja";
 import { formatCurrency } from "@utils/summaryCalculations";
 import {
   aceitarEncaixe,
@@ -52,13 +52,12 @@ function Divisao({ valor, pedido }: { valor: number; pedido: PedidoDeEncaixe }) 
   );
 }
 
-function EfeitoNaFila({ apoio }: { apoio: ApoioDoEncaixe }) {
+function EfeitoNaFila({ apoio, fuso }: { apoio: ApoioDoEncaixe; fuso?: string | null }) {
   const n = apoio.aheadNow + apoio.behindNow;
-  const fim = hhmmFromIso(apoio.estimatedFinish);
-  const antes = hhmmFromIso(apoio.finishBefore);
-  const de = hhmmFromIso(apoio.mostAffected?.before ?? null);
-  const para = hhmmFromIso(apoio.mostAffected?.after ?? null);
-  const afetado = de && para ? `${de} → ${para}` : null;
+  const fim = horaComFuso(apoio.estimatedFinish, fuso);
+  const antes = horaComFuso(apoio.finishBefore, fuso);
+  const deAte = (de?: string | null, ate?: string | null) => faixaComFuso(de, ate, fuso, { entre: " → " });
+  const afetado = apoio.mostAffected ? deAte(apoio.mostAffected.before, apoio.mostAffected.after) : null;
   return (
     <View testID="encaixe-apoio" className="bg-vupth-surface rounded-card p-4 gap-2">
       <Text className="font-body text-f11 font-bold tracking-wider text-vupth-textSecondary">EFEITO NA FILA</Text>
@@ -72,7 +71,7 @@ function EfeitoNaFila({ apoio }: { apoio: ApoioDoEncaixe }) {
       </Text>
       {fim ? (
         <Text testID="encaixe-voce-termina" className="font-body text-xs text-vupth-textSecondary">
-          {antes && antes !== fim ? `Você termina: ${antes} → ${fim}` : `Você termina às ${fim}`}
+          {antes && antes !== fim ? `Você termina: ${deAte(apoio.finishBefore, apoio.estimatedFinish)}` : `Você termina às ${fim}`}
         </Text>
       ) : null}
       {afetado ? (
@@ -174,7 +173,8 @@ export function PedidoDeEncaixeTela({
   contrapor = contraporEncaixe,
   apoio = apoioDoEncaixe,
   confirmarImpl = confirmar,
-}: { pedido: PedidoDeEncaixe; aoResponder: (p: PedidoDeEncaixe) => void } & Acoes) {
+  fuso,
+}: { pedido: PedidoDeEncaixe; aoResponder: (p: PedidoDeEncaixe) => void; fuso?: string | null } & Acoes) {
   const [ajuda, setAjuda] = useState<ApoioDoEncaixe | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -216,7 +216,7 @@ export function PedidoDeEncaixeTela({
     await rodar(() => aceitar(pedido.id));
   };
 
-  const hora = hhmmFromIso(pedido.desiredTime);
+  const hora = horaComFuso(pedido.desiredTime, fuso);
   const quem = pedido.clientName ?? "Um cliente";
   const servico = servicoComDuracao(pedido);
   const frente =

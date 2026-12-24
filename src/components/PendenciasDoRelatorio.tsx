@@ -12,9 +12,12 @@ import type { ProfessionalReport } from "@store/professional.store";
 export function PendenciasDoRelatorio({
   report,
   taxasAtivas = true,
+  fuso,
 }: {
   report: ProfessionalReport | null | undefined;
   taxasAtivas?: boolean;
+  /** O fuso da loja (DEC-519); ausente = Brasilia. */
+  fuso?: string | null;
 }) {
   const r = resumoDePendencias(report);
   if (!r) return null;
@@ -40,8 +43,8 @@ export function PendenciasDoRelatorio({
         <View testID="pendencias-cortes" className="mt-3 gap-2">
           {cortes.map((c) => (
             <View key={c.attendance_id} testID="pendencias-corte">
-              {horaDoCorte(c) !== "" && (
-                <Text className="font-body text-f11 text-vupth-textSecondary">{horaDoCorte(c)}</Text>
+              {horaDoCorte(c, fuso) !== "" && (
+                <Text className="font-body text-f11 text-vupth-textSecondary">{horaDoCorte(c, fuso)}</Text>
               )}
               <Text className="font-body text-xs text-vupth-textPrimary">
                 {partesDoCorte(c).map((p, i) => (
