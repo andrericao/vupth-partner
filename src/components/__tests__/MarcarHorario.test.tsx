@@ -17,9 +17,12 @@ jest.mock("@store/professional.store", () => {
   const estado = {
     myServices: [{ id: "s1", customName: "Corte", estimatedMinutes: 30, price: 40 }],
     fetchMyServices: jest.fn(),
+    professional: { id: "p1", establishment_id: "e1" },
   };
   return { useProfessionalStore: (f: any) => f(estado) };
 });
+const mockLoja: { data?: { time_zone?: string } } = {};
+jest.mock("@hooks/useQueuePolling", () => ({ useProfessionalsWithQueueQuery: () => mockLoja }));
 jest.mock("@components/ScreenHeader", () => ({ ScreenHeader: () => null }));
 
 const post = api.post as jest.Mock;
@@ -50,6 +53,7 @@ function preencher() {
 describe("MarcarHorario", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLoja.data = {};
     (api.get as jest.Mock).mockResolvedValue({ data: [{ client_id: "c1", client_name: "Marcos" }] });
     post.mockResolvedValue({});
     expect(useProfessionalStore).toBeDefined();
@@ -112,5 +116,26 @@ describe("MarcarHorario", () => {
     fireEvent.press(screen.getByText("Marcar"));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0][1]).toMatchObject({ client_id: "c1" });
+  });
+
+  // fuso-da-loja (DEC-519): a hora digitada e a da loja. Celular em Brasilia, loja em Manaus.
+  it("loja em Manaus: 14:30 digitado sai como 14:30 de la, e o aviso traz as duas horas", async () => {
+    mockLoja.data = { time_zone: "America/Manaus" };
+    abrir();
+    expect(screen.getByText("Hora da loja (HH:MM)")).toBeTruthy();
+    preencher();
+    fireEvent.press(screen.getByText("Marcar"));
+    await waitFor(() => expect(avisar).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].desiredTime).toMatch(/T18:30:00\.000Z$/);
+    expect((avisar as jest.Mock).mock.calls[0][0].mensagem).toContain("14:30 (horário da loja) · 15:30 no seu celular");
+  });
+
+  it("enquanto a loja nao foi lida, nao marca", () => {
+    mockLoja.data = undefined;
+    abrir();
+    preencher();
+    fireEvent.press(screen.getByText("Marcar"));
+    expect(screen.getByTestId("marcar-erro")).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
   });
 });

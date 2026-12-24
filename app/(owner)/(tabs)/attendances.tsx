@@ -7,6 +7,7 @@ import { ScreenHeader } from "@components/ScreenHeader";
 import { useAttendanceStore } from "@store/attendance.store";
 import { useEstablishmentStore } from "@store/establishment.store";
 import type { AttendanceHistoryItem } from "@lib/types";
+import { dataEHoraComFuso } from "@lib/fusoDaLoja";
 import { getApiErrorMessage } from "@lib/api";
 import { seloDoStatus, observacaoDoAtendimento } from "@lib/statusAtendimento";
 import { LinhaDoPagamento } from "@components/LinhaDoPagamento";
@@ -24,8 +25,7 @@ function AttendanceHistoryCard({
   // Rotulo e cor vem da lib compartilhada com o Meu dia — inclusive o REMOVED
   // (a loja retirou), que antes cairia cru na tela.
   const statusInfo = seloDoStatus(item.status);
-  const date = new Date(item.scheduledTime);
-  const dateStr = `${date.toLocaleDateString("pt-BR")} ${date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  const dateStr = dataEHoraComFuso(item.scheduledTime, item.time_zone);
 
   return (
     <View className="bg-vupth-surface p-4 rounded-card mb-3">

@@ -1,5 +1,5 @@
 import {
-  deslocamentoDaLoja, horaComFuso, horarioDaLojaComFuso, instanteNaLoja, mesmaHoraDaLoja, naLoja, noCelular,
+  dataEHoraComFuso, deslocamentoDaLoja, horaComFuso, horarioDaLojaComFuso, instanteNaLoja, mesmaHoraDaLoja, naLoja, noCelular,
 } from "../fusoDaLoja";
 
 // Bateria da DEC-519: loja e celular em fusos diferentes, e a meia-noite. O fuso do celular entra
@@ -80,6 +80,13 @@ describe("a meia-noite", () => {
     expect(horarioDaLojaComFuso("2026-12-24", "23:45", MANAUS)).toBe("23:45 (horário da loja) · 01:45 no seu celular");
     expect(horarioDaLojaComFuso("2026-12-24", "00:15", MANAUS)).toBe("00:15 (horário da loja) · 02:15 no seu celular");
   });
+});
+
+it("data e hora do histórico: o dia é o da loja", () => {
+  celularEm(BRASILIA);
+  expect(dataEHoraComFuso("2026-12-25T03:30:00Z", MANAUS)).toBe("24/12/2026 23:30 (horário da loja) · 00:30 no seu celular");
+  expect(dataEHoraComFuso("2026-12-25T03:30:00Z", null)).toBe("25/12/2026 00:30");
+  expect(dataEHoraComFuso("", MANAUS)).toBe("");
 });
 
 describe("ida e volta", () => {

@@ -94,3 +94,11 @@ export function instanteNaLoja(dia: string, hora: string, fuso: string | null | 
 export function horarioDaLojaComFuso(dia: string, hora: string, fuso: string | null | undefined): string {
   return horaComFuso(instanteNaLoja(dia, hora, fuso), fuso) ?? hora;
 }
+
+/** "24/12/2026 10:00" no dia e na hora da loja; com o celular em outra hora, as duas. */
+export function dataEHoraComFuso(instante: Instante, fuso: string | null | undefined): string {
+  const loja = naLoja(instante, fuso);
+  if (!loja) return "";
+  const [ano, mes, dia] = loja.dia.split("-");
+  return `${dia}/${mes}/${ano} ${horaComFuso(instante, fuso)}`;
+}
