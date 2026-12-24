@@ -200,6 +200,7 @@ export default function OwnerDashboardScreen() {
               proprio com margem propria embaixo de um Header vazio. */}
           <ScreenHeader
             title={establishment.name}
+            topo={<PerfilAtual perfil="dono" />}
             subtitle={serviceTypeLabel(establishment.service_type)}
             action={
               <View className="flex-row items-center gap-2">
@@ -237,8 +238,6 @@ export default function OwnerDashboardScreen() {
             }
           />
   
-          <PerfilAtual perfil="dono" />
-
           <ReadinessFaixa
             completion={completion}
             targetRoute={`/(owner)/establishment-data?establishmentId=${establishmentId ?? ""}`}

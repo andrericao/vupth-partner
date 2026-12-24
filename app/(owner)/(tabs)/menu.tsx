@@ -8,6 +8,7 @@ import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
 import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
+import { PerfilAtual } from "@components/PerfilAtual";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAuthStore } from "@store/auth.store";
@@ -17,7 +18,7 @@ import { useOwnerCompletion } from "@hooks/useOwnerCompletion";
 import { useSolicitacoesDeVinculo } from "@hooks/useSolicitacoesDeVinculo";
 import { hasAnyPending } from "@lib/completion";
 import { serviceTypeLabel } from "@lib/serviceTypes";
-import { Users, ClipboardList, ChartColumn, Store, User, LogOut, ChevronRight, ArrowLeftRight, Palette,
+import { Users, ClipboardList, ChartColumn, Store, User, LogOut, ChevronRight, Palette,
   Info, Lightbulb, LifeBuoy, QrCode, Ticket, Check, Plus,
   Bug, FileText } from "lucide-react-native";
 import type { ComponentType } from "react";
@@ -105,7 +106,6 @@ function Grupo({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export default function OwnerMenuScreen() {
-  const { cores } = useTema();
   // Tocar na aba JA ATIVA volta ao topo (Andre, 18/09).
   const rolagemRef = useVoltarAoTopo();
   const [reportando, setReportando] = useState(false);
@@ -118,13 +118,10 @@ export default function OwnerMenuScreen() {
   const selecionarLoja = useEstablishmentStore((s) => s.selecionarLoja);
   const resetEstablishment = useEstablishmentStore((s) => s.reset);
   const resetProfessional = useProfessionalStore((s) => s.reset);
-  const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const { completion } = useOwnerCompletion();
   const hasPending = hasAnyPending(completion);
   const solicitacoes = useSolicitacoesDeVinculo(establishment?.id);
-
-  const isProfessional = user?.roles?.includes("PROFESSIONAL");
 
   const handleLeaveEstablishment = () => {
     confirmar({
@@ -165,37 +162,13 @@ export default function OwnerMenuScreen() {
       >
         <View className="flex-1 pb-6 px-4">
           <ScreenHeader
+            topo={<PerfilAtual perfil="dono" />}
             title={establishment?.name ?? ""}
             carregando={!establishment?.name}
             subtitle={serviceTypeLabel(establishment?.service_type)}
           />
   
           <View className="gap-5">
-            {/* Quem acumula os dois papeis troca de area por aqui. Fica FORA dos
-                grupos porque não e configuracao — e mudar de contexto. */}
-            {isProfessional && (
-              <Pressable
-                onPress={() => router.replace("/(professional)/queue" as any)}
-                accessibilityRole="button"
-                className="bg-vupth-greenTint rounded-card py-3.5 px-4 active:opacity-80"
-              >
-                <View className="flex-row items-center gap-3">
-                  {/* Sem equivalente no Pencil (elemento so do app, pra quem
-                      acumula os dois papeis) — lucide por consistencia com o
-                      resto do menu, já que os outros ícones deixaram de ser
-                      Ionicons. */}
-                  <ArrowLeftRight size={19} color={cores.onGreenTint} />
-                  <View className="flex-1">
-                    <Text className="font-body text-sm font-semibold text-vupth-onGreenTint">
-                      Atender como profissional
-                    </Text>
-                    <Text className="font-body text-xs text-vupth-onGreenTint mt-0.5">Você está como dono</Text>
-                  </View>
-                  <ChevronRight size={16} color={cores.onGreenTint} />
-                </View>
-              </Pressable>
-            )}
-  
             {establishment?.id && (
               <Grupo label={lojas.length > 1 ? "SUAS LOJAS" : "LOJA"}>
                 {/* Seletor de loja (multi-loja-do-dono): a ativa leva o check. */}

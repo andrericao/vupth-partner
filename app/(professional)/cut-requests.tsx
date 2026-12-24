@@ -131,10 +131,10 @@ export default function CutRequestsScreen() {
         <View className="flex-1 pb-12 px-4">
           <ScreenHeader
             title="Solicitações"
+            topo={<PerfilAtual perfil="profissional" />}
             subtitle="Sem resposta, o pedido é negado sozinho."
             onBack={() => router.back()}
           />
-          <PerfilAtual perfil="profissional" trocar={false} />
   
           <View className="gap-3">
             {/* PAR-8 (mockup do encaixe): o pedido abre a tela dele, com o apoio a decisao. */}
