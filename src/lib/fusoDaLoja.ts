@@ -132,3 +132,9 @@ export function faixaComFuso(
   if (mesmaHoraDaLoja(de, fuso)) return naParede;
   return `${naParede} (horário da loja) · ${noCelular(de)!.hora}${entre}${noCelular(ate)?.hora ?? semFim} no seu celular`;
 }
+
+/** O dia de hoje da loja, como `Date` a meia-noite do celular: para calendario e janelas de dias. */
+export function hojeDaLoja(fuso: string | null | undefined, agora: Date = new Date()): Date {
+  const [ano, mes, dia] = agoraNaLoja(fuso, agora).dia.split("-").map(Number);
+  return new Date(ano, mes - 1, dia);
+}

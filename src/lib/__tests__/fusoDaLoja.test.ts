@@ -2,7 +2,7 @@ import { resumoDoExpediente } from "../expediente";
 import { mealSignal } from "../meals";
 import { horaDoCorte } from "../pendenciasDoRelatorio";
 import {
-  agoraNaLoja, dataEHoraComFuso, deslocamentoDaLoja, faixaComFuso, horaComFuso, horaFixaComFuso, horarioDaLojaComFuso, instanteNaLoja, mesmaHoraDaLoja, naLoja, noCelular,
+  agoraNaLoja, dataEHoraComFuso, deslocamentoDaLoja, faixaComFuso, hojeDaLoja, horaComFuso, horaFixaComFuso, horarioDaLojaComFuso, instanteNaLoja, mesmaHoraDaLoja, naLoja, noCelular,
 } from "../fusoDaLoja";
 
 // Bateria da DEC-519: loja e celular em fusos diferentes, e a meia-noite. O fuso do celular entra
@@ -140,6 +140,13 @@ describe("expediente, cortes e encaixe: as duas horas", () => {
     expect(horaDoCorte({ finished_at: "2026-12-25T03:30:00Z" }, MANAUS)).toBe("23:30 (horário da loja) · 00:30 no seu celular");
     expect(horaDoCorte({ finished_at: null }, MANAUS)).toBe("");
   });
+});
+
+it("o calendário começa no dia da loja: 00:15 de 01/01 no celular ainda é 31/12 em Manaus", () => {
+  const agora = new Date("2027-01-01T03:15:00Z");
+  const d = hojeDaLoja(MANAUS, agora);
+  expect([d.getFullYear(), d.getMonth() + 1, d.getDate()]).toEqual([2026, 12, 31]);
+  expect(hojeDaLoja(null, agora).getDate()).toBe(1);
 });
 
 describe("ida e volta", () => {
