@@ -122,8 +122,9 @@ export async function medir<N extends NomeDoEvento>(
         event: nome,
         distinct_id: id,
         timestamp: quando,
+        // `app`: o projeto do PostHog e um so para os dois apps (DEC-528).
         // Sem perfil de pessoa e sem procurar a cidade pelo IP.
-        properties: { ...dados, $process_person_profile: false, $geoip_disable: true },
+        properties: { ...dados, $process_person_profile: false, $geoip_disable: true, app: "partner" },
       }),
     });
   } catch {

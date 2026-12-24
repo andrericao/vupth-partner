@@ -78,8 +78,18 @@ describe("medicao", () => {
       event: "iniciou_atendimento",
       distinct_id: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/),
       timestamp: expect.any(String),
-      properties: { origem: "agendado", $process_person_profile: false, $geoip_disable: true },
+      properties: { origem: "agendado", $process_person_profile: false, $geoip_disable: true, app: "partner" },
     });
+  });
+
+  it("DEC-528: todo evento da lista diz que veio do Partner, e a tela nao escolhe o app", async () => {
+    for (const [nome, campos] of Object.entries(m.EVENTOS)) {
+      const dados = Object.fromEntries(Object.entries(campos).map(([c, opcoes]) => [c, (opcoes as readonly string[])[0]]));
+      await m.medir(nome as never, dados as never, LIGADA);
+      await m.medir(nome as never, { ...dados, app: "client" } as never, LIGADA);
+    }
+    expect(enviar).toHaveBeenCalledTimes(Object.keys(m.EVENTOS).length);
+    enviar.mock.calls.forEach((_c, i) => expect(corpo(i).properties.app).toBe("partner"));
   });
 
   it.each([
