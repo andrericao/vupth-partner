@@ -5,6 +5,8 @@ import { DicasDoVupth } from "@components/DicasDoVupth";
 import { CHAVE_DO_ENCAIXE, useRecurso } from "@lib/recursos";
 import { BarraDeStatusClara } from "@components/BarraDeStatus";
 import { SkeletonTexto } from "@components/Skeleton";
+import { PerfilAtual } from "@components/PerfilAtual";
+import { trocarDePerfil } from "@store/trocaDePerfil.store";
 import { Avatar } from "@components/Avatar";
 import { ratingLabel } from "@lib/rating";
 import { useMinhaFoto } from "@hooks/useMinhaFoto";
@@ -201,6 +203,10 @@ export default function ProfessionalSettingsScreen() {
           className="bg-vupth-forest items-center px-4 pb-7"
           style={{ paddingTop: insets.top + 24 }}
         >
+          {/* Linha propria acima da foto; com o compartilhar no canto, o rotulo fica ao lado dele. */}
+          <View className={`self-stretch ${professional?.establishment_id ? "mr-10" : ""}`}>
+            <PerfilAtual perfil="profissional" />
+          </View>
           {/* A foto se edita em Dados cadastrais (Andre, 26/09); aqui so aparece.
               O icone de compartilhar fica no canto do cabecalho. */}
           <Avatar nome={professional?.name} uri={minhaFoto.uri} testID="avatar-perfil" />
@@ -270,13 +276,12 @@ export default function ProfessionalSettingsScreen() {
               dos grupos porque não e configuracao, e mudar de contexto. */}
           {isOwner && (
             <Pressable
-              onPress={() => router.replace("/(owner)/dashboard" as any)}
+              onPress={() => trocarDePerfil("profissional")}
               className="flex-row items-center gap-3 bg-vupth-greenTint rounded-card px-4 py-3.5"
             >
               <ArrowLeftRight size={20} color={cores.onGreenTint} />
               <View className="flex-1">
                 <Text className="font-body text-sm font-semibold text-vupth-onGreenTint">Área do dono</Text>
-                <Text className="font-body text-xs text-vupth-onGreenTint mt-0.5">Você está como profissional</Text>
               </View>
               <ChevronRight size={16} color={cores.onGreenTint} />
             </Pressable>

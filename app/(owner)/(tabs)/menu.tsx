@@ -8,6 +8,8 @@ import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
 import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
+import { PerfilAtual } from "@components/PerfilAtual";
+import { trocarDePerfil } from "@store/trocaDePerfil.store";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAuthStore } from "@store/auth.store";
@@ -164,6 +166,7 @@ export default function OwnerMenuScreen() {
       >
         <View className="flex-1 pb-6 px-4">
           <ScreenHeader
+            topo={<PerfilAtual perfil="dono" />}
             title={establishment?.name ?? ""}
             carregando={!establishment?.name}
             subtitle={serviceTypeLabel(establishment?.service_type)}
@@ -174,7 +177,7 @@ export default function OwnerMenuScreen() {
                 grupos porque não e configuracao — e mudar de contexto. */}
             {isProfessional && (
               <Pressable
-                onPress={() => router.replace("/(professional)/queue" as any)}
+                onPress={() => trocarDePerfil("dono")}
                 accessibilityRole="button"
                 className="bg-vupth-greenTint rounded-card py-3.5 px-4 active:opacity-80"
               >
@@ -188,7 +191,6 @@ export default function OwnerMenuScreen() {
                     <Text className="font-body text-sm font-semibold text-vupth-onGreenTint">
                       Atender como profissional
                     </Text>
-                    <Text className="font-body text-xs text-vupth-onGreenTint mt-0.5">Você está como dono</Text>
                   </View>
                   <ChevronRight size={16} color={cores.onGreenTint} />
                 </View>

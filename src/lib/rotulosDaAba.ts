@@ -34,6 +34,18 @@ const RESPIRO_DO_WRAP = 32;
 /** Mínimo entre duas abas. Encostadas já é defeito, mesmo sem cortar. */
 const FOLGA_ENTRE_ABAS = 8;
 
+/** "Trocar perfil" em Inter Bold, em larguras de letra (13 letras). */
+const LARGURA_DA_TROCA = 6.4;
+
+/**
+ * Com o botao "Trocar perfil" (DEC-516) sao quatro colunas IGUAIS, e quem aperta e ele, o rotulo mais
+ * largo: se ele cabe na coluna, os outros cabem. `tamanho` e o corpo da letra em uso, sem a escala do aparelho.
+ */
+export function rotulosCabemComTroca(larguraDaTela: number, fontScale: number, tamanho: number): boolean {
+  const escala = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
+  return LARGURA_DA_TROCA * tamanho * escala <= larguraDaTela / 4 - FOLGA_ENTRE_ABAS;
+}
+
 export function rotulosCabem(
   larguraDaTela: number,
   fontScale: number,
