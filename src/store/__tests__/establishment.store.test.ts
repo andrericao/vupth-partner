@@ -68,6 +68,17 @@ describe("establishment.store", () => {
       expect(state.error).toBeNull();
     });
 
+    it("a loja nova vira a atual, e as outras do dono seguem na lista", async () => {
+      const outra = { ...ESTABLISHMENT_RESPONSE, id: "outra", name: "Primeira loja" } as never;
+      useEstablishmentStore.setState({ establishment: outra, lojas: [outra] });
+      mock.onPost("/establishment/quick-create").reply(201, ESTABLISHMENT_RESPONSE);
+      await useEstablishmentStore.getState().quickCreate("Barbearia Teste", "BARBER");
+      const { establishment, lojas } = useEstablishmentStore.getState();
+      expect(establishment?.id).toBe(ESTABLISHMENT_RESPONSE.id);
+      expect(lojas.map((l) => l.id)).toEqual(["outra", ESTABLISHMENT_RESPONSE.id]);
+      useEstablishmentStore.setState({ lojas: [] });
+    });
+
     it("sets error on failure", async () => {
       mock.onPost("/establishment/quick-create").reply(500);
 

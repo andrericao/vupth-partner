@@ -243,3 +243,29 @@ describe("voceRecebeDoPreco (DEC-186)", () => {
     expect(voceRecebeDoPreco(p, true)).toBe(p.proReceives);
   });
 });
+
+// DEC-486 e 491: as taxas saem do valor cheio (o que o cliente paga), e absorver refaz o preco.
+describe("digitou R$ 30,00 (DEC-486 e 491)", () => {
+  it.each([
+    [0, 32.9, 30],
+    [50, 31.9, 29.1],
+    [100, 30.9, 28.2],
+  ])("absorve %i%%: o cliente paga %f e ele recebe %f", (absorve, cliente, recebe) => {
+    const p = calculatePricing(30, absorve);
+    expect(p.clientPrice).toBe(cliente);
+    expect(p.proReceives).toBe(recebe);
+  });
+
+  it("sem absorver: empresa de pagamento 1,99 e app 0,91, somando os 2,90", () => {
+    const p = calculatePricing(30, 0);
+    expect(p.intermediaryFee).toBe(1.99);
+    expect(p.appFee).toBe(0.91);
+    expect(p.platformFee).toBe(2.9);
+  });
+
+  it("a taxa do cartao e sobre o que o cliente paga, nao sobre os 100,00 digitados", () => {
+    const p = calculatePricing(100, 0);
+    expect(p.intermediaryFee).toBe(Math.ceil(49 + (p.clientPrice * 100 * 299) / 10000 - 1e-9) / 100);
+    expect(p.clientPrice).toBeGreaterThan(100);
+  });
+});
