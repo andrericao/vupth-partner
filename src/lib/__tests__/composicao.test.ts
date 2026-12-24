@@ -1,5 +1,6 @@
 import {
   composicaoDoAtendimento,
+  contaDoServidor,
   somaDasContas,
   servicosComPrecoAntigo,
   avisoDoPrecoAntigo,
@@ -161,5 +162,47 @@ describe("voceRecebeDaConta (voce-recebe-com-a-chave-desligada)", () => {
 
   it("chave desligada: multa e ajuste ficam na linha deles", () => {
     expect(voceRecebeDaConta(conta({ clientePagou: 57.9, outros: 5 }), false)).toBe(52.9);
+  });
+});
+
+describe("contaDoServidor (valor-mostrado-e-o-da-rota, DEC-479)", () => {
+  const parcelas = {
+    client_total: 37.4,
+    receives: 30,
+    gateway_fee: 1.99,
+    app_fee: 0.66,
+    rounding_fee: 0.25,
+    without_split_value: 0,
+    without_split_count: 0,
+    penalty: 5,
+    fit_in_extra: 1.5,
+    discount: 2,
+  };
+
+  it("mostra os valores do servidor ao centavo, e a conta fecha", () => {
+    const c = contaDoServidor(parcelas)!;
+    expect(c).toEqual({
+      clientePagou: 37.4,
+      voceRecebeu: 30,
+      empresaDePagamento: 1.99,
+      app: 0.66,
+      arredondamento: 0.25,
+      outros: 4.5,
+      estimados: [],
+    });
+    expect(fecha(c)).toBe(37.4);
+    expect(voceRecebeDaConta(c, true)).toBe(30);
+  });
+
+  it("taxa desligada: recebe o preço inteiro, sem as taxas, e o adicional fica em outros", () => {
+    const c = contaDoServidor({ ...parcelas, receives: 32.9, gateway_fee: 0, app_fee: 0, rounding_fee: 0 })!;
+    expect(voceRecebeDaConta(c, false)).toBe(32.9);
+    expect(fecha(c)).toBe(37.4);
+  });
+
+  it("sem as parcelas, ou com serviço de preço antigo, não há conta do servidor", () => {
+    expect(contaDoServidor(undefined)).toBeNull();
+    expect(contaDoServidor(null)).toBeNull();
+    expect(contaDoServidor({ ...parcelas, without_split_value: 32.9, without_split_count: 1 })).toBeNull();
   });
 });
