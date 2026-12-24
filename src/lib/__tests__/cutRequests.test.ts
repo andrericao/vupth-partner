@@ -440,3 +440,32 @@ describe("isAgendaReleasePromptEvent", () => {
     expect(isCutRequestEvent("AGENDA_RELEASE_PROMPT")).toBe(false);
   });
 });
+
+// fuso-da-loja (DEC-519): celular em Brasilia, loja em Manaus (1 h a menos).
+describe("solicitação na loja de outro fuso", () => {
+  const MANAUS = "America/Manaus";
+  const agora = Date.parse("2026-12-25T03:15:00Z"); // 00:15 do dia 25 no celular; 23:15 do dia 24 na loja
+
+  it("23:30 de hoje na loja é hoje, mesmo que no celular já seja amanhã", () => {
+    const antesDaMeiaNoite = Date.parse("2026-12-24T15:00:00Z");
+    expect(quandoOClienteQuer("2026-12-25T03:30:00Z", antesDaMeiaNoite, MANAUS)).toBe(
+      "Quer hoje às 23:30 (horário da loja) · 00:30 no seu celular"
+    );
+    const req = { desired_time: "2026-12-25T03:30:00Z", expires_at: null };
+    expect(ehDeOutroDia({ ...req, time_zone: MANAUS }, antesDaMeiaNoite)).toBe(false);
+    expect(ehDeOutroDia(req, antesDaMeiaNoite)).toBe(true);
+  });
+
+  it("00:30 na loja é amanhã quando na loja ainda é a véspera", () => {
+    expect(quandoOClienteQuer("2026-12-25T04:30:00Z", agora, MANAUS)).toBe(
+      "Quer amanhã às 00:30 (horário da loja) · 01:30 no seu celular"
+    );
+    expect(ehDeOutroDia({ desired_time: "2026-12-25T04:30:00Z", expires_at: null, time_zone: MANAUS }, agora)).toBe(true);
+  });
+
+  it("mais longe, o dia da semana e a data são os da loja", () => {
+    expect(quandoOClienteQuer("2026-12-28T03:30:00Z", agora, MANAUS)).toBe(
+      "Quer dom, 27/12 às 23:30 (horário da loja) · 00:30 no seu celular"
+    );
+  });
+});
