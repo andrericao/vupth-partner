@@ -53,7 +53,10 @@ import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { useQuery } from "@tanstack/react-query";
 import {
   buscarNoShowStatus,
+  type NoShowStatus,
   dentroDaTolerancia,
+  marcarNaoChegou,
+  recusaDoNaoChegou,
   avisoDaTolerancia,
   faixaDaTolerancia,
   liberacaoDoAtraso,
@@ -342,7 +345,7 @@ export default function ProfessionalQueueScreen() {
   const { data, isLoading, refetch } = useQueuePolling(establishmentId ?? null);
   const {
     startAttendance, finishAttendance, pauseAttendance, resumeAttendance,
-    markLate, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
+    markLate, noShow: marcarFalta, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
   } = useAttendanceStore();
 
   const intervals = useIntervalStore((s) => s.intervals);
@@ -795,15 +798,15 @@ export default function ProfessionalQueueScreen() {
 
   // "Nao chegou": o cliente da vez cai uma posicao e vira ATRASADO (repetivel,
   // sem teto). O proximo passa a ser o 1o.
-  const confirmLate = async (att: AttendanceInQueue) => {
+  const confirmLate = async (att: AttendanceInQueue, status?: NoShowStatus | null) => {
     const ok = await confirmarComArtigo({
       titulo: `${att.clientName} não chegou`,
-      mensagem: mensagemDoAtraso(),
+      mensagem: mensagemDoAtraso(waitingList.length > 1, status?.attendance_id === att.id ? status : null),
       artigo: "atraso",
     });
     if (!ok) return;
     try {
-      await markLate(att.id);
+      await marcarNaoChegou(att.id, { noShow: marcarFalta, late: markLate });
       await refetch();
     } catch (error: any) {
       // DEC-185: o primeiro agendado do dia so vira atrasado depois de horario + 10.
@@ -811,6 +814,12 @@ export default function ProfessionalQueueScreen() {
       if (liberaEm) {
         setAtrasoLiberaEm((m) => ({ ...m, [att.id]: liberaEm }));
         Alert.alert("Tolerância", avisoDoPrimeiroDoDia(liberaEm));
+        return;
+      }
+      const recusa = recusaDoNaoChegou(error);
+      if (recusa) {
+        Alert.alert(recusa.titulo, recusa.mensagem);
+        void refetch();
         return;
       }
       Alert.alert("Erro", getApiErrorMessage(error, "Erro ao executar ação."));
@@ -887,7 +896,7 @@ export default function ProfessionalQueueScreen() {
     if (action === "iniciar") startClient(att, false);
     else if (action === "adiantar") startClient(att, true);
     else if (action === "promover") confirmPromote(att);
-    else if (action === "nao-chegou") confirmLate(att);
+    else if (action === "nao-chegou") confirmLate(att, noShow);
     else if (action === "remover") confirmRemove(att);
     // As tres de quem JA esta na cadeira. Elas nao existiam: o menu era por
     // posicao, e quem esta sendo atendido nao tem posicao na espera.
