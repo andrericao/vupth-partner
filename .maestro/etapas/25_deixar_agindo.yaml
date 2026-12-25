@@ -1,5 +1,5 @@
 # deixar-agindo (DEC-539 a 561, mockup aprovado): o servico com tres tempos e o ciclo na fila —
-# aplicar, deixar agindo, alterar o tempo, segunda demao, finalizacao e pagamento — com outro
+# aplicar, deixar agindo, alterar o tempo, segunda demao, acabamento e pagamento — com outro
 # cliente em paralelo. Precisa da chave deixar_agindo ligada para a conta.
 appId: ${APP_ID}
 ---
@@ -84,16 +84,16 @@ appId: ${APP_ID}
     label: "25.20 · fecha o teclado"
 - scrollUntilVisible:
     element:
-      id: "edit-service-finalizacao"
+      id: "edit-service-acabamento"
     direction: DOWN
-    label: "25.21 · rola ate edit-service-finalizacao"
+    label: "25.21 · rola ate edit-service-acabamento"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "edit-service-finalizacao"
-    label: "25.22 · toca em edit-service-finalizacao"
+    id: "edit-service-acabamento"
+    label: "25.22 · toca em edit-service-acabamento"
 - eraseText:
     charactersToErase: 5
-    label: "25.23 · apaga edit-service-finalizacao"
+    label: "25.23 · apaga edit-service-acabamento"
 - inputText:
     text: "15"
     label: "25.24 · digita 15"
@@ -270,7 +270,7 @@ appId: ${APP_ID}
     timeout: 20000
     label: "25.61 · o segundo voltou sozinho"
 
-# Finalizacao, e so entao o pagamento
+# Acabamento, e so entao o pagamento
 - tapOn:
     waitToSettleTimeoutMs: 3000
     text: "${output.CLIENTE1}, Faltam.*"
@@ -282,24 +282,24 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Já terminei"
     timeout: 20000
-    label: "25.64 · pergunta se começa a finalizacao"
+    label: "25.64 · pergunta se começa o acabamento"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
-      NOME: agindo-pergunta-finalizacao
-      O_QUE: "As tres opcoes: Começar a finalizacao, Ja terminei e Cancelar"
-    label: "25.65 · print: agindo-pergunta-finalizacao"
+      NOME: agindo-pergunta-acabamento
+      O_QUE: "As tres opcoes: Começar o acabamento, Ja terminei e Cancelar"
+    label: "25.65 · print: agindo-pergunta-acabamento"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "finalizar-comecar"
-    label: "25.66 · começa a finalizacao"
+    label: "25.66 · começa o acabamento"
 - extendedWaitUntil:
-    visible: "Finalizando"
+    visible: "No acabamento"
     timeout: 20000
     label: "25.67 · esta finalizando"
 - assertNotVisible:
     text: "Pausar"
-    label: "25.68 · na finalizacao nao ha Pausar"
+    label: "25.68 · no acabamento nao ha Pausar"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     text: "Finalizar"

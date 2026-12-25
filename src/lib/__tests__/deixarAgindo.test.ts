@@ -5,7 +5,7 @@ import {
   minutosQueFaltam,
   mudarTempo,
   parteQueAgiu,
-  perguntaDaFinalizacao,
+  perguntaDoAcabamento,
   porTempo,
   revisaoAberta,
   temTempoAgindo,
@@ -51,15 +51,15 @@ describe("deixar agindo (DEC-539 a 556)", () => {
     expect([0, 1, 2].map(textoDasRevisoes)).toEqual(["", " · 1 revisão", " · 2 revisões"]);
   });
 
-  it("finalização: ocupa como a revisão, conta do zero e só se pergunta depois de agir", () => {
+  it("acabamento: ocupa como a revisão, conta do zero e só se pergunta depois de agir", () => {
     const a = (status: string, processing: object) =>
       ({ id: "a1", status, estimatedMinutes: 60, processing: { application_minutes: 15, finishing_minutes: 15, review_count: 0, ...processing } }) as never;
     const finalizando = a("IN_PROGRESS", { stage: "FINISHING", review_count: 1 });
-    expect([finalizando, pintura(1), pintura(), null].map(etapaAberta)).toEqual(["finalização", "revisão", null, null]);
+    expect([finalizando, pintura(1), pintura(), null].map(etapaAberta)).toEqual(["acabamento", "revisão", null, null]);
     expect(chaveDoCronometro(finalizando)).toBe("a1.f");
     expect(tempoSugerido(a("IN_PROGRESS", {}))).toBe(30);
     expect(
-      [a("IN_PROGRESS", {}), a("PROCESSING", {}), a("IN_PROGRESS", { review_count: 1 }), finalizando, pintura(0, "PROCESSING")].map(perguntaDaFinalizacao)
+      [a("IN_PROGRESS", {}), a("PROCESSING", {}), a("IN_PROGRESS", { review_count: 1 }), finalizando, pintura(0, "PROCESSING")].map(perguntaDoAcabamento)
     ).toEqual([false, true, true, false, false]);
   });
 
