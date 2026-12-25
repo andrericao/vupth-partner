@@ -35,12 +35,17 @@ describe("AceitandoNovos", () => {
   });
 
   it("só agenda: o texto e a dica falam da agenda (DEC-473)", () => {
-    const { getByText, getByTestId, rerender } = renderWithProvider(
+    const { getByText, getByTestId } = renderWithProvider(
       <AceitandoNovos aceitando soAgenda onToggle={jest.fn()} />
     );
     getByText("Liberar agenda");
     expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe("Clientes novos podem agendar.");
-    rerender(<AceitandoNovos aceitando={false} soAgenda onToggle={jest.fn()} />);
+  });
+
+  it("só agenda, fechada: a dica diz que quem já agendou continua (DEC-473)", () => {
+    const { getByTestId } = renderWithProvider(
+      <AceitandoNovos aceitando={false} soAgenda onToggle={jest.fn()} />
+    );
     expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe(
       "Fechada para clientes novos. Quem já agendou continua."
     );
