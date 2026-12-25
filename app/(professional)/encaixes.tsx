@@ -18,8 +18,7 @@ export default function EncaixesScreen() {
       refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} />}
     >
       <View className="flex-1 pb-12 px-4">
-        <ScreenHeader title="Encaixes" onBack={() => router.navigate("/(professional)/settings" as any)} />
-        <PerfilAtual perfil="profissional" trocar={false} />
+        <ScreenHeader title="Encaixes" topo={<PerfilAtual perfil="profissional" />} onBack={() => router.navigate("/(professional)/settings" as any)} />
         <ListaDeEncaixes
           pedidos={todos}
           fuso={fuso}

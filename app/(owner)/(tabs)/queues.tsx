@@ -7,6 +7,7 @@ import { View, Text, ScrollView, Pressable, RefreshControl } from "react-native"
 import { Star } from "lucide-react-native";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { PerfilAtual } from "@components/PerfilAtual";
+import { VerMinhaFila } from "@components/VerMinhaFila";
 import { SkeletonList } from "@components/Skeleton";
 import { useLocalSearchParams, router } from "expo-router";
 import { NwButton } from "@components/nw/Button";
@@ -183,6 +184,7 @@ export default function OwnerQueuesScreen() {
               só empurrava a lista pra baixo. */}
           <ScreenHeader
             title="Filas"
+            topo={<PerfilAtual perfil="dono" />}
             subtitle={
               data
                 ? data.total_in_queue === 0
@@ -191,7 +193,7 @@ export default function OwnerQueuesScreen() {
                 : "Carregando..."
             }
           />
-          <PerfilAtual perfil="dono" trocar={false} />
+          <VerMinhaFila profissionais={professionals} />
   
           {isLoading && !data && (
             <View className="mt-6">

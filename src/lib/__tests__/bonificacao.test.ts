@@ -133,6 +133,10 @@ describe("perguntarValorRecebido", () => {
     const b = { ...COM_DESCONTO, penalties: 5, client_pays: 27.9 };
     expect(await perguntarValorRecebido("a1", { buscar: async () => b, perguntar })).toBeCloseTo(37.9, 2);
   });
+  it("DEC-479: o valor cheio e o do servidor, sem somar", async () => {
+    const b = { ...COM_DESCONTO, full_amount: 33.33 };
+    expect(await perguntarValorRecebido("a1", { buscar: async () => b, perguntar: jest.fn().mockResolvedValue(1) })).toBe(33.33);
+  });
   it("desconto que nao muda o valor: nao pergunta", async () => {
     const perguntar = jest.fn();
     const b = { ...COM_DESCONTO, list_price: 22.9, client_pays: 22.9 };

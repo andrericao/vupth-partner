@@ -9,7 +9,9 @@ appId: ${APP_ID}
     direction: DOWN
 - tapOn: "Sair da conta"
 - runFlow: confirmar.yaml
+# Log 2026-12-23_225640 (06.A7): sair espera o servidor encerrar a sessao (DEC-419), e o staging
+# lento passou dos 20 s; a tela de papeis apareceu logo depois.
 - extendedWaitUntil:
     visible:
       id: "entrada-titulo"
-    timeout: 20000
+    timeout: 60000

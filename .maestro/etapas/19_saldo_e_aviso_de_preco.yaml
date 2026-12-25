@@ -20,12 +20,12 @@ appId: ${APP_ID}
       id: "saldo-total"
       text: "R\\$ 113,81"
     timeout: 30000
-    label: "19.04 · recebido no mes R$ 113,81"
+    label: "19.04 · recebido em 30 dias R$ 113,81"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: saldo_com_valores
-      O_QUE: "Saldo do mes R$ 113,81 e o comeco do extrato"
+      O_QUE: "Receita do periodo (30 dias) R$ 113,81 e o comeco do extrato"
     label: "19.05 · print: saldo_com_valores"
 - scrollUntilVisible:
     element:
