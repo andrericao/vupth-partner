@@ -57,6 +57,8 @@ export type CutRequestResponse = {
   resulting_attendance_id: string | null;
   /** Quando o cliente quer (S26, 36c4359); null = assim que abrir. So informa. */
   desired_time?: string | null;
+  /** O fuso da loja (DEC-519), ex. "America/Manaus". Ausente = Brasilia. */
+  time_zone?: string | null;
   /** solicitar-agendamento (Backend 651514f): o dia pedido esta fechado na agenda; o dot vai nesses itens. */
   agenda_requested?: boolean;
 };
@@ -115,6 +117,8 @@ export type EstablishmentWithProfessionals = {
   owner_id: string;
   /** Chave MANUAL persistida (OPEN/CLOSED/TEMPORARILY_CLOSED) — o que o toggle escreve. */
   open_status: string;
+  /** O fuso da loja (DEC-519), ex. "America/Manaus". Ausente = Brasilia. */
+  time_zone?: string | null;
   /**
    * "Aberto agora" EFETIVO (backend BUG5 parte B): `open_status == OPEN` **E**
    * horario atual dentro de `[opening_time, closing_time)`. Read-only, derivado.
@@ -166,6 +170,8 @@ export type AttendanceHistoryItem = {
   status: AttendanceStatus;
   totalValue: number;
   scheduledTime: string;
+  /** O fuso da loja (DEC-519), ex. "America/Manaus". Ausente = Brasilia. */
+  time_zone?: string | null;
   startTime: string | null;
   endTime: string | null;
   durationInMinutes: number | null;

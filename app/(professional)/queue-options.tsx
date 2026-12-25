@@ -13,6 +13,7 @@ import { useProfessionalsWithQueueQuery } from "@hooks/useQueuePolling";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { getApiErrorMessage } from "@lib/api";
+import { agoraNaLoja } from "@lib/fusoDaLoja";
 import { parseApiTime } from "@lib/time";
 import { mealSignal, refeicoesDoDia } from "@lib/meals";
 import { avisar } from "@lib/confirmar";
@@ -175,7 +176,7 @@ export default function QueueOptionsScreen() {
   // ---- Refeicoes (sinal + rotulo) ----
   // Modelo B: a suprimida hoje nao acende o dot nem vira a "proxima".
   const meals = refeicoesDoDia(intervals.filter((i) => i.type === "RECURRENT"));
-  const currentMealSignal = mealSignal(meals, new Date().getHours() * 60 + new Date().getMinutes());
+  const currentMealSignal = mealSignal(meals, agoraNaLoja(data?.time_zone).minutos);
   const nextMeal = meals.find((m) => m.status === "SCHEDULED") ?? null;
   const mealLabel = nextMeal
     ? `${mealName(nextMeal.description)} ${parseApiTime(nextMeal.fixedStartTime) ?? ""}`.trim()

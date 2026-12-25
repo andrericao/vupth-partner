@@ -4,11 +4,13 @@ import {
   buscarSaldo,
   datasDoPeriodo,
   diaDaSemanaEMes,
+  servicosAReceber,
   detalheDaLinha,
   textoDaLinha,
   textoDoPendente,
   valorComSinal,
   type LinhaDoExtrato,
+  type Pendente,
 } from "@lib/saldo";
 
 jest.mock("@lib/api", () => ({ api: { get: jest.fn() } }));
@@ -20,45 +22,47 @@ const linha = (l: Partial<LinhaDoExtrato>): LinhaDoExtrato => ({
 describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
   beforeEach(() => (api.get as jest.Mock).mockReset());
 
-  it("datas do periodo: semana de segunda a hoje, mes passado inteiro, este mes sem datas", () => {
+  it("datas do periodo: dias corridos, com o de hoje dentro (DEC-478)", () => {
     const quinta = new Date(2026, 11, 17);
-    expect(datasDoPeriodo("semana", quinta)).toEqual({ dateFrom: "2026-12-14", dateTo: "2026-12-17" });
-    expect(datasDoPeriodo("semana", new Date(2026, 11, 20))).toEqual({ dateFrom: "2026-12-14", dateTo: "2026-12-20" });
-    expect(datasDoPeriodo("mes-passado", quinta)).toEqual({ dateFrom: "2026-11-01", dateTo: "2026-11-30" });
-    expect(datasDoPeriodo("mes", quinta)).toEqual({});
+    expect(datasDoPeriodo("hoje", quinta)).toEqual({ dateFrom: "2026-12-17", dateTo: "2026-12-17" });
+    expect(datasDoPeriodo("7dias", quinta)).toEqual({ dateFrom: "2026-12-11", dateTo: "2026-12-17" });
+    expect(datasDoPeriodo("30dias", quinta)).toEqual({ dateFrom: "2026-11-18", dateTo: "2026-12-17" });
+    expect(datasDoPeriodo("60dias", quinta)).toEqual({ dateFrom: "2026-10-19", dateTo: "2026-12-17" });
+    // virada do ano
+    expect(datasDoPeriodo("7dias", new Date(2027, 0, 3))).toEqual({ dateFrom: "2026-12-28", dateTo: "2027-01-03" });
   });
 
   it("GET /professional/me/balance com o periodo e a origem; numeros normalizados", async () => {
     (api.get as jest.Mock).mockResolvedValueOnce({
       data: { balance: "1280", services: 1240, bonus: 40, to_receive: 40, to_pay: 5, pending_count: 2, pending: [{ type: "DEBT", direction: "OUT", amount: "5" }] },
     });
-    const s = await buscarSaldo("mes", "SERVICE");
-    expect(api.get).toHaveBeenCalledWith("/professional/me/balance", { params: { origin: "SERVICE" } });
+    const s = await buscarSaldo("30dias", "SERVICE");
+    expect(api.get).toHaveBeenCalledWith("/professional/me/balance", { params: { ...datasDoPeriodo("30dias"), origin: "SERVICE" } });
     expect(s.balance).toBe(1280);
     expect(s.pending[0].amount).toBe(5);
   });
 
   it("sem pendentes na resposta: lista vazia", async () => {
     (api.get as jest.Mock).mockResolvedValueOnce({ data: { balance: 0 } });
-    const s = await buscarSaldo("mes", null);
-    expect(api.get).toHaveBeenCalledWith("/professional/me/balance", { params: {} });
+    const s = await buscarSaldo("30dias", null);
+    expect(api.get).toHaveBeenCalledWith("/professional/me/balance", { params: datasDoPeriodo("30dias") });
     expect(s.pending).toEqual([]);
     expect(s.to_pay).toBe(0);
   });
 
   it("GET /professional/me/statement com a pagina e o tamanho", async () => {
     (api.get as jest.Mock).mockResolvedValueOnce({ data: { page: 1, size: 20, total: 25, items: [linha({ amount: "28.9" as any })] } });
-    const e = await buscarExtrato("mes-passado", "BONUS", 1);
+    const e = await buscarExtrato("60dias", "BONUS", 1);
     const [, opcoes] = (api.get as jest.Mock).mock.calls[0];
     expect(opcoes.params).toMatchObject({ origin: "BONUS", page: 1, size: 20 });
-    expect(opcoes.params.dateFrom).toMatch(/^\d{4}-\d{2}-01$/);
+    expect(opcoes.params.dateFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(e.items[0].amount).toBe(28.9);
     expect(e.total).toBe(25);
   });
 
   it("extrato sem itens: lista vazia", async () => {
     (api.get as jest.Mock).mockResolvedValueOnce({ data: null });
-    const e = await buscarExtrato("mes", null);
+    const e = await buscarExtrato("30dias", null);
     expect(e.items).toEqual([]);
     expect(e.size).toBe(20);
   });
@@ -99,6 +103,15 @@ describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
     expect(textoDoPendente({ type: "COUPON_REFUND", direction: "IN", amount: 8, expected_on: "2026-12-23" }).detalhe).toBe("serviço · paga quarta, 23/12");
   });
 
+  it("DEC-531: o que o cliente nao pagou vem com o nome dele; servico de tipo novo nao vira bonificacao", () => {
+    const deve = { type: "ATTENDANCE", origin: "SERVICE" as const, direction: "IN" as const, amount: 32.9, status: "CLIENT_OWES" };
+    const detalhe = "serviço · o cliente ainda não pagou";
+    expect(textoDoPendente({ ...deve, client_first_name: "Carlos" })).toEqual({ titulo: "Carlos", detalhe });
+    expect(textoDoPendente({ ...deve, client_first_name: null })).toEqual({ titulo: "Cliente", detalhe });
+    expect(textoDoPendente({ ...deve, type: "NOVO" })).toEqual({ titulo: "Serviço", detalhe: "serviço" });
+    expect(servicosAReceber([deve])).toEqual({ itens: [deve], total: 32.9 });
+  });
+
   // Corte de R$ 32,90 com multa de R$ 5: o cliente paga R$ 37,90 (DEC-406 e 410).
   const PARTES = [
     { type: "SERVICE", owner: "PROFESSIONAL" as const, amount: 30 },
@@ -134,6 +147,11 @@ describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
       { rotulo: "Sua parte", valor: "R$ 30,00" },
       { rotulo: "Parte do app (foi para a dívida)", valor: "R$ 7,90" },
     ]);
+  });
+
+  it("DEC-479: com as partes ja somadas pelo servidor, mostra as dele", () => {
+    const l = linha({ paid_outside: true, paid_amount: 37.9, professional_amount: 31, app_amount: 6.9, parts: PARTES });
+    expect(detalheDaLinha(l)?.linhas.slice(1).map((x) => x.valor)).toEqual(["R$ 31,00", "R$ 6,90"]);
   });
 
   it("por fora, sem gateway: tudo e dele e nada vai para a divida (DEC-411)", () => {
@@ -177,5 +195,24 @@ describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
     expect(detalheDaLinha(linha({}))).toBeNull();
     expect(detalheDaLinha(linha({ parts: PARTES }))).toBeNull();
     expect(detalheDaLinha(linha({ type: "BONUS", paid_amount: 5, parts: PARTES }))).toBeNull();
+  });
+});
+
+describe("servicosAReceber (DEC-477 e 479)", () => {
+  const pendente = (p: Partial<Pendente>): Pendente => ({ type: "COUPON_REFUND", origin: "SERVICE", direction: "IN", amount: 0, ...p });
+
+  it("a soma das linhas é o total, ao centavo", () => {
+    const r = servicosAReceber([0, 0.01, 7.1, 23.9, 1280].map((amount) => pendente({ amount })));
+    expect(r.itens).toHaveLength(5);
+    expect(r.total).toBe(1311.01);
+  });
+
+  it("bonificação e dívida ficam fora", () => {
+    const r = servicosAReceber([
+      pendente({ amount: 7.1 }),
+      pendente({ type: "BONUS", origin: "BONUS", amount: 5 }),
+      pendente({ type: "DEBT", direction: "OUT", amount: 2.9 }),
+    ]);
+    expect(r).toEqual({ total: 7.1, itens: [pendente({ amount: 7.1 })] });
   });
 });

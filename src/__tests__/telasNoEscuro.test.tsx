@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ArrowLeftRight, ChevronRight, Share2, Star } from "lucide-react-native";
+import { ChevronRight, Share2, Star } from "lucide-react-native";
 
 import ProfessionalSettingsScreen from "../../app/(professional)/settings";
 import AlsoProfessionalScreen from "../../app/(owner)/onboarding/also-professional";
@@ -103,8 +103,7 @@ describe.each(TEMAS)("telas no tema %s", (tema) => {
     });
 
     it("a seta de cada cartao e o textPrimary do tema e se separa da surface (3:1)", () => {
-      // a primeira seta e a do cartao Area do dono (greenTint); o resto e do menu
-      const [, ...doMenu] = screen.UNSAFE_getAllByType(ChevronRight);
+      const doMenu = screen.UNSAFE_getAllByType(ChevronRight);
       expect(doMenu.length).toBeGreaterThan(5);
       for (const seta of doMenu) {
         expect(seta.props.color).toBe(cores.textPrimary);
@@ -112,17 +111,10 @@ describe.each(TEMAS)("telas no tema %s", (tema) => {
       }
     });
 
-    it("Area do dono: texto, icone e seta sao o par do greenTint", () => {
-      const cartao = comClasse("bg-vupth-greenTint");
-      const texto = screen.getByText("Área do dono");
-      expect(tokenDaClasse(texto, "text")).toBe("onGreenTint");
-      expect(contrasteDasClasses(texto, cartao, tema)).toBeGreaterThanOrEqual(TEXTO);
-      const troca = screen.UNSAFE_getByType(ArrowLeftRight);
-      expect(troca.props.color).toBe(cores.onGreenTint);
-      expect(razao(troca.props.color, cores.greenTint)).toBeGreaterThanOrEqual(TEXTO);
-      const [seta] = screen.UNSAFE_getAllByType(ChevronRight);
-      expect(seta.props.color).toBe(cores.onGreenTint);
-      expect(razao(seta.props.color, cores.greenTint)).toBeGreaterThanOrEqual(GRAFICO);
+    it("o cartao antigo de troca saiu (DEC-516); o rotulo do perfil passa em 4,5:1", () => {
+      expect(screen.queryByText("Área do dono")).toBeNull();
+      const rotulo = comClasse("bg-vupth-green");
+      expect(contrasteDasClasses(screen.getByText(/^Perfil: /), rotulo, tema)).toBeGreaterThanOrEqual(TEXTO);
     });
 
     it("o cabecalho e forest nos dois temas: o branco (tema-fixo) e o green sobre ele passam em 4,5:1", () => {

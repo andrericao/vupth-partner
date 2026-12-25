@@ -27,6 +27,8 @@ type Props = {
   carregando?: boolean;
   /** Acao no canto direito, alinhada ao titulo (ex.: badge, "Agora não"). */
   action?: ReactNode;
+  /** Acima do titulo, no canto direito: o perfil de quem tem os dois (DEC-516). */
+  topo?: ReactNode;
   /** O V estilizado antes do titulo (logo-no-menu: so no topo da Fila). */
   marca?: boolean;
 };
@@ -60,7 +62,7 @@ type Props = {
  * topo. Padding lateral segue com a tela, porque o conteudo abaixo varia
  * (lista full-bleed x formulario).
  */
-export function ScreenHeader({ title, subtitle, onBack, action, marca = false, carregando = false }: Props) {
+export function ScreenHeader({ title, subtitle, onBack, action, topo, marca = false, carregando = false }: Props) {
   const insets = useSafeAreaInsets();
   const { cores } = useTema();
 
@@ -77,6 +79,7 @@ export function ScreenHeader({ title, subtitle, onBack, action, marca = false, c
 
   return (
     <View style={{ paddingTop: insets.top + 12 }} className="pb-4">
+      {topo}
       {/* LINHA UNICA: voltar · titulo · acao. O titulo fica sempre na MESMA
           altura, tenha a tela botão ou não — antes os botões ocupavam uma
           linha própria ACIMA e empurravam o titulo pra baixo, entao cada tela

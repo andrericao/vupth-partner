@@ -1,6 +1,7 @@
 // agenda-pelo-profissional (DEC-299): o profissional marca um cliente, com ou
 // sem app, ate 90 dias. Contrato do Backend (BAK-15, PRs #142 e #143).
 import { api } from "@lib/api";
+import { horaComFuso, instanteNaLoja, naLoja } from "@lib/fusoDaLoja";
 import { isValidTime } from "@lib/time";
 
 export const DIAS_PARA_MARCAR = 90;
@@ -38,25 +39,24 @@ export function maskDiaMes(valor: string): string {
 export type Quando = { iso: string } | { erro: string };
 
 /**
- * "DD/MM" + "HH:MM" no relogio do aparelho -> instante ISO. Sem o ano: vale a
- * proxima vez que a data acontece (dezembro marca janeiro).
+ * "DD/MM" + "HH:MM" no relogio da LOJA (DEC-274 e 519) -> instante ISO. Sem o ano:
+ * vale a proxima vez que a data acontece (dezembro marca janeiro).
  */
-export function montarHorario(diaMes: string, hora: string, agora: Date = new Date()): Quando {
+export function montarHorario(diaMes: string, hora: string, agora: Date = new Date(), fuso?: string | null): Quando {
   const m = /^(\d{2})\/(\d{2})$/.exec(diaMes);
   if (!m) return { erro: "Informe o dia como DD/MM." };
   if (!isValidTime(hora)) return { erro: "Informe a hora como HH:MM." };
-  const [dia, mes] = [Number(m[1]), Number(m[2])];
-  const [h, min] = hora.split(":").map(Number);
-  const noAno = (ano: number) => new Date(ano, mes - 1, dia, h, min);
-  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
-  let quando = noAno(agora.getFullYear());
-  if (quando < hoje) quando = noAno(agora.getFullYear() + 1);
-  if (quando.getDate() !== dia || quando.getMonth() !== mes - 1) return { erro: "Essa data não existe." };
+  const hoje = naLoja(agora, fuso)!.dia;
+  const ano = Number(hoje.slice(0, 4));
+  const noAno = (a: number) => `${a}-${m[2]}-${m[1]}`;
+  const iso = instanteNaLoja(noAno(noAno(ano) < hoje ? ano + 1 : ano), hora, fuso);
+  if (!iso) return { erro: "Essa data não existe." };
+  const quando = new Date(iso);
   if (quando <= agora) return { erro: "Esse horário já passou." };
   const limite = new Date(agora);
   limite.setDate(limite.getDate() + DIAS_PARA_MARCAR);
   if (quando > limite) return { erro: `Dá para marcar até ${DIAS_PARA_MARCAR} dias à frente.` };
-  return { iso: quando.toISOString() };
+  return { iso };
 }
 
 export async function marcarHorario(m: Marcacao): Promise<void> {
@@ -100,15 +100,12 @@ export function conflitosDoErro(erro: any): Conflito[] | null {
   return data?.code === "AGENDA_CONFLICT" ? (data.conflicts ?? []) : null;
 }
 
-export function textoDoConflito(conflitos: Conflito[]): string {
+export function textoDoConflito(conflitos: Conflito[], fuso?: string | null): string {
   const linhas = conflitos.map((c) => {
     if (c.type === "BREAK") return "Cai em um intervalo seu.";
     if (c.type === "OUTSIDE_HOURS") return "Fica fora do horário de atendimento.";
-    const inicio = new Date(c.start ?? "");
-    const hora = Number.isNaN(inicio.getTime())
-      ? ""
-      : ` às ${String(inicio.getHours()).padStart(2, "0")}:${String(inicio.getMinutes()).padStart(2, "0")}`;
-    return `Já há ${c.client_name ?? "um cliente"}${hora}.`;
+    const hora = horaComFuso(c.start, fuso);
+    return `Já há ${c.client_name ?? "um cliente"}${hora ? ` às ${hora}` : ""}.`;
   });
   return linhas.join("\n") || "Há um conflito neste horário.";
 }

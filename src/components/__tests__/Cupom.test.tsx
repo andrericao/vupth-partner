@@ -1,5 +1,6 @@
 import { render, fireEvent, waitFor } from "@testing-library/react-native";
 import { Cupom } from "@components/Cupom";
+import { sumiu } from "../../test-utils/sumiu";
 
 jest.mock("@lib/api", () => ({
   api: { get: jest.fn(), post: jest.fn() },
@@ -145,7 +146,7 @@ describe("Cupom", () => {
       expect((await r.findByTestId("cupom-ativavel-card-codigo")).props.children).toBe("Código: DEZ10");
       fireEvent.press(r.getByTestId("cupom-ativar-d1"));
       await waitFor(() => expect(usar).toHaveBeenCalledWith("DEZ10"));
-      await waitFor(() => expect(r.queryByTestId("cupom-ativavel")).toBeNull());
+      await sumiu(() => r.queryByTestId("cupom-ativavel"));
       expect((await r.findByTestId("cupom-ativado")).props.children).toBe("Cupom ativado");
       expect(r.getByTestId("cupom-campanha")).toBeTruthy();
     });
@@ -183,7 +184,7 @@ describe("Cupom", () => {
         <Cupom usar={jest.fn()} listar={jest.fn().mockResolvedValue([])} disponiveis={jest.fn().mockRejectedValue(new Error("x"))} />
       );
       expect(r.getByTestId("cupom-usar")).toBeTruthy();
-      await waitFor(() => expect(r.queryByTestId("cupom-ativavel")).toBeNull());
+      await sumiu(() => r.queryByTestId("cupom-ativavel"));
     });
   });
 
