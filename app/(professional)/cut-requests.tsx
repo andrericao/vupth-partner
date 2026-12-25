@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
 import { View, Text, ScrollView, RefreshControl, Alert } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock } from "lucide-react-native";
@@ -23,11 +24,12 @@ import {
 } from "@lib/cutRequests";
 import { avisar, confirmar, escolherOpcao } from "@lib/confirmar";
 import { aceitarComRecusas, buscarPreviaDoAceite, perguntarQuemEntra } from "@lib/agendaLiberada";
-import { hhmmFromIso } from "@lib/time";
+import { horaComFuso } from "@lib/fusoDaLoja";
 import { getApiErrorMessage } from "@lib/api";
 import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
 import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
+import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { DotNoCanto } from "@components/DotNoCanto";
 import { PendingDot } from "@components/PendingDot";
@@ -40,6 +42,7 @@ import { useTema } from "@hooks/useTema";
 // modal"). Store/logica identicas; so o layout e novo. Acessada pela linha
 // "Solicitacoes" em Opcoes da fila (so aparece com pedido pendente).
 export default function CutRequestsScreen() {
+  const { fuso } = useFusoDaLoja();
   const { cores } = useTema();
   // Tocar na aba JA ATIVA volta ao topo (Andre, 18/09).
   const rolagemRef = useVoltarAoTopo();
@@ -95,7 +98,7 @@ export default function CutRequestsScreen() {
       if (agendado) {
         await avisar({
           titulo: "Agendado",
-          mensagem: `${quandoOClienteQuer(pedido!.desired_time, nowMs).replace(/^Quer/, "Fica agendado para")}.`,
+          mensagem: `${quandoOClienteQuer(pedido!.desired_time, nowMs, pedido!.time_zone).replace(/^Quer/, "Fica agendado para")}.`,
         });
       }
       // Sem Date.now() aqui (react-hooks/purity barra fora do queryFn): o
@@ -129,15 +132,16 @@ export default function CutRequestsScreen() {
         <View className="flex-1 pb-12 px-4">
           <ScreenHeader
             title="Solicitações"
+            topo={<PerfilAtual perfil="profissional" />}
             subtitle="Sem resposta, o pedido é negado sozinho."
             onBack={() => router.back()}
           />
-          <PerfilAtual perfil="profissional" trocar={false} />
   
           <View className="gap-3">
             {/* PAR-8 (mockup do encaixe): o pedido abre a tela dele, com o apoio a decisao. */}
             <AvisoDeEncaixe
               pedidos={encaixes.paraResponder}
+              fuso={fuso}
               onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
             />
             {pending.length === 0 && encaixes.paraResponder.length === 0 ? (
@@ -155,7 +159,7 @@ export default function CutRequestsScreen() {
                 const who = cutRequestClientName(req);
                 const services = cutRequestServices(req.service_item_ids, myServices);
                 const total = cutRequestTotal(req.service_item_ids, myServices);
-                const time = hhmmFromIso(req.created_at);
+                const time = horaComFuso(req.created_at, req.time_zone);
                 const busy = busyId === req.id;
   
                 return (
@@ -190,12 +194,12 @@ export default function CutRequestsScreen() {
                       </View>
                     </View>
   
-                    <Text
-                      testID="encaixe-quando"
-                      className="font-body text-sm text-vupth-textPrimary"
-                    >
-                      {quandoOClienteQuer(req.desired_time, nowMs)}
-                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text testID="encaixe-quando" className="font-body text-sm text-vupth-textPrimary shrink">
+                        {quandoOClienteQuer(req.desired_time, nowMs, req.time_zone)}
+                      </Text>
+                      <InfoDoFuso instante={req.desired_time} fuso={req.time_zone} />
+                    </View>
 
                     {time && (
                       <Text className="font-body text-f11 text-vupth-textSecondary">

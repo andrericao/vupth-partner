@@ -1,3 +1,4 @@
+import type { ParcelasDoServidor } from "@store/professional.store";
 import { estimateDesiredFromClient, taxaDoGateway, APP_PERCENT } from "@lib/pricing";
 
 // A conta de cada atendimento do relatorio.
@@ -96,6 +97,42 @@ export function composicaoDoAtendimento(
   const app = centavos(dosServicos * TAXA_DO_APP);
   const arredondamento = centavos(dosServicos - voceRecebeu - gateway - app);
   return { clientePagou, voceRecebeu, empresaDePagamento: gateway, app, arredondamento, outros, estimados };
+}
+
+/**
+ * valor-mostrado-e-o-da-rota (DEC-479): a conta pronta do servidor, sem calculo no app. Nulo quando
+ * o servidor ainda nao manda as parcelas, ou quando ha servico de preco antigo, que ele nao divide
+ * (without_split_count): ai segue a conta de antes, ate o Andre decidir como mostrar.
+ */
+export function contaDoServidor(p: ParcelasDoServidor | null | undefined): Composicao | null {
+  if (!p || p.without_split_count > 0) return null;
+  return {
+    clientePagou: p.client_total,
+    voceRecebeu: p.receives,
+    empresaDePagamento: p.gateway_fee,
+    app: p.app_fee,
+    arredondamento: p.rounding_fee,
+    outros: centavos(p.penalty + p.fit_in_extra - p.discount),
+    estimados: [],
+  };
+}
+
+/**
+ * Com a taxa desligada o servidor manda as tres taxas zeradas, e a tela as mostra riscadas com o
+ * valor que seria cobrado (DEC-166): so elas seguem vindo da conta do app. Sem essa conta (historico
+ * incompleto), nulo: a tela fica com o resumo, como antes.
+ */
+export function comTaxasRiscadas(
+  doServidor: Composicao | null,
+  doApp: Composicao | null,
+  taxasAtivas: boolean
+): Composicao | null {
+  if (!doServidor) return doApp;
+  const zeradas = !doServidor.empresaDePagamento && !doServidor.app && !doServidor.arredondamento;
+  if (taxasAtivas || !zeradas) return doServidor;
+  if (!doApp) return null;
+  const { empresaDePagamento, app, arredondamento, estimados } = doApp;
+  return { ...doServidor, empresaDePagamento, app, arredondamento, estimados };
 }
 
 /** A conta do periodo: a soma das linhas de cada atendimento (fecha no total). */

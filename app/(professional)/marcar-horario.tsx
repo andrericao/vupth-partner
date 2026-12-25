@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { View, Text, Pressable, ScrollView, Alert, KeyboardAvoidingView, Platform } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { NwInput } from "@components/nw/Input";
 import { NwButton } from "@components/nw/Button";
 import { SeletorDeServicos } from "@components/SeletorDeServicos";
+import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
 import { useProfessionalStore } from "@store/professional.store";
 import { getApiErrorMessage } from "@lib/api";
 import { avisar, confirmar } from "@lib/confirmar";
 import { maskPhone } from "@lib/masks";
+import { horaComFuso } from "@lib/fusoDaLoja";
 import { maskTime } from "@lib/time";
 import {
   maskDiaMes,
@@ -30,6 +33,7 @@ export default function MarcarHorarioScreen() {
   const myServices = useProfessionalStore((s) => s.myServices);
   const fetchMyServices = useProfessionalStore((s) => s.fetchMyServices);
   const queryClient = useQueryClient();
+  const { fuso, pronto, outraHora } = useFusoDaLoja();
   const { data: conhecidos } = useQuery({ queryKey: ["clientes-conhecidos"], queryFn: buscarClientesConhecidos });
 
   const [nome, setNome] = useState("");
@@ -69,7 +73,7 @@ export default function MarcarHorarioScreen() {
       if (!conflitos || marcacao.confirmarConflito) throw error;
       const sim = await confirmar({
         titulo: "Conflito na agenda",
-        mensagem: textoDoConflito(conflitos),
+        mensagem: textoDoConflito(conflitos, fuso),
         confirmar: "Marcar assim mesmo",
         cancelar: "Voltar",
       });
@@ -82,7 +86,11 @@ export default function MarcarHorarioScreen() {
       setErro("Informe o nome e selecione ao menos 1 serviço.");
       return;
     }
-    const quando = montarHorario(dia, hora);
+    if (!pronto) {
+      setErro("Ainda lendo os dados da loja. Tente de novo em instantes.");
+      return;
+    }
+    const quando = montarHorario(dia, hora, new Date(), fuso);
     if ("erro" in quando) {
       setErro(quando.erro);
       return;
@@ -94,7 +102,7 @@ export default function MarcarHorarioScreen() {
       if (!marcou) return;
       queryClient.invalidateQueries({ queryKey: ["agendados"] });
       queryClient.invalidateQueries({ queryKey: ["clientes-conhecidos"] });
-      await avisar({ titulo: "Horário marcado", mensagem: `${nome.trim()}, ${dia} às ${hora}.` });
+      await avisar({ titulo: "Horário marcado", mensagem: `${nome.trim()}, ${dia} às ${horaComFuso(quando.iso, fuso)}.` });
       if (outro) limpar();
       else router.navigate("/(professional)/agendados" as any);
     } catch (error) {
@@ -168,8 +176,11 @@ export default function MarcarHorarioScreen() {
               onChangeText={(t) => setDia(maskDiaMes(t))}
               testID="marcar-dia"
             />
+            <View className="flex-row items-center justify-end">
+              <InfoDoFuso fuso={fuso} />
+            </View>
             <NwInput
-              label="Hora (HH:MM)"
+              label={outraHora ? "Hora da loja (HH:MM)" : "Hora (HH:MM)"}
               placeholder="HH:MM"
               keyboardType="number-pad"
               value={hora}

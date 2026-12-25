@@ -1,4 +1,5 @@
 import { formatarReais } from "@lib/dinheiro";
+import { horaComFuso } from "@lib/fusoDaLoja";
 import type { CorteDoRelatorio, ProfessionalReport } from "@store/professional.store";
 
 // relatorio-com-pendencias (DEC-109; Backend de0af2e): em Relatorios, o que o
@@ -75,10 +76,7 @@ export function partesDoCorte(c: CorteDoRelatorio): ParteDoCorte[] {
   return partes;
 }
 
-/** "14:30" do fim do corte, na hora do aparelho; sem data valida, "". */
-export function horaDoCorte(c: Pick<CorteDoRelatorio, "finished_at">): string {
-  if (!c.finished_at) return "";
-  const d = new Date(c.finished_at);
-  if (isNaN(d.getTime())) return "";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** "14:30" do fim do corte, na hora da loja (com a do celular quando difere, DEC-519); sem data valida, "". */
+export function horaDoCorte(c: Pick<CorteDoRelatorio, "finished_at">, fuso?: string | null): string {
+  return horaComFuso(c.finished_at, fuso) ?? "";
 }

@@ -201,6 +201,7 @@ export default function OwnerDashboardScreen() {
               proprio com margem propria embaixo de um Header vazio. */}
           <ScreenHeader
             title={establishment.name}
+            topo={<PerfilAtual perfil="dono" />}
             subtitle={serviceTypeLabel(establishment.service_type)}
             action={
               <View className="flex-row items-center gap-2">
@@ -238,8 +239,6 @@ export default function OwnerDashboardScreen() {
             }
           />
   
-          <PerfilAtual perfil="dono" />
-
           <ReadinessFaixa
             completion={completion}
             targetRoute={`/(owner)/establishment-data?establishmentId=${establishmentId ?? ""}`}
@@ -343,12 +342,15 @@ export default function OwnerDashboardScreen() {
   
           <View className="flex-row justify-between items-center mb-3">
             <Text className="font-heading text-lg text-vupth-textPrimary">Profissionais</Text>
-            <Text className="font-body text-sm text-vupth-textSecondary">
-              {professionals.length} cadastrado{professionals.length !== 1 ? "s" : ""}
-            </Text>
+            {queueData && (
+              <Text className="font-body text-sm text-vupth-textSecondary">
+                {professionals.length} cadastrado{professionals.length !== 1 ? "s" : ""}
+              </Text>
+            )}
           </View>
   
-          {professionals.length === 0 ? (
+          {/* Sem a fila lida (carregando ou sem rede), nao se diz que nao ha ninguem. */}
+          {!queueData ? null : professionals.length === 0 ? (
             // O botao vai em OUTLINE: e acao terciaria dentro de um placeholder,
             // nao pode ter o mesmo peso do "Reabrir agora" logo acima — eram duas
             // pilulas verde-marca identicas na mesma tela.

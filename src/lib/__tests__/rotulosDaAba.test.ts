@@ -1,4 +1,4 @@
-import { rotulosCabem } from "../rotulosDaAba";
+import { rotulosCabem, rotulosCabemComTroca } from "../rotulosDaAba";
 
 // A regra que faz a tab bar largar o rótulo em vez de cortá-lo (DS4).
 // Os números vêm da medição do arquivo de design; o teste fixa o COMPORTAMENTO,
@@ -33,5 +33,20 @@ describe("rotulosCabem", () => {
   // Na dúvida, mostrar: o rótulo é informação; esconder é o remédio.
   it.each([[NaN], [0], [-1], [Infinity]])("escala inválida (%s) não esconde nada", (s) => {
     expect(rotulosCabem(TELA, s as number, "profissional")).toBe(true);
+  });
+});
+
+describe("rotulosCabemComTroca (o quarto botao, DEC-516)", () => {
+  it("na fonte normal os rotulos ficam, de 360 a 414", () => {
+    for (const tela of [360, 390, 414]) expect(rotulosCabemComTroca(tela, 1, 12)).toBe(true);
+  });
+
+  it("quando Trocar perfil nao cabe na coluna, saem todos", () => {
+    expect(rotulosCabemComTroca(360, 1.3, 12)).toBe(false);
+    expect(rotulosCabemComTroca(390, 2, 11)).toBe(false);
+  });
+
+  it("escala invalida vale como fonte normal", () => {
+    expect(rotulosCabemComTroca(390, NaN, 12)).toBe(true);
   });
 });

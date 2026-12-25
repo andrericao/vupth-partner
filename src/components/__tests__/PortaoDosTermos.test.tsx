@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "@lib/api";
 import { useAuthStore } from "@store/auth.store";
 import { PortaoDosTermos } from "../PortaoDosTermos";
+import { sumiu } from "../../test-utils/sumiu";
 
 jest.mock("nativewind", () => ({ vars: (v: object) => v }));
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -66,7 +67,7 @@ describe("PortaoDosTermos", () => {
     montar();
     fireEvent.press(await screen.findByTestId("portao-dos-termos-li"));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/profile/me/terms-reading", { version: "2026-11-15" }));
-    await waitFor(() => expect(screen.queryByTestId("portao-dos-termos")).toBeNull());
+    await sumiu(() => screen.queryByTestId("portao-dos-termos"));
   });
 
   it("versao velha: pede para reabrir o app e a tela fica", async () => {

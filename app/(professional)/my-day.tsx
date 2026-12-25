@@ -21,6 +21,7 @@ import { QuantoCobrarCard, MOSTRAR_QUANTO_COBRAR } from "@components/QuantoCobra
 import { PendenciasDoRelatorio } from "@components/PendenciasDoRelatorio";
 import { CartaoDoSaldo } from "@components/CartaoDoSaldo";
 import { CHAVE_SALDO } from "@lib/saldo";
+import { dataEHoraComFuso } from "@lib/fusoDaLoja";
 import { ComposicaoDosCortes } from "@components/ComposicaoDosCortes";
 import { PagamentosPendentes } from "@components/PagamentosPendentes";
 import { PremiosPendentes } from "@components/PremiosPendentes";
@@ -59,6 +60,8 @@ import { SecaoRecolhivel } from "@components/SecaoRecolhivel";
 import { seloDoStatus, observacaoDoAtendimento } from "@lib/statusAtendimento";
 import {
   composicaoDoAtendimento,
+  contaDoServidor,
+  comTaxasRiscadas,
   somaDasContas,
   servicosComPrecoAntigo,
   avisoDoPrecoAntigo,
@@ -161,8 +164,7 @@ function AttendanceHistoryCard({
   // Rotulo e cor vem da lib compartilhada com Atendimentos do dono —
   // inclusive o REMOVED (a loja retirou), que antes cairia cru na tela.
   const statusInfo = seloDoStatus(item.status);
-  const date = new Date(item.scheduledTime);
-  const dateStr = `${date.toLocaleDateString("pt-BR")} ${date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  const dateStr = dataEHoraComFuso(item.scheduledTime, item.time_zone);
 
   return (
     <Pressable
@@ -343,14 +345,23 @@ export default function MyDayScreen() {
   // relatorio-todas-as-linhas (DEC-55): os totais do topo somam as linhas do
   // historico. So quando o historico do periodo esta inteiro e inclui os
   // finalizados; senao, o resumo do backend.
-  const contaDoPeriodo =
+  // valor-mostrado-e-o-da-rota (DEC-479): a conta pronta do servidor vem antes; sem ela, a do app.
+  const contaDoItem = (h: (typeof history)[number]) => {
+    const doApp = composicaoDoAtendimento(h, myServices);
+    const doServidor = contaDoServidor(report?.cuts?.find((c) => c.attendance_id === h.id)?.parcels);
+    return comTaxasRiscadas(doServidor, doApp, taxasAtivas) ?? doApp;
+  };
+  const contaDoPeriodo = comTaxasRiscadas(
+    contaDoServidor(report?.parcels_total),
     historyLoaded && !temMais && (filter === "ALL" || filter === "FINISHED")
       ? somaDasContas(
           history
             .filter((h) => h.status === "FINISHED")
-            .map((h) => composicaoDoAtendimento(h, myServices))
+            .map(contaDoItem)
         )
-      : null;
+      : null,
+    taxasAtivas
+  );
   const precoAntigo =
     contaDoPeriodo?.estimados ??
     (report?.attendancesWithoutSplit ? servicosComPrecoAntigo(myServices) : []);
@@ -364,18 +375,21 @@ export default function MyDayScreen() {
     if (!professional?.id) return;
     setHistoryLoading(true);
     setHistoryError(null);
+    let velha = false;
     try {
-      const { hasNext } = await fetchHistoryPage(
+      const r = await fetchHistoryPage(
         paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
         0
       );
+      velha = !!r.velha;
+      if (velha) return;
       setPagina(0);
-      setTemMais(hasNext);
+      setTemMais(r.hasNext);
       setHistoryLoaded(true);
     } catch (error: any) {
       setHistoryError(getApiErrorMessage(error, "Não foi possível carregar os atendimentos."));
     } finally {
-      setHistoryLoading(false);
+      if (!velha) setHistoryLoading(false);
     }
   }, [professional?.id, filter, period, diaEscolhido, fetchHistoryPage]);
 
@@ -385,10 +399,11 @@ export default function MyDayScreen() {
     setCarregandoMais(true);
     try {
       const proxima = pagina + 1;
-      const { hasNext } = await fetchHistoryPage(
+      const { hasNext, velha } = await fetchHistoryPage(
         paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
         proxima
       );
+      if (velha) return;
       setPagina(proxima);
       setTemMais(hasNext);
     } catch {
@@ -453,9 +468,9 @@ export default function MyDayScreen() {
               pra caber no rodape. */}
           <ScreenHeader
             title="Seu dia"
+            topo={<PerfilAtual perfil="profissional" />}
             onBack={() => router.navigate("/(professional)/queue" as any)}
           />
-          <PerfilAtual perfil="profissional" trocar={false} />
 
           <CartaoDoSaldo />
 
@@ -534,7 +549,7 @@ export default function MyDayScreen() {
               ) : null}
             </View>
 
-            <ExpedienteCard periodo={period} workdays={report?.workdays} />
+            <ExpedienteCard periodo={period} workdays={report?.workdays} fuso={data?.time_zone} />
             {/* ocultar-quanto-cobrar-relatorios (Andre, 24/10): so esconder; o codigo fica. */}
             {MOSTRAR_QUANTO_COBRAR && <QuantoCobrarCard />}
 
@@ -594,8 +609,8 @@ export default function MyDayScreen() {
                     </Text>
                   )
                 )}
-                <PendenciasDoRelatorio report={report} taxasAtivas={taxasAtivas} />
-                <ComposicaoDosCortes report={report} />
+                <PendenciasDoRelatorio report={report} taxasAtivas={taxasAtivas} fuso={data?.time_zone} />
+                <ComposicaoDosCortes report={report} fuso={data?.time_zone} />
                 <NaoRealizadosCard naoRealizados={report?.notRealized} concluidosComAtraso={report?.finishedLate} />
                 <DadosDaFilaCard dados={dadosDaFila} />
                 <HistoricoDeDividas historico={historicoDaDivida} />
@@ -662,7 +677,7 @@ export default function MyDayScreen() {
                   <AttendanceHistoryCard
                     key={item.id}
                     item={item}
-                    conta={composicaoDoAtendimento(item, myServices)}
+                    conta={contaDoItem(item)}
                     taxasAtivas={taxasAtivas}
                   />
                 ))}

@@ -3,6 +3,7 @@
 // a ultima saida (end — null enquanto alguem segue em expediente) e os minutos
 // trabalhados. Nada e retroativo: dia sem dado fica no placeholder.
 import type { Periodo } from "@hooks/useRelatorioDoPeriodo";
+import { faixaComFuso, naLoja } from "@lib/fusoDaLoja";
 import { parseApiTime } from "@lib/time";
 
 export type DiaDeExpediente = {
@@ -14,13 +15,11 @@ export type DiaDeExpediente = {
 
 export type ResumoDoExpediente = { valor: string; detalhe?: string };
 
-/** Data-hora ISO ou horario solto da API -> "HH:MM" no relogio do aparelho. */
-export function horaDoTurno(valor: string | null | undefined): string | null {
+/** Data-hora ISO ou horario solto da API -> "HH:MM" no relogio da loja (DEC-519). */
+export function horaDoTurno(valor: string | null | undefined, fuso?: string | null): string | null {
   if (!valor) return null;
   if (!valor.includes("T")) return parseApiTime(valor);
-  const d = new Date(valor);
-  if (Number.isNaN(d.getTime())) return null;
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return naLoja(valor, fuso)?.hora ?? null;
 }
 
 function duracao(minutos: number): string {
@@ -34,14 +33,16 @@ function duracao(minutos: number): string {
  */
 export function resumoDoExpediente(
   workdays: DiaDeExpediente[] | null | undefined,
-  periodo: Periodo
+  periodo: Periodo,
+  fuso?: string | null
 ): ResumoDoExpediente | null {
   const dias = (workdays ?? []).filter((d) => horaDoTurno(d.start));
   if (dias.length === 0) return null;
 
   if (periodo === "day") {
     const hoje = dias[dias.length - 1];
-    return { valor: `${horaDoTurno(hoje.start)}–${horaDoTurno(hoje.end) ?? "agora"}` };
+    const instantes = hoje.start?.includes("T") ? faixaComFuso(hoje.start, hoje.end, fuso) : null;
+    return { valor: instantes ?? `${horaDoTurno(hoje.start)}–${horaDoTurno(hoje.end) ?? "agora"}` };
   }
 
   const total = dias.reduce((soma, d) => soma + d.workedMinutes, 0);
