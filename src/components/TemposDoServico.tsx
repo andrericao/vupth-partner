@@ -18,11 +18,11 @@ type Props = {
 
 const PERGUNTA = "Precisa de tempo para ação?";
 
-/** O tempo do serviço; com a chave ligada, um só ou aplicação + agindo + finalização (DEC-555 e 556). */
+/** O tempo do serviço; com a chave ligada, um só ou aplicação + agindo + acabamento (DEC-555 e 556). */
 export function TemposDoServico({ tempos, onMudar, podeDeixarAgindo, prefixo }: Props) {
   const { interruptor } = useTema();
   const [explicando, setExplicando] = useState(false);
-  const campo = (chave: "total" | "aplicacao" | "agindo" | "finalizacao", rotulo: string, testID: string, exemplo: string) => (
+  const campo = (chave: "total" | "aplicacao" | "agindo" | "acabamento", rotulo: string, testID: string, exemplo: string) => (
     <NwInput
       label={rotulo}
       placeholder={exemplo}
@@ -67,7 +67,7 @@ export function TemposDoServico({ tempos, onMudar, podeDeixarAgindo, prefixo }: 
         <View className="flex-row gap-3">
           <View className="flex-1">{campo("aplicacao", "Aplicação", `${prefixo}-aplicacao`, "15")}</View>
           <View className="flex-1">{campo("agindo", "Agindo", `${prefixo}-agindo`, "30")}</View>
-          <View className="flex-1">{campo("finalizacao", "Finalização", `${prefixo}-finalizacao`, "15")}</View>
+          <View className="flex-1">{campo("acabamento", "Acabamento", `${prefixo}-acabamento`, "15")}</View>
         </View>
       ) : (
         total
