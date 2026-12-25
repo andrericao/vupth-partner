@@ -6,6 +6,8 @@ const TITULO = {
   finalizar: "Não deu para finalizar",
   pausar: "Não deu para pausar",
   retomar: "Não deu para retomar",
+  agir: "Não deu para deixar agindo",
+  revisar: "Não deu para revisar",
 } as const;
 
 export type AcaoDoAtendimento = keyof typeof TITULO;
@@ -35,6 +37,7 @@ export function motivoDoBloqueio(
   if (encerrado) motivo = "Este atendimento já foi encerrado.";
   else if (code === "ATTENDANCE_INVALID_STATUS" && statusNoServidor === "PAUSED") motivo = "Este atendimento está pausado.";
   else if (code === "ATTENDANCE_INVALID_STATUS" && statusNoServidor === "IN_PROGRESS") motivo = "Este atendimento já está em andamento.";
+  else if (code === "ATTENDANCE_INVALID_STATUS" && statusNoServidor === "PROCESSING") motivo = "Este cliente já está deixando agir.";
 
   return {
     titulo: TITULO[acao],

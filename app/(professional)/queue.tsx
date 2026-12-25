@@ -78,7 +78,17 @@ import { useTema } from "@hooks/useTema";
 import { formatarReais } from "@lib/dinheiro";
 import { CodigoDeInicioModal } from "@components/CodigoDeInicioModal";
 import { iniciarAtendimento } from "@lib/codigoDeInicio";
-import { CHAVE_DO_CODIGO_DE_INICIO, useRecurso } from "@lib/recursos";
+import { CHAVE_DO_CODIGO_DE_INICIO, CHAVE_DO_DEIXAR_AGINDO, useRecurso } from "@lib/recursos";
+import { AvisoPassageiro } from "@components/AvisoPassageiro";
+import { DeixandoAgir, PausadoNaRevisao } from "@components/DeixandoAgir";
+import { DeixarAgindoModal } from "@components/DeixarAgindoModal";
+import {
+  avisoDeRevisaoAberta,
+  chaveDoCronometro,
+  emRevisao,
+  revisaoAberta,
+  temTempoAgindo,
+} from "@lib/deixarAgindo";
 
 // Card "ATENDENDO AGORA" (design Andre 2026-07-18, mockup
 // design/queue-layout-combined.html). Fica no TOPO da tela e concentra as acoes
@@ -90,16 +100,20 @@ function ServingCard({
   onFinish,
   onPause,
   onResume,
+  onAgir,
 }: {
   attendance: AttendanceInQueue;
   onFinish?: () => void;
   onPause?: () => void;
   onResume?: () => void;
+  /** deixar-agindo: so em servico com tempo agindo e com a chave ligada. */
+  onAgir?: () => void;
 }) {
   const { cores } = useTema();
   const isPaused = attendance.status === "PAUSED";
+  const revisando = emRevisao(attendance);
   const { formatted } = useElapsedTime(
-    attendance.id,
+    chaveDoCronometro(attendance),
     (attendance as any).startTime ?? null,
     isPaused,
     // A4: o backend manda o total pausado (em minutos) e ele e o piso do
@@ -127,7 +141,7 @@ function ServingCard({
             // tema-fixo: branco no cartao pausado, igual nos dois temas
             className={`font-heading text-xs ${isPaused ? "text-white" : "text-vupth-onGreen"}`}
           >
-            {isPaused ? "Pausado" : "Atendendo"}
+            {isPaused ? "Pausado" : revisando ? "Revisando" : "Atendendo"}
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
@@ -183,7 +197,18 @@ function ServingCard({
           excecao e fica vazada. (Estava invertido: Pausar ocupava o primeiro
           lugar.) Botoes sobre card colorido ficam fora das variantes do
           NwButton, que assumem fundo neutro. */}
-      <View className="flex-row gap-2.5 mt-4">
+      {onAgir && (
+        <View className="flex-row mt-4">
+          <NwButton
+            title={revisando ? "Deixar agindo mais" : "Deixar agindo"}
+            testID="deixar-agindo"
+            onPress={onAgir}
+            variant="vupthSecondary"
+            className="flex-1 h-11"
+          />
+        </View>
+      )}
+      <View className={`flex-row gap-2.5 ${onAgir ? "mt-2.5" : "mt-4"}`}>
         {/* 🔴 O FINALIZAR ESTAVA INVISIVEL EM ATENDIMENTO (16/09). Sem `variant`, o
             NwButton usa o `primary`, que ja traz `bg-vupth-green`; o fundo
             forest vinha por `className` e os DOIS conviviam. O NativeWind nao
@@ -197,10 +222,10 @@ function ServingCard({
         <NwButton
           title="Finalizar"
           onPress={onFinish}
-          variant={isPaused ? "outlineBrand" : "vupthSecondary"}
+          variant={isPaused ? "outlineBrand" : onAgir ? "vupthOutlineNoVerde" : "vupthSecondary"}
           className="flex-1 h-11"
         />
-        {isPaused ? (
+        {revisando ? null : isPaused ? (
           // Era branco sobre pessego (~1,6:1 de contraste — ilegivel) e com o
           // mesmo conflito de fundo do Finalizar. O vazado forest le em
           // qualquer um dos dois cards.
@@ -306,6 +331,7 @@ const QueueRow = memo(function QueueRow({
             className={`font-body text-vupth-textSecondary ${isFirst ? "text-sm" : "text-xs"}`}
           >
             {services} · {price}
+            {attendance.processing ? ` · ocupa você por ${attendance.processing.application_minutes} min` : ""}
           </Text>
           {isFirst && (
             <Text
@@ -343,6 +369,7 @@ export default function ProfessionalQueueScreen() {
   const {
     startAttendance, finishAttendance, pauseAttendance, resumeAttendance,
     markLate, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
+    processAttendance, reviewAttendance,
   } = useAttendanceStore();
 
   const intervals = useIntervalStore((s) => s.intervals);
@@ -365,6 +392,18 @@ export default function ProfessionalQueueScreen() {
   // codigo-de-inicio (DEC-303): o modal do codigo resolve a promessa do Iniciar. Com a
   // obrigatoriedade desligada (DEC-375), o Iniciar comeca direto, sem modal.
   const codigoLigado = useRecurso(CHAVE_DO_CODIGO_DE_INICIO);
+  // deixar-agindo (DEC-539 a 542). A chave liga o botao; quem ja esta agindo aparece sempre.
+  const agindoLigado = useRecurso(CHAVE_DO_DEIXAR_AGINDO);
+  const [paraDeixarAgindo, setParaDeixarAgindo] = useState<AttendanceInQueue | null>(null);
+  const [aviso, setAviso] = useState<{ id: number; texto: string } | null>(null);
+  const avisarRapido = useCallback((texto: string) => setAviso((a) => ({ id: (a?.id ?? 0) + 1, texto })), []);
+  const apagarAviso = useCallback(() => setAviso(null), []);
+  const lembrarDoTempo = useCallback(
+    (a: AttendanceInQueue) => avisarRapido(`O tempo de ${a.clientName} completou. É só um lembrete.`),
+    [avisarRapido]
+  );
+  // Quem ja estava pausado a mao quando a revisao comecou: esse nao volta sozinho.
+  const [pausadoAMao, setPausadoAMao] = useState<string | null>(null);
   const [pedidoDeCodigo, setPedidoDeCodigo] = useState<{
     att: AttendanceInQueue;
     resolver: (iniciou: boolean) => void;
@@ -516,9 +555,15 @@ export default function ProfessionalQueueScreen() {
   // O snapshot manda; a memoria local do `start` preenche o silencio dele.
   // Sem esta segunda fonte, um `current_attendance` vazio durante o IN_PROGRESS
   // apagava o card inteiro — e com ele o Finalizar. Ver escolherAtendimentoAtual.
+  const agindo = myProfessional?.processing_list ?? [];
+  const pausadoPelaRevisao = myProfessional?.paused_attendance ?? null;
+  // A copia local nao vale para quem o servidor diz estar agindo ou pausado ao lado.
+  const copiaLocal = [...agindo, pausadoPelaRevisao].some((a) => a?.id === atendimentoIniciado?.id)
+    ? null
+    : atendimentoIniciado;
   const currentAttendance = escolherAtendimentoAtual(
     myProfessional?.current_attendance,
-    atendimentoIniciado,
+    copiaLocal,
     myProfessional?.waiting_list
   );
   // Fora da espera quem ja esta sendo atendido: se o backend deixar o atendimento
@@ -684,7 +729,9 @@ export default function ProfessionalQueueScreen() {
       const { titulo, mensagem, encerrado } = motivoDoBloqueio(
         error,
         acao,
-        eu ? (emCurso?.id === id ? emCurso.status : null) : undefined
+        eu
+          ? ([emCurso, eu.paused_attendance, ...(eu.processing_list ?? [])].find((a) => a?.id === id)?.status ?? null)
+          : undefined
       );
       if (encerrado) {
         esquecerAtendimento(id);
@@ -710,7 +757,7 @@ export default function ProfessionalQueueScreen() {
 
   const receberPagamento = async (attendanceId: string) => {
     const recebido = await perguntarPagamento(attendanceId, {
-      cliente: currentAttendance?.id === attendanceId ? currentAttendance.clientName : null,
+      cliente: [currentAttendance, ...agindo].find((a) => a?.id === attendanceId)?.clientName ?? null,
     });
     if (recebido === undefined) return;
     if (recebido) {
@@ -883,6 +930,59 @@ export default function ProfessionalQueueScreen() {
   const naoChegouDesativado = (naTolerancia && waitingList.length <= 1) || primeiroDoDiaTravado;
   const faixaDeTolerancia = naTolerancia && waitingList.length > 1 ? faixaDaTolerancia(noShow) : null;
 
+  // Depois de deixar agindo ou finalizar uma revisao, o servidor devolve quem ela pausou.
+  const avisarQuemVoltou = async (antes: AttendanceInQueue | null) => {
+    if (!antes) return;
+    const fila = await refetch();
+    const atual = fila.data?.professionals?.find((p) => p.id === professional?.id)?.current_attendance;
+    if (atual?.id === antes.id && atual.status === "IN_PROGRESS") avisarRapido(`De volta com ${antes.clientName}.`);
+  };
+
+  const deixarAgindo = (att: AttendanceInQueue, minutos: number) => {
+    setParaDeixarAgindo(null);
+    const pausado = pausadoPelaRevisao;
+    // O servidor so aceita em andamento: pausado retoma antes, como no Finalizar.
+    return handleAction(async () => {
+      const foi = await agirNoAtendimento("agir", att.id, () =>
+        finalizarAtendimento(att.id, att.status === "PAUSED", {
+          retomar: resumeAttendance,
+          finalizar: (id) => processAttendance(id, minutos),
+        })
+      );
+      if (!foi) return;
+      clearAttendanceStart(chaveDoCronometro(att));
+      await avisarQuemVoltou(pausado);
+    });
+  };
+
+  const revisar = (att: AttendanceInQueue) => {
+    const outro = currentAttendance;
+    if (outro && emRevisao(outro)) {
+      avisarRapido(avisoDeRevisaoAberta(outro.clientName));
+      return;
+    }
+    void handleAction(async () => {
+      let revisando: string | null = null;
+      const foi = await agirNoAtendimento("revisar", att.id, async () => {
+        try {
+          await reviewAttendance(att.id);
+        } catch (error) {
+          // Outra revisao aberta em outro aparelho: o servidor diz de quem e.
+          revisando = revisaoAberta(error);
+          if (!revisando) throw error;
+        }
+      });
+      if (!foi) return;
+      if (revisando) {
+        avisarRapido(avisoDeRevisaoAberta(revisando));
+        return;
+      }
+      setPausadoAMao(outro?.status === "PAUSED" ? outro.id : null);
+      rolagemRef.current?.scrollTo({ y: 0, animated: true });
+      if (outro?.status === "IN_PROGRESS") avisarRapido(`O tempo de ${outro.clientName} parou.`);
+    });
+  };
+
   const runMenuAction = (action: QueueAction, att: AttendanceInQueue) => {
     if (action === "iniciar") startClient(att, false);
     else if (action === "adiantar") startClient(att, true);
@@ -901,11 +1001,35 @@ export default function ProfessionalQueueScreen() {
         );
         if (!finalizou) return;
         clearAttendanceStart(att.id);
+        clearAttendanceStart(chaveDoCronometro(att));
+        if (emRevisao(att)) await avisarQuemVoltou(pausadoPelaRevisao);
         void pedirFeedbackDoApp("profissional");
       });
     else if (action === "pausar") handleAction(() => agirNoAtendimento("pausar", att.id, () => pauseAttendance(att.id)));
     else if (action === "retomar") handleAction(() => agirNoAtendimento("retomar", att.id, () => resumeAttendance(att.id)));
   };
+
+  // Com alguem agindo ou pausado ao lado, o titulo da lista desce para junto de quem espera
+  // (mockup do deixar agindo); sem isso, fica em cima, como o Andre pediu em 07/11.
+  const abaixoDeQuemAge = agindo.length > 0 || !!pausadoPelaRevisao;
+  const cabecalhoDaLista = !isLoading && myProfessional && (
+    <View className="mt-6 mb-2">
+      <View className="flex-row items-center justify-between gap-2">
+        <Titulo nivel={2}>
+          {waitingList.length > 0 ? `Lista de Espera (${waitingList.length})` : "Lista de Espera"}
+        </Titulo>
+        <NwButton
+          testID="adicionar-cliente-topo"
+          title="Adicionar cliente"
+          variant="vupthGhost"
+          onPress={() => router.push("/(professional)/add-guest" as any)}
+          className="h-9 px-3"
+          icon={<UserPlus size={16} color={cores.textPrimary} />}
+        />
+      </View>
+      <AceitandoNovos aceitando={aceitandoNovos} onToggle={alternarAceitando} />
+    </View>
+  );
 
   const handleFinishMeal = async (m: Interval) => {
     if (!profId) return;
@@ -1119,24 +1243,7 @@ export default function ProfessionalQueueScreen() {
               "Lista de Espera" a esquerda e "Adicionar cliente" (com icone) na
               mesma linha, a direita; a chave "Aceitando novos" logo abaixo do
               titulo. A linha vale tambem com a fila vazia. */}
-          {!isLoading && myProfessional && (
-            <View className="mt-6 mb-2">
-              <View className="flex-row items-center justify-between gap-2">
-                <Titulo nivel={2}>
-                  {waitingList.length > 0 ? `Lista de Espera (${waitingList.length})` : "Lista de Espera"}
-                </Titulo>
-                <NwButton
-                  testID="adicionar-cliente-topo"
-                  title="Adicionar cliente"
-                  variant="vupthGhost"
-                  onPress={() => router.push("/(professional)/add-guest" as any)}
-                  className="h-9 px-3"
-                  icon={<UserPlus size={16} color={cores.textPrimary} />}
-                />
-              </View>
-              <AceitandoNovos aceitando={aceitandoNovos} onToggle={alternarAceitando} />
-            </View>
-          )}
+          {!abaixoDeQuemAge && cabecalhoDaLista}
 
           {/* lista-de-espera-acima-dos-cards (Andre, 07/11): o cabecalho da lista fica em cima, com ou sem
               atendimento; o cliente em atendimento e a fila vem abaixo dele. */}
@@ -1160,9 +1267,27 @@ export default function ProfessionalQueueScreen() {
               onFinish={() => runMenuAction("finalizar", currentAttendance)}
               onPause={() => runMenuAction("pausar", currentAttendance)}
               onResume={() => runMenuAction("retomar", currentAttendance)}
+              onAgir={
+                agindoLigado && temTempoAgindo(currentAttendance)
+                  ? () => setParaDeixarAgindo(currentAttendance)
+                  : undefined
+              }
             />
             </Pressable>
           )}
+
+          {pausadoPelaRevisao && (
+            <PausadoNaRevisao
+              atendimento={pausadoPelaRevisao}
+              voltaSozinho={pausadoAMao !== pausadoPelaRevisao.id}
+            />
+          )}
+          <DeixandoAgir
+            lista={agindo}
+            aoRevisar={revisar}
+            aoFinalizar={(a) => runMenuAction("finalizar", a)}
+            aoCompletar={lembrarDoTempo}
+          />
 
           {/* encaixe-tela-do-profissional (PAR-8, mockup tela 1): o aviso do pedido, acima da lista
               de espera, so com pedido para responder (e a chave "encaixe" ligada). */}
@@ -1172,6 +1297,7 @@ export default function ProfessionalQueueScreen() {
             onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
           />
 
+          {abaixoDeQuemAge && cabecalhoDaLista}
           {waitingList.length > 0 && (
             <View>
               {waitingList.map((att, idx) => (
@@ -1220,7 +1346,7 @@ export default function ProfessionalQueueScreen() {
             </View>
           )}
   
-          {!isLoading && myProfessional && !currentAttendance && waitingList.length === 0 && (
+          {!isLoading && myProfessional && !currentAttendance && agindo.length === 0 && waitingList.length === 0 && (
             /* VAZIO nao e BLOQUEIO: aqui esta tudo certo, so nao ha ninguem
                 ainda — e nao ha o que o profissional possa fazer a respeito.
                 Entao vem em `surface`, sem acento e sem acao, ao contrario do
@@ -1261,7 +1387,9 @@ export default function ProfessionalQueueScreen() {
                   `flex-shrink` deixa o texto ceder largura ao icone; sem ele o
                   Text nao encolhe e empurra o icone pra fora. */}
               <Text className="font-body text-sm text-vupth-textSecondary flex-shrink text-center">
-                Finalize para iniciar o próximo
+                {agindoLigado && temTempoAgindo(currentAttendance)
+                  ? "Deixe agindo ou finalize para iniciar o próximo"
+                  : "Finalize para iniciar o próximo"}
               </Text>
             </View>
           ) : (
@@ -1299,7 +1427,7 @@ export default function ProfessionalQueueScreen() {
                 <Text className="font-heading text-vupth-textSecondary mb-1">
                   {menuTarget.clientName}
                 </Text>
-                {queueMenuActions(menuIsFirst, menuTarget.status).map((action) => {
+                {queueMenuActions(menuIsFirst, menuTarget.status, emRevisao(menuTarget)).map((action) => {
                   const desativado = action === "nao-chegou" && naoChegouDesativado;
                   return (
                     <Pressable
@@ -1349,6 +1477,15 @@ export default function ProfessionalQueueScreen() {
           </View>
         </View>
       </Modal>
+
+      {paraDeixarAgindo && (
+        <DeixarAgindoModal
+          atendimento={paraDeixarAgindo}
+          aoComecar={(minutos) => void deixarAgindo(paraDeixarAgindo, minutos)}
+          aoFechar={() => setParaDeixarAgindo(null)}
+        />
+      )}
+      <AvisoPassageiro aviso={aviso} aoSumir={apagarAviso} />
 
       {pedidoDeCodigo && (
         <CodigoDeInicioModal
