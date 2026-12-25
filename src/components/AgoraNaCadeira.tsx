@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { emRevisao, minutosQueFaltam, textoDoTempo } from "@lib/deixarAgindo";
+import { etapaAberta, minutosQueFaltam, porTempo, textoDoTempo } from "@lib/deixarAgindo";
 import { formatServices } from "@lib/queueCard";
 import type { AttendanceInQueue, ProfessionalWithQueue } from "@lib/types";
 
@@ -31,8 +31,9 @@ export function AgoraNaCadeira({ profissional }: { profissional: ProfessionalWit
 
   const atual = profissional.current_attendance;
   const pausado = profissional.paused_attendance;
-  const agindo = profissional.processing_list ?? [];
-  const doAtual = emRevisao(atual) ? " · revisando" : atual?.status === "PAUSED" ? " · pausado" : "";
+  const agindo = porTempo(profissional.processing_list ?? []);
+  const etapa = etapaAberta(atual);
+  const doAtual = etapa ? (etapa === "revisão" ? " · revisando" : " · finalizando") : atual?.status === "PAUSED" ? " · pausado" : "";
   return (
     <View testID={`agora-na-cadeira-${profissional.id}`} className="border-t border-vupth-border px-4 py-3 gap-3">
       <View className="gap-1">
@@ -45,7 +46,7 @@ export function AgoraNaCadeira({ profissional }: { profissional: ProfessionalWit
         {pausado && <Pessoa a={pausado} sufixo=" · pausado" />}
       </View>
       <View className="gap-1">
-        <Text className="font-body text-xs text-vupth-textSecondary">Deixando agir ({agindo.length})</Text>
+        <Text className="font-body text-xs text-vupth-textSecondary">Agindo ({agindo.length})</Text>
         {agindo.length === 0 && <Text className="font-body text-xs text-vupth-textSecondary">Ninguém agora.</Text>}
         {agindo.map((a) => (
           <Pessoa key={a.id} a={a} tempo={textoDoTempo(minutosQueFaltam(a.processing?.ends_at, agora))} />

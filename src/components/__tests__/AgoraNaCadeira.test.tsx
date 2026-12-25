@@ -8,12 +8,12 @@ const att = (id: string, clientName: string, servico: string, resto = {}) => ({
 const montar = (parte: object) =>
   renderWithProvider(<AgoraNaCadeira profissional={{ id: "p1", current_attendance: null, waiting_list: [], ...parte } as never} />);
 
-// Filas do dono, como no mockup do deixar agindo (DEC-542).
+// Filas do dono, como no mockup do deixar agindo (DEC-548 e 555).
 describe("AgoraNaCadeira", () => {
   it("ninguém: diz isso nos dois lugares", () => {
     montar({});
     expect(screen.getByText("Ninguém")).toBeTruthy();
-    expect(screen.getByText("Deixando agir (0)")).toBeTruthy();
+    expect(screen.getByText("Agindo (0)")).toBeTruthy();
     expect(screen.getByText("Ninguém agora.")).toBeTruthy();
   });
 
@@ -30,9 +30,16 @@ describe("AgoraNaCadeira", () => {
     });
     expect(screen.getByText(/Bia Pintura · revisando/)).toBeTruthy();
     expect(screen.getByText(/Caio Corte · pausado/)).toBeTruthy();
-    expect(screen.getByText("Deixando agir (1)")).toBeTruthy();
+    expect(screen.getByText("Agindo (1)")).toBeTruthy();
     expect(screen.getByText("Faltam 7 min")).toBeTruthy();
     expect(screen.queryByText("Finalizar")).toBeNull();
+  });
+
+  it("finalizando", () => {
+    montar({
+      current_attendance: att("a1", "Bia", "Pintura", { processing: { application_minutes: 15, review_count: 1, stage: "FINISHING" } }),
+    });
+    expect(screen.getByText(/Bia Pintura · finalizando/)).toBeTruthy();
   });
 
   it("pausado à mão, sem revisão", () => {
