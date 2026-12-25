@@ -6,6 +6,7 @@ import { useEstablishmentStore } from "@store/establishment.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { unregisterDevice } from "@lib/push";
 import { limparDadosDaConta } from "@lib/limparDadosDaConta";
+import { medir, trocarIdentificador } from "@lib/medicao";
 import { CABECALHO_MODO, modoCookieLigado, papeisDoUsuario } from "@lib/modoCookieWeb";
 
 type User = {
@@ -62,10 +63,20 @@ async function encerrarNoServidor() {
   }
 }
 
+// posthog-sem-visitante (DEC-510): sem entrar, nada e medido. O cadastro entra logo em seguida, e so
+// ai a conta criada conta, uma vez.
+let contaRecemCriada: string | null = null;
+function medirContaCriada(email: string) {
+  if (contaRecemCriada === email) void medir("criou_a_conta", {});
+  contaRecemCriada = null;
+}
+
 async function limparSessaoLocal() {
   await SecureStore.deleteItemAsync("vupth_access_token");
   await SecureStore.deleteItemAsync("vupth_refresh_token");
   await limparDadosDaConta();
+  // posthog-no-app: o codigo da medicao nao atravessa de uma conta para outra.
+  await trocarIdentificador();
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -92,6 +103,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         contaDesativada: desativada,
         avisoDeReativar: desativada ? "boas-vindas" : null,
       });
+      medirContaCriada(email);
       return;
     }
 
@@ -117,10 +129,12 @@ export const useAuthStore = create<AuthState>((set) => ({
       contaDesativada: desativada,
       avisoDeReativar: desativada ? "boas-vindas" : null,
     });
+    medirContaCriada(email);
   },
 
   register: async (email, password) => {
     await api.post("/auth/register", { email, password });
+    contaRecemCriada = email;
   },
 
   // Os endpoints de /profile retornam novos tokens (o email muda o subject do JWT).
