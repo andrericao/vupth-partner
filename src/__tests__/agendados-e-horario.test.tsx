@@ -11,6 +11,7 @@ import { cancelarHorario } from "@lib/marcarHorario";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
+import { sumiu } from "../test-utils/sumiu";
 
 // faltas-de-teste-da-varredura (DEC-481): Agendados e Horário da loja, com as stores de verdade.
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn(), push: jest.fn() } }));
@@ -98,7 +99,7 @@ describe("Agendados", () => {
       marcados = marcados.slice(1);
     });
     fireEvent.press(screen.getByTestId("agendado-cancelar"));
-    await waitFor(() => expect(screen.queryByText("12:00 · Bia")).toBeNull());
+    await sumiu(() => screen.queryByText("12:00 · Bia"));
     expect(cancelar.mock.calls).toEqual([["a1"]]);
     expect(screen.getByText("12:00 · Caio")).toBeTruthy();
   });

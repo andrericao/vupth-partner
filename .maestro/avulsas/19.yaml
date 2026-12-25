@@ -30,16 +30,8 @@ env:
     label: "19.A4 · fecha aviso, se houver"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "aba-menu"
-    label: "19.A5 · abre o Menu"
-- scrollUntilVisible:
-    element: "Atender como profissional"
-    direction: DOWN
-    label: "19.A6 · rola ate Atender como profissional"
-- tapOn:
-    waitToSettleTimeoutMs: 3000
-    text: "Atender como profissional"
-    label: "19.A7 · vai para a area do profissional"
+    id: "trocar-de-perfil"
+    label: "19.A7 · Trocar perfil, no rodape: vai para a area do profissional"
 - extendedWaitUntil:
     visible:
       id: "aba-fila"

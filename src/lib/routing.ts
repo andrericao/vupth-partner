@@ -95,8 +95,7 @@ export type CaminhoDoDono = {
    * uma troca de contexto, nao uma tela a mais: a barra muda, o menu muda, e
    * quem nao percebeu isso acha que "o app pulou para outro lugar". O aviso diz
    * UMA frase (modal-adicionar-servico-curto, Andre 18/10, guia "menos e mais");
-   * o resto — POR ONDE VOLTAR: "Área do dono" nas Configuracoes do profissional
-   * e "Atender como profissional" no Menu do dono — fica no Suporte, atras do
+   * o resto — POR ONDE VOLTAR: "Trocar perfil" no rodape (DEC-516) — fica no Suporte, atras do
    * "Saiba mais" (`saibaMais`, o link aberto por esse botao).
    */
   aviso?: { titulo: string; mensagem: string; saibaMais: string };

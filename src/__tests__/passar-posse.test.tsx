@@ -5,6 +5,7 @@ import { api } from "@lib/api";
 import { useAuthStore } from "@store/auth.store";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
+import { sumiu } from "../test-utils/sumiu";
 
 // faltas-de-teste-da-varredura (DEC-481): pedir e cancelar a posse pela tela, também quando falha.
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
@@ -68,7 +69,7 @@ describe("Passar a posse", () => {
     expect(await screen.findByText(texto)).toBeTruthy();
     expect(screen.queryByTestId("posse-pendente")).toBeNull();
     fireEvent.press(screen.getByText("Ana"));
-    await waitFor(() => expect(screen.queryByTestId("posse-erro")).toBeNull());
+    await sumiu(() => screen.queryByTestId("posse-erro"));
     expect(post).toHaveBeenLastCalledWith(ROTA, { professionalId: "p1" });
   });
 

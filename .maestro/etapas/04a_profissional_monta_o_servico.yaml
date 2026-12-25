@@ -87,6 +87,31 @@ appId: ${APP_ID}
       - waitForAnimationToEnd:
           timeout: 2000
     label: "04.15 · toca em service-price ate ele ficar focado"
+# so-opcoes-que-mudam-o-preco (DEC-494): em R$ 50,00, 75 e 100% dao o mesmo total; fica so a de 75%.
+- inputText:
+    text: "5000"
+    label: "04.15a · opcoes · digita 5000"
+- hideKeyboard:
+    label: "04.15b · opcoes · fecha o teclado"
+- scrollUntilVisible:
+    element: "Eu pago 75%"
+    direction: DOWN
+    label: "04.15c · opcoes · Eu pago 75% aparece"
+- assertNotVisible:
+    text: "Eu pago tudo"
+    label: "04.15d · opcoes · Eu pago tudo nao aparece (mesmo total ao cliente)"
+- scrollUntilVisible:
+    element:
+      id: "service-price"
+    direction: UP
+    label: "04.15e · opcoes · volta ao campo do preco"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "service-price"
+    label: "04.15f · opcoes · toca no preco"
+- eraseText:
+    charactersToErase: 10
+    label: "04.15g · opcoes · apaga os 50,00"
 - inputText:
     text: "3000"
     label: "04.16 · digita 3000"
