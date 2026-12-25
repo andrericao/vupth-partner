@@ -6,6 +6,7 @@ import { TelaDeServicos } from "../TelaDeServicos";
 import { buscarExtrato, buscarSaldo } from "@lib/saldo";
 import { useReceitaStore } from "@store/receita.store";
 import { sumiu } from "../../test-utils/sumiu";
+import { hojeDaLoja } from "@lib/fusoDaLoja";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@lib/saldo", () => ({ ...jest.requireActual("@lib/saldo"), buscarSaldo: jest.fn(), buscarExtrato: jest.fn() }));
@@ -56,10 +57,10 @@ describe("TelaDeServicos (DEC-477)", () => {
     useReceitaStore.setState({ periodo: "7dias" });
     const t = montar();
     expect(await t.findByText("Já recebido")).toBeTruthy();
-    expect(saldo).toHaveBeenCalledWith("7dias", null);
-    expect(extrato).toHaveBeenCalledWith("7dias", "SERVICE", 0);
+    expect(saldo).toHaveBeenCalledWith("7dias", null, hojeDaLoja(null));
+    expect(extrato).toHaveBeenCalledWith("7dias", "SERVICE", 0, hojeDaLoja(null));
     fireEvent.press(t.getByTestId("periodo-aba-hoje"));
-    await waitFor(() => expect(saldo).toHaveBeenLastCalledWith("hoje", null));
+    await waitFor(() => expect(saldo).toHaveBeenLastCalledWith("hoje", null, hojeDaLoja(null)));
     expect(useReceitaStore.getState().periodo).toBe("hoje");
   });
 
@@ -68,7 +69,7 @@ describe("TelaDeServicos (DEC-477)", () => {
     expect(await t.findByText("Corte · João")).toBeTruthy();
     expect(t.getByText("R$ 42,90")).toBeTruthy();
     expect(t.getByText("− R$ 30,00")).toBeTruthy();
-    expect(extrato).toHaveBeenCalledWith("30dias", "SERVICE", 0);
+    expect(extrato).toHaveBeenCalledWith("30dias", "SERVICE", 0, hojeDaLoja(null));
   });
 
   it("Ver mais traz a página seguinte e some no fim", async () => {
