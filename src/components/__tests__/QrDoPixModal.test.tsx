@@ -23,6 +23,8 @@ describe("QrDoPixModal (DEC-525)", () => {
     expect(screen.getByText("Mostre o QR code para o cliente pagar.")).toBeTruthy();
     expect(screen.getByText("Recebi")).toBeTruthy();
     expect(screen.getByText("Fechar")).toBeTruthy();
+    expect(screen.queryByText(/Não recebi/)).toBeNull(); // DEC-537
+    expect(screen.getByTestId("qr-do-pix-codigo-v")).toBeTruthy(); // o V no centro
   });
 
   it("Recebi responde true; Fechar responde false", () => {

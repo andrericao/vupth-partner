@@ -29,7 +29,7 @@ export function QrDoPixModal({ pix, aoTerminar }: Props) {
       <Text className="font-body text-sm text-vupth-textSecondary">Mostre o QR code para o cliente pagar.</Text>
       <Text className="font-mono text-2xl text-vupth-textPrimary text-center">{formatarReais(pix.valor)}</Text>
       <View className="items-center">
-        <QrPretoNoBranco valor={pix.codigo} tamanho={200} testID="qr-do-pix-codigo" />
+        <QrPretoNoBranco valor={pix.codigo} tamanho={200} comV testID="qr-do-pix-codigo" />
       </View>
       {pix.chave && (
         <View className="bg-vupth-surface rounded-card p-4">
