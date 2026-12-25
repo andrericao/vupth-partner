@@ -3,6 +3,7 @@ import { View, Text, Alert, ActivityIndicator, type TextInput } from "react-nati
 import { NwButton } from "@components/nw/Button";
 import { DiaDaSemanaLinha, DataEspecialForm, ListaDeExcecoes } from "@components/HorarioSemana";
 import { getApiErrorMessage } from "@lib/api";
+import { agoraNaLoja, mesmaHoraDaLoja } from "@lib/fusoDaLoja";
 import { isValidTime } from "@lib/time";
 import { avisar } from "@lib/confirmar";
 import {
@@ -14,7 +15,6 @@ import {
   descreverHorario,
   nomeDoDia,
   isoParaBr,
-  hojeIso,
   type DiaSemanal,
   type HorarioDoDia,
   type HorariosDaLoja,
@@ -194,6 +194,11 @@ export function EditorDeHorarios({
       <View className="gap-3">
         <Text className="font-heading text-lg text-vupth-textPrimary">Semana</Text>
         <Text className="font-body text-sm text-vupth-textSecondary">{textoDaSemana}</Text>
+        {!mesmaHoraDaLoja(new Date(), horarios.fuso) && (
+          <Text testID="horarios-da-loja" className="font-body text-sm text-vupth-textPrimary">
+            Os horários abaixo são os da loja, não os do seu celular.
+          </Text>
+        )}
         {semana.map((d) => (
           <DiaDaSemanaLinha
             key={d.day}
@@ -231,7 +236,7 @@ export function EditorDeHorarios({
           removendo={removendo}
           onRemover={handleRemoverData}
         />
-        <DataEspecialForm hoje={hojeIso()} salvando={salvandoData} onAdicionar={handleAdicionarData} />
+        <DataEspecialForm hoje={agoraNaLoja(horarios.fuso).dia} salvando={salvandoData} onAdicionar={handleAdicionarData} />
       </View>
 
       {horarios.upcoming.length > 0 && (

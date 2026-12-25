@@ -337,3 +337,35 @@ describe("cantos", () => {
     expect(erroDoDia({ closed: false, opens: "08:00", closes: null } as any)).toMatch(/fechamento/);
   });
 });
+
+// fuso-da-loja (DEC-519): celular em Brasilia, loja em Manaus (1 h a menos).
+describe("horário da loja em outro fuso", () => {
+  const h = (upcoming: object[]) =>
+    normalizarHorarios({ configured: true, time_zone: "America/Manaus", weekly: [], exceptions: [], upcoming });
+  const quinta = { date: "2026-12-24", day: "THURSDAY", closed: false, opens: "09:00:00", closes: "18:00:00" };
+
+  it("lê o fuso; sem o campo, não inventa", () => {
+    expect(h([]).fuso).toBe("America/Manaus");
+    expect(normalizarHorarios({ configured: true })).not.toHaveProperty("fuso");
+  });
+
+  it("hoje: a faixa da loja e a do celular", () => {
+    expect(resumoDoDia(h([quinta]), "2026-12-24")!.hoje).toBe(
+      "Hoje, 09:00 às 18:00 (horário da loja) · 10:00 às 19:00 no seu celular"
+    );
+  });
+
+  it("abre e fecha perto da meia-noite: 23:00 às 23:30 na loja é 00:00 às 00:30 no celular", () => {
+    expect(resumoDoDia(h([{ ...quinta, opens: "23:00", closes: "23:30" }]), "2026-12-24")!.hoje).toBe(
+      "Hoje, 23:00 às 23:30 (horário da loja) · 00:00 às 00:30 no seu celular"
+    );
+  });
+
+  it("fechada hoje: reabre com as duas horas", () => {
+    const fechada = { ...quinta, closed: true, opens: null, closes: null };
+    const amanha = { ...quinta, date: "2026-12-25", day: "FRIDAY" };
+    expect(resumoDoDia(h([fechada, amanha]), "2026-12-24")!.reabre).toBe(
+      "Reabre amanhã, 09:00 (horário da loja) · 10:00 no seu celular"
+    );
+  });
+});
