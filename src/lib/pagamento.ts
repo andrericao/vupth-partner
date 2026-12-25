@@ -1,5 +1,5 @@
 import { api } from "@lib/api";
-import { confirmar } from "@lib/confirmar";
+import { confirmarOuSair } from "@lib/confirmar";
 import { formatarReais } from "@lib/dinheiro";
 import { calculoComAChave, textoDoCalculo, type Calculo } from "@lib/bonificacao";
 import type { LinhaDoDialogo } from "@store/dialogo.store";
@@ -63,13 +63,13 @@ export async function buscarTaxas(attendanceId: string, prazoMs = 2000): Promise
 
 /**
  * undefined = nao perguntar (ja pago, atendimento sem pagamento ou falha ao
- * ler: finaliza como antes). true/false = a resposta do profissional.
+ * ler: finaliza como antes) ou saiu sem responder. true/false = a resposta do profissional.
  */
 export async function perguntarPagamento(
   attendanceId: string,
-  deps: { perguntar?: typeof confirmar; cliente?: string | null } = {}
+  deps: { perguntar?: typeof confirmarOuSair; cliente?: string | null } = {}
 ): Promise<boolean | undefined> {
-  const perguntar = deps.perguntar ?? confirmar;
+  const perguntar = deps.perguntar ?? confirmarOuSair;
   let status: StatusDoPagamento;
   let valor: number;
   let calculo: Calculo | null = null;
@@ -100,10 +100,11 @@ export async function perguntarPagamento(
     confirmar: "Recebi",
     cancelar: "Não recebi",
   });
-  // "Não recebi" diante de um "já paguei" do cliente = Recusar (volta a pendente e o cliente e avisado).
-  if (!recebeu && status === "AWAITING_CONFIRMATION") {
-    await recusarRecebimento(attendanceId).catch(() => {});
-  }
+  // DEC-531: o concluido conta como recebido, salvo quando ele diz "Não recebi": por isso a resposta
+  // vai sempre, com ou sem o "já paguei". Sair sem responder nao e dizer que nao recebeu. O servidor
+  // antigo recusa (409) a de um PENDING, e o app ignora.
+  if (recebeu === null) return undefined;
+  if (!recebeu) await recusarRecebimento(attendanceId).catch(() => {});
   return recebeu;
 }
 
@@ -139,7 +140,7 @@ export async function confirmarRecebimento(
 
 /**
  * "Recusar" (Backend 9f2f6fb): o profissional nao recebeu o que o cliente disse que pagou.
- * So vale de AWAITING_CONFIRMATION (senao 409 PAYMENT_INVALID_STATUS); volta a PENDING.
+ * DEC-531: vale em todo atendimento concluido (servidor antigo: so de AWAITING_CONFIRMATION, senao 409).
  */
 export async function recusarRecebimento(attendanceId: string): Promise<void> {
   await api.post(`/attendances/${attendanceId}/payment/refuse`);
