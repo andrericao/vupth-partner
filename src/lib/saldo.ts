@@ -10,12 +10,14 @@ export type Origem = "SERVICE" | "BONUS";
 export type Direcao = "IN" | "OUT";
 
 export type Pendente = {
-  type: "BONUS" | "COUPON_REFUND" | "DEBT" | string;
+  type: "BONUS" | "COUPON_REFUND" | "DEBT" | "ATTENDANCE" | string;
   origin?: Origem | null;
   direction: Direcao;
   amount: number;
   status?: "LOCKED" | "TO_PAY" | "OPEN" | string | null;
   campaign_name?: string | null;
+  /** So no ATTENDANCE (DEC-531): o cliente que deve. */
+  client_first_name?: string | null;
   attendance_id?: string | null;
   created_at?: string | null;
   /** A quarta do pagamento (DEC-404); nulo no premio travado e na divida. */
@@ -232,11 +234,15 @@ export function textoDoPendente(p: Pendente): { titulo: string; detalhe: string 
   if (p.type === "DEBT") return { titulo: "Dívida com o app", detalhe: "até R$ 5 abatidos por serviço" };
   const quando = p.expected_on ? ` · paga ${diaDaSemanaEMes(p.expected_on)}` : "";
   if (p.type === "COUPON_REFUND") return { titulo: "Reembolso do cupom", detalhe: `serviço${quando}` };
+  // DEC-531: o "Não recebi". Quem deve e o cliente, nao o app: sem data de pagamento.
+  if (p.type === "ATTENDANCE") return { titulo: p.client_first_name?.trim() || "Cliente", detalhe: "serviço · o cliente ainda não pagou" };
+  // Tipo que o app nao conhece: pela origem, para um servico nao virar "Bonificação".
+  if (p.type !== "BONUS" && p.origin === "SERVICE") return { titulo: "Serviço", detalhe: `serviço${quando}` };
   // DEC-386: sem "em analise": travado ou a pagar, e "a receber"; toda bonificacao traz a campanha.
   return { titulo: p.campaign_name?.trim() || "Bonificação", detalhe: `bonificação${quando}` };
 }
 
-/** DEC-477: o que falta receber de servico (reembolso do cupom); a divida e saida e fica no Balanco. */
+/** DEC-477: o que falta receber de servico (reembolso do cupom e, na DEC-531, o que o cliente nao pagou); a divida e saida e fica no Balanco. */
 export function servicosAReceber(pendentes: Pendente[]): { total: number; itens: Pendente[] } {
   const itens = pendentes.filter((p) => p.origin === "SERVICE" && p.direction === "IN");
   return { itens, total: itens.reduce((n, p) => n + Math.round(num(p.amount) * 100), 0) / 100 };
