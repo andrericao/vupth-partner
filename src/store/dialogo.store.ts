@@ -42,6 +42,8 @@ export type PedidoDialogo = {
    * e o Voltar do Android respondem FECHADO_PELO_X (-1).
    */
   fechar?: boolean;
+  /** Sem X: o Voltar do Android responde FECHADO_PELO_X (sair não é tocar no botão de cancelar). */
+  voltarSemResposta?: boolean;
 };
 
 /** O índice com que o X (e o Voltar, quando há X) responde. */
@@ -55,6 +57,7 @@ export type DialogoNaTela = {
   tipo?: TipoDeDialogo;
   selo?: string;
   fechar?: boolean;
+  voltarSemResposta?: boolean;
   resolver: (indice: number) => void;
 };
 
@@ -109,6 +112,7 @@ export function abrirDialogo(pedido: PedidoDialogo): Promise<number> {
       tipo: tipoValido(pedido.tipo) ? pedido.tipo : undefined,
       selo: pedido.selo,
       fechar: pedido.fechar,
+      voltarSemResposta: pedido.voltarSemResposta,
       resolver: resolve,
     });
   });

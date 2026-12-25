@@ -133,6 +133,29 @@ export function confirmar(texto: Texto, deps: Deps = {}): Promise<boolean> {
 }
 
 /**
+ * recebido-salvo-nao-recebi (DEC-531): `confirmar()` em que sair sem responder (o Voltar do Android)
+ * NAO vale como o botao de cancelar: devolve null. Sem o DialogoVupth, e o `confirmar()` normal.
+ */
+export async function confirmarOuSair(texto: Texto, deps: Deps = {}): Promise<boolean | null> {
+  const plataforma = deps.plataforma ?? Platform.OS;
+  const hostMontado = deps.hostMontado ?? (() => useDialogoStore.getState().hostMontado);
+  if (plataforma === "web" || !hostMontado()) return confirmar(texto, deps);
+  const i = await (deps.dialogoImpl ?? abrirDialogo)({
+    titulo: texto.titulo,
+    mensagem: texto.mensagem,
+    linhas: texto.linhas,
+    tipo: texto.tipo,
+    selo: texto.selo,
+    voltarSemResposta: true,
+    botoes: [
+      { texto: texto.cancelar ?? "Cancelar", estilo: "cancel" },
+      { texto: texto.confirmar ?? "Confirmar", estilo: texto.destrutivo ? "destructive" : "default" },
+    ],
+  });
+  return i === 1 ? true : i === 0 ? false : null;
+}
+
+/**
  * `confirmar()` com um terceiro botao, "Saiba mais" (guia de texto curto): a
  * frase fica curta e a explicacao mora no Suporte. "Saiba mais" NAO confirma
  * nem cancela a acao: abre o link e a pergunta continua valendo (resolve
