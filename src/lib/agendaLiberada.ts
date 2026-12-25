@@ -4,6 +4,7 @@
 // mostra quem entra junto, com a opcao de recusar alguem.
 import { api } from "@lib/api";
 import { gravarItem, lerItem } from "@lib/armazenamentoOpcional";
+import { horaComFuso } from "@lib/fusoDaLoja";
 import { isoDate } from "@lib/time";
 import type { CutRequestResponse } from "@lib/types";
 import type { Mes } from "@lib/mesDaAgenda";
@@ -94,12 +95,10 @@ export async function primeiraAberturaDoDia(hoje: Date = new Date()): Promise<bo
 }
 
 /** "Ana às 14:00" — o horario do pedido; sem horario, so o nome. */
-export function quemEHora(req: Pick<CutRequestResponse, "client_name" | "desired_time">): string {
+export function quemEHora(req: Pick<CutRequestResponse, "client_name" | "desired_time" | "time_zone">): string {
   const nome = req.client_name?.trim() || "Cliente";
-  const d = req.desired_time ? new Date(req.desired_time) : null;
-  if (!d || Number.isNaN(d.getTime())) return nome;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${nome} às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const hora = horaComFuso(req.desired_time, req.time_zone);
+  return hora ? `${nome} às ${hora}` : nome;
 }
 
 export type PerguntasDoAceite = {

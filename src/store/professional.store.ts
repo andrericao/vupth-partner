@@ -92,10 +92,27 @@ export type ProfessionalReport = {
   pending_debt_total?: number | null;
   pending_debt_simulated_total?: number | null;
   cuts?: CorteDoRelatorio[] | null;
+  /** valor-mostrado-e-o-da-rota (DEC-479): a conta de todos os concluidos do periodo, pronta. */
+  parcels_total?: ParcelasDoServidor | null;
   /** DEC-127: os saldos compensados do periodo (a receber do app, a pagar ao app, o liquido). */
   to_receive_total?: number | null;
   to_pay_total?: number | null;
   net_total?: number | null;
+};
+
+/** As parcelas de um atendimento, ou do periodo, calculadas pelo servidor (DEC-479, contrato de 24/12). */
+export type ParcelasDoServidor = {
+  client_total: number;
+  receives: number;
+  gateway_fee: number;
+  app_fee: number;
+  rounding_fee: number;
+  /** O preco inteiro dos servicos de preco antigo: a parte do profissional nao foi guardada. */
+  without_split_value: number;
+  without_split_count: number;
+  penalty: number;
+  fit_in_extra: number;
+  discount: number;
 };
 
 /** Para quem vai cada parcela (Backend 91da259). */
@@ -125,6 +142,8 @@ export type ComposicaoDoCorte = {
 };
 
 export type CorteDoRelatorio = {
+  /** DEC-479: as parcelas prontas. Ausente em backend antigo. */
+  parcels?: ParcelasDoServidor | null;
   attendance_id: string;
   finished_at?: string | null;
   total_value?: number | null;

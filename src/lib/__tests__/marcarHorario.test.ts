@@ -24,7 +24,7 @@ describe("montarHorario", () => {
     expect(maskDiaMes("1512x")).toBe("15/12");
   });
 
-  it("monta o instante no relogio do aparelho; janeiro marcado em dezembro e do ano seguinte", () => {
+  it("monta o instante no relogio da loja; janeiro marcado em dezembro e do ano seguinte", () => {
     expect(montarHorario("15/12", "14:30", agora)).toEqual({ iso: new Date(2026, 11, 15, 14, 30).toISOString() });
     expect(montarHorario("05/01", "09:00", agora)).toEqual({ iso: new Date(2027, 0, 5, 9, 0).toISOString() });
   });
@@ -112,5 +112,28 @@ describe("lista de agendados (90 dias)", () => {
     expect(
       agendadoDaIntencao({ id: "i", estimatedStartTime: "e", booked_by_professional: true, client_phone: "t" })
     ).toMatchObject({ scheduledTime: "e", booked_by_professional: true, client_phone: "t", services: [] });
+  });
+});
+
+// fuso-da-loja (DEC-519): celular em Brasilia, loja em Manaus (1 h a menos).
+describe("marcar na loja de outro fuso", () => {
+  const MANAUS = "America/Manaus";
+
+  it("23:30 e 00:30 são as da loja", () => {
+    expect(montarHorario("15/12", "23:30", agora, MANAUS)).toEqual({ iso: "2026-12-16T03:30:00.000Z" });
+    expect(montarHorario("16/12", "00:30", agora, MANAUS)).toEqual({ iso: "2026-12-16T04:30:00.000Z" });
+  });
+
+  it("à 00:15 do celular, 23:30 da véspera ainda dá para marcar na loja", () => {
+    const viradaDoAno = new Date("2027-01-01T03:15:00Z"); // 23:15 de 31/12 em Manaus
+    expect(montarHorario("31/12", "23:30", viradaDoAno, MANAUS)).toEqual({ iso: "2027-01-01T03:30:00.000Z" });
+    expect(montarHorario("31/12", "23:00", viradaDoAno, MANAUS)).toEqual({ erro: "Esse horário já passou." });
+    expect(montarHorario("01/01", "00:30", viradaDoAno, MANAUS)).toEqual({ iso: "2027-01-01T04:30:00.000Z" });
+  });
+
+  it("o conflito mostra as duas horas", () => {
+    expect(textoDoConflito([{ type: "APPOINTMENT", start: "2026-12-15T18:00:00Z", client_name: "Ana" }], MANAUS)).toBe(
+      "Já há Ana às 14:00 (horário da loja) · 15:00 no seu celular."
+    );
   });
 });

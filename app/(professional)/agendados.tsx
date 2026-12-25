@@ -1,4 +1,5 @@
 import { View, Text, ScrollView, RefreshControl, Pressable, Alert } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
@@ -68,9 +69,12 @@ export default function AgendadosScreen() {
               {d.itens.map((i) => (
                 <View key={i.id} testID="agendado" className="bg-vupth-surface rounded-card px-4 py-3 flex-row justify-between">
                   <View className="flex-1 pr-3">
-                    <Text className="font-heading text-sm text-vupth-textPrimary">
-                      {horaDoAgendado(i)} · {i.clientName}
-                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text className="font-heading text-sm text-vupth-textPrimary shrink">
+                        {horaDoAgendado(i)} · {i.clientName}
+                      </Text>
+                      <InfoDoFuso instante={i.scheduledTime} fuso={i.time_zone} />
+                    </View>
                     <Text className="font-body text-xs text-vupth-textSecondary mt-0.5">
                       {(i.services ?? []).map((s) => s.customName).filter(Boolean).join(", ")}
                     </Text>

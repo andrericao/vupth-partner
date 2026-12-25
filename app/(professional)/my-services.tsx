@@ -27,7 +27,8 @@ import { mascaraMinutos, lerMinutos, MINUTOS_PADRAO, rotuloDoTempo } from "@lib/
 
 import {
   calculatePricing,
-  getAbsorptionOptions,
+  absorcaoNaTela,
+  opcoesQueMudamOPreco,
   voceRecebeDoPreco,
   type PricingResult,
 } from "@lib/pricing";
@@ -89,7 +90,7 @@ function PreviaDePreco({
       <Text className="font-heading text-vupth-textSecondary mb-3">Politica de preco (preview)</Text>
 
       <Text className="font-body text-xs text-vupth-textSecondary mb-2">
-        Quem absorve as Taxas Vupth (6%)?
+        Quem absorve as Taxas Vupth?
       </Text>
 
       <View className="flex-row flex-wrap gap-1 mb-3">
@@ -187,7 +188,7 @@ export default function MyServicesScreen() {
   const [editName, setEditName] = useState("");
   const [editMinutes, setEditMinutes] = useState("");
   const [editPrice, setEditPrice] = useState("");
-  const [editAbsorption, setEditAbsorption] = useState(0);
+  const [editAbsorcaoEscolhida, setEditAbsorption] = useState(0);
   const [isEditSaving, setIsEditSaving] = useState(false);
 
   const [showForm, setShowForm] = useState(false);
@@ -206,7 +207,7 @@ export default function MyServicesScreen() {
     setEditMinutes("");
     setMinutes(String(MINUTOS_PADRAO));
   });
-  const [absorption, setAbsorption] = useState(0);
+  const [absorcaoEscolhida, setAbsorption] = useState(0);
   const [nameInvalid, setNameInvalid] = useState(false);
   const [priceInvalid, setPriceInvalid] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -219,12 +220,15 @@ export default function MyServicesScreen() {
   const filteredTypes = tiposDaEspecialidade(professional?.specialty);
 
   const priceNum = unmaskMoney(price);
-  const absorptionOptions = getAbsorptionOptions(priceNum);
+  const absorptionOptions = opcoesQueMudamOPreco(priceNum);
+  // DEC-494: mudou o valor, a escolha que sumiu vira a equivalente. Mostra e grava a mesma.
+  const absorption = absorcaoNaTela(priceNum, absorcaoEscolhida);
   const pricing = priceNum > 0 ? calculatePricing(priceNum, absorption) : null;
 
   // Edicao: mesmo modelo de preco do cadastro (preview da formula + ,90).
   const editPriceNum = unmaskMoney(editPrice);
-  const editAbsorptionOptions = getAbsorptionOptions(editPriceNum);
+  const editAbsorptionOptions = opcoesQueMudamOPreco(editPriceNum);
+  const editAbsorption = absorcaoNaTela(editPriceNum, editAbsorcaoEscolhida);
   const editPricing =
     editPriceNum > 0 ? calculatePricing(editPriceNum, editAbsorption) : null;
 
