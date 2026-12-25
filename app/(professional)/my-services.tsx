@@ -25,7 +25,7 @@ import { explicarPrecoDoServico } from "@lib/politicaDePreco";
 import { maskMoney, unmaskMoney } from "@lib/masks";
 import { corpoDoSplit, precoParaEditar } from "@lib/split";
 import { rotuloDoTempo } from "@lib/tempoDoServico";
-import { corpoDaAplicacao, faltaNosTempos, lerTempos, temposDoServico, TEMPOS_VAZIOS } from "@lib/tempoAgindo";
+import { corpoDosTempos, faltaNosTempos, lerTempos, temposDoServico, TEMPOS_VAZIOS } from "@lib/tempoAgindo";
 import { CHAVE_DO_DEIXAR_AGINDO, useRecurso } from "@lib/recursos";
 
 import {
@@ -266,6 +266,7 @@ export default function MyServicesScreen() {
     price: number;
     estimatedMinutes?: number;
     application_minutes?: number | null;
+    finishing_minutes?: number | null;
     base_price?: number | null;
     pro_receives?: number | null;
   }) => {
@@ -308,7 +309,7 @@ export default function MyServicesScreen() {
       await updateMyServiceItem(itemId, {
         customName: trimmed,
         estimatedMinutes: lidos.total,
-        ...(podeDeixarAgindo ? corpoDaAplicacao(lidos.aplicacao, tinhaAplicacao) : {}),
+        ...(podeDeixarAgindo ? corpoDosTempos(lidos, tinhaAplicacao) : {}),
         ...corpoDoSplit(editPriceNum, editAbsorption),
       });
       cancelEditItem();
@@ -373,7 +374,7 @@ export default function MyServicesScreen() {
     const finalPrice = split.price;
 
     try {
-      await addMyServiceItem(tipo, customName.trim(), split, lidos.total, lidos.aplicacao);
+      await addMyServiceItem(tipo, customName.trim(), split, lidos.total, lidos);
       Alert.alert("Serviço adicionado", `${customName.trim()} — ${formatarReais(finalPrice)}`);
       setShowForm(false);
       setServiceItemType("");

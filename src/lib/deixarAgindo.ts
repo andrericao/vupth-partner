@@ -1,6 +1,6 @@
 import type { AttendanceInQueue } from "@lib/types";
 
-// deixar-agindo (DEC-539 a 542): o produto age sozinho e o profissional atende outro. O cronômetro
+// deixar-agindo (DEC-539 a 556): o produto age sozinho e o profissional atende outro. O cronômetro
 // é a conta até `ends_at` e só lembra: chegar a zero não muda nada.
 type ComTempo = Pick<AttendanceInQueue, "status" | "processing" | "estimatedMinutes">;
 
@@ -11,8 +11,33 @@ const MAIS_DEPOIS_DA_REVISAO = 10;
 
 export const temTempoAgindo = (a: ComTempo | null | undefined) => !!a?.processing;
 
+export const emFinalizacao = (a: ComTempo | null | undefined) =>
+  a?.status === "IN_PROGRESS" && a.processing?.stage === "FINISHING";
+
 export const emRevisao = (a: ComTempo | null | undefined) =>
-  a?.status === "IN_PROGRESS" && (a.processing?.review_count ?? 0) > 0;
+  a?.status === "IN_PROGRESS" && !emFinalizacao(a) && (a.processing?.review_count ?? 0) > 0;
+
+/** Revisão ou finalização: uma por vez, e sem "Pausar" (DEC-542). */
+export const etapaAberta = (a: ComTempo | null | undefined): "revisão" | "finalização" | null =>
+  emFinalizacao(a) ? "finalização" : emRevisao(a) ? "revisão" : null;
+
+/** Quem já agiu e tem finalização: "Finalizar" pergunta se ela começa agora. */
+export const perguntaDaFinalizacao = (a: ComTempo) =>
+  !!a.processing?.finishing_minutes && (a.status === "PROCESSING" || emRevisao(a));
+
+/** O menor tempo primeiro (DEC-548). */
+export function porTempo<T extends ComTempo>(lista: T[]): T[] {
+  const fim = (a: T) => new Date(a.processing?.ends_at ?? NaN).getTime() || Infinity;
+  return [...lista].sort((a, b) => (fim(a) === fim(b) ? 0 : fim(a) - fim(b)));
+}
+
+/** De 0 a 1: quanto do tempo já passou. */
+export function parteQueAgiu(p: AttendanceInQueue["processing"], agoraMs: number): number {
+  const inicio = new Date(p?.started_at ?? NaN).getTime();
+  const fim = new Date(p?.ends_at ?? NaN).getTime();
+  if (agoraMs >= fim) return 1;
+  return fim > inicio ? Math.max(0, (agoraMs - inicio) / (fim - inicio)) : 0;
+}
 
 /** Minutos que faltam; zero ou negativo = já completou. Sem hora de fim: null. */
 export function minutosQueFaltam(fim: string | null | undefined, agoraMs: number): number | null {
@@ -35,15 +60,16 @@ export function textoDasRevisoes(quantas: number | null | undefined): string {
 /** O tempo que o "Deixar agindo" sugere: o do serviço, ou 10 depois de uma revisão. */
 export function tempoSugerido(a: ComTempo): number {
   if (emRevisao(a)) return MAIS_DEPOIS_DA_REVISAO;
-  const doServico = (a.estimatedMinutes ?? 0) - (a.processing?.application_minutes ?? 0);
+  const doServico = (a.estimatedMinutes ?? 0) - (a.processing?.application_minutes ?? 0) - (a.processing?.finishing_minutes ?? 0);
   return Math.min(MAXIMO, Math.max(PASSO_DO_TEMPO, doServico));
 }
 
 export const mudarTempo = (atual: number, delta: number) =>
   Math.min(MAXIMO, Math.max(PASSO_DO_TEMPO, atual + delta));
 
-/** A chave do cronômetro: cada revisão conta do zero. */
+/** A chave do cronômetro: cada revisão, e a finalização, conta do zero. */
 export function chaveDoCronometro(a: Pick<AttendanceInQueue, "id"> & ComTempo): string {
+  if (emFinalizacao(a)) return `${a.id}.f`;
   return emRevisao(a) ? `${a.id}.r${a.processing!.review_count}` : a.id;
 }
 
@@ -53,4 +79,5 @@ export function revisaoAberta(error: any): string | null {
   return d?.code === "REVIEW_IN_PROGRESS" ? (d.client_name ?? "outro cliente") : null;
 }
 
-export const avisoDeRevisaoAberta = (nome: string) => `Termine a revisão de ${nome} primeiro.`;
+export const avisoDeEtapaAberta = (nome: string, etapa: "revisão" | "finalização" = "revisão") =>
+  `Termine a ${etapa} de ${nome} primeiro.`;

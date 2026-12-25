@@ -59,6 +59,8 @@ type ServiceItem = {
   estimatedMinutes: number;
   /** Quanto do tempo ocupa o profissional (DEC-540); null = servico comum, ocupa tudo. */
   application_minutes?: number | null;
+  /** A parte final que tambem o ocupa (DEC-555); null = sem finalizacao. */
+  finishing_minutes?: number | null;
   /** Divisao gravada (contrato de 18/09). Nulos = servico legado, sem divisao. */
   pro_receives?: number | null;
   base_price?: number | null;
@@ -182,7 +184,7 @@ type ProfessionalState = {
     customName: string,
     split: SplitDoPreco,
     estimatedMinutes?: number,
-    applicationMinutes?: number | null
+    tempos?: { aplicacao: number | null; finalizacao: number }
   ) => Promise<any>;
   updateMyProfile: (changes: { name?: string; specialty?: string }) => Promise<void>;
   updateMyStatus: (status: "WORKING" | "ON_BREAK" | "OFF") => Promise<void>;
@@ -199,6 +201,7 @@ type ProfessionalState = {
       customName?: string;
       estimatedMinutes?: number;
       application_minutes?: number;
+      finishing_minutes?: number;
       clear_application_minutes?: true;
     } & Partial<SplitDoPreco>
   ) => Promise<void>;
@@ -316,7 +319,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
     await api.patch(`/affiliations/${affiliationId}/reject`);
   },
 
-  addMyServiceItem: async (serviceItemType, customName, split, estimatedMinutes, applicationMinutes) => {
+  addMyServiceItem: async (serviceItemType, customName, split, estimatedMinutes, tempos) => {
     const prof = get().professional;
     if (!prof) throw new Error("Professional not found");
 
@@ -327,7 +330,8 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
         customName,
         ...split,
         ...(estimatedMinutes ? { estimatedMinutes } : {}),
-        ...(applicationMinutes ? { application_minutes: applicationMinutes } : {}),
+        ...(tempos?.aplicacao ? { application_minutes: tempos.aplicacao } : {}),
+        ...(tempos?.aplicacao && tempos.finalizacao ? { finishing_minutes: tempos.finalizacao } : {}),
       }
     );
     return data;
