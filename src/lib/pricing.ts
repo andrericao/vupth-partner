@@ -141,3 +141,29 @@ export function calculatePricing(
     appFee: (preco - recebe - intermediario) / 100,
   };
 }
+
+/**
+ * so-opcoes-que-mudam-o-preco (DEC-494): de duas opcoes com o mesmo total ao cliente, a tela mostra
+ * so a que custa menos ao profissional. Ex.: em R$ 50,00, 75 e 100% dao R$ 50,90; fica a de 75%.
+ */
+export function opcoesQueMudamOPreco(digitado: number): number[] {
+  const vistos = new Set<number>();
+  return getAbsorptionOptions(digitado).filter((pct) => {
+    const { clientPrice } = calculatePricing(digitado, pct);
+    if (vistos.has(clientPrice)) return false;
+    vistos.add(clientPrice);
+    return true;
+  });
+}
+
+/**
+ * A opcao marcada na tela: nunca uma escondida. A que sumiu vira a de mesmo total ao cliente; sem
+ * nenhuma igual (o valor mudou de faixa), a mais proxima, e no empate a que custa menos a ele.
+ */
+export function absorcaoNaTela(digitado: number, escolhida: number): number {
+  const opcoes = opcoesQueMudamOPreco(digitado);
+  if (opcoes.includes(escolhida)) return escolhida;
+  const { clientPrice } = calculatePricing(digitado, escolhida);
+  const igual = opcoes.find((pct) => calculatePricing(digitado, pct).clientPrice === clientPrice);
+  return igual ?? opcoes.reduce((a, b) => (Math.abs(b - escolhida) < Math.abs(a - escolhida) ? b : a));
+}

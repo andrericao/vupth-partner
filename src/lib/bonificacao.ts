@@ -19,6 +19,8 @@ export type Calculo = {
   received_amount?: number | null;
   /** pro_receives - received_amount: positivo, o app lhe deve ("a receber"); negativo, ele deve ao app ("a pagar"). */
   net_to_professional?: number | null;
+  /** O valor cheio, corte + multa, pronto (DEC-479); ausente em Backend antigo. */
+  full_amount?: number | null;
 };
 
 export const FLAG_COM_DESCONTO = "PAGAMENTO COM DESCONTO";
@@ -114,7 +116,7 @@ export async function perguntarValorRecebido(
   const calculo = await (deps.buscar ?? buscarCalculo)(attendanceId);
   if (!calculo) return undefined;
   const comDesconto = num(calculo.client_pays) ?? 0;
-  const cheio = (num(calculo.list_price) ?? 0) + (num(calculo.penalties) ?? 0);
+  const cheio = num(calculo.full_amount) ?? (num(calculo.list_price) ?? 0) + (num(calculo.penalties) ?? 0);
   if (cheio <= comDesconto) return undefined;
   const escolha = await (deps.perguntar ?? abrirDialogo)({
     titulo: "Quanto o cliente pagou?",

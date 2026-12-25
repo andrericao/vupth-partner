@@ -8,6 +8,7 @@ import { confirmar } from "@lib/confirmar";
 import { formatarReais } from "@lib/dinheiro";
 import { useProfessionalStore } from "@store/professional.store";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
+import { sumiu } from "../test-utils/sumiu";
 
 // faltas-de-teste-da-varredura (DEC-481): Meus serviços. A store é a de verdade; só a rede é falsa,
 // para conferir que o preço MOSTRADO é o ENVIADO.
@@ -96,7 +97,7 @@ describe("Meus serviços: novo serviço", () => {
       "/professional-queue/p1/add-service-items",
       expect.objectContaining({ customName: "Corte novo", estimatedMinutes: 45, price, pro_receives, base_price: 30 })
     );
-    await waitFor(() => expect(screen.queryByTestId("service-price")).toBeNull());
+    await sumiu(() => screen.queryByTestId("service-price"));
   });
 
   it("recusado pelo servidor: avisa, e o que foi digitado fica", async () => {
@@ -151,7 +152,7 @@ describe("Meus serviços: editar e remover", () => {
         base_price: 30,
       })
     );
-    await waitFor(() => expect(screen.queryByTestId("edit-service-price")).toBeNull());
+    await sumiu(() => screen.queryByTestId("edit-service-price"));
   });
 
   it("edição recusada: avisa e continua aberta", async () => {
