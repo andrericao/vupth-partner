@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, ScrollView, Pressable, Alert, KeyboardAvoidingView, Platform } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { NwButton } from "@components/nw/Button";
 import { NwInput } from "@components/nw/Input";
@@ -179,6 +180,17 @@ export default function SettingsAccountScreen() {
     setEditing(field);
   };
 
+  // A tela fica montada nas abas: sem isto, o "Atualizar" do CPF e a linha do apelido so abriam o
+  // campo na primeira visita.
+  const focado = useIsFocused();
+  useEffect(() => {
+    if (!focado) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (editar === "cpf" || (editar === "nickname" && professional)) startEdit(editar);
+    // so ao chegar na tela; o resto muda enquanto a pessoa digita.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focado, editar]);
+
   const cancelEdit = () => {
     setEditing(null);
     setFieldError(null);
@@ -205,7 +217,7 @@ export default function SettingsAccountScreen() {
   const handleSaveName = async () => {
     const value = name.trim();
     if (value.length < 2) {
-      setFieldError("Informe um nome valido.");
+      setFieldError("Informe um nome válido.");
       return;
     }
     setFieldError(null);
@@ -318,7 +330,7 @@ export default function SettingsAccountScreen() {
   const handleSaveEmail = async () => {
     const value = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      setFieldError("Informe um e-mail valido.");
+      setFieldError("Informe um e-mail válido.");
       return;
     }
     setFieldError(null);
