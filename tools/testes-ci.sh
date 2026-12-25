@@ -43,13 +43,13 @@ npx tsc --noEmit
 
 if [[ -z "$BASE" ]]; then
   passo "3/4  testes + cobertura (jest, completo)"
-  npx jest --ci --coverage --bail --passWithNoTests --cacheDirectory /tmp/jest-cache
+  npx jest --ci --coverage --bail --passWithNoTests --cacheDirectory "${TMPDIR:-/tmp}/jest-cache"
 
   passo "4/4  config (expo-doctor)"
   npx expo-doctor
 else
   passo "3/4  testes afetados desde $BASE (jest --changedSince)"
-  npx jest --ci --bail --passWithNoTests --cacheDirectory /tmp/jest-cache --changedSince "$BASE"
+  npx jest --ci --bail --passWithNoTests --cacheDirectory "${TMPDIR:-/tmp}/jest-cache" --changedSince "$BASE"
 
   if git diff --name-only "$BASE"...HEAD | grep -qE '^(package(-lock)?\.json|app\.(json|config\.(js|ts))|eas\.json)$'; then
     passo "4/4  config (expo-doctor): dependencia ou config mudou"
