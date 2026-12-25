@@ -68,8 +68,8 @@ describe("premiosPendentes e linhaDoPremio", () => {
     expect(tela).toContain("itens={pendFiltrados.premios}");
     expect(tela).toContain("pendFiltrados.pagamentos.length === 0 && pendFiltrados.premios.length === 0");
     // "Ver o dia": o Historico naquele dia
-    expect(tela).toMatch(/onVerDia=\{\(iso\) => \{\s*setDiaEscolhido\(new Date\(iso\)\);\s*setPeriod\("day"\);\s*setAba\("historico"\);/);
-    expect(tela).toContain("useRelatorioDoPeriodo(\"profissional\", professional?.id, period, fetchMyReport, diaEscolhido)");
-    expect(tela).toContain("paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined)");
+    expect(tela).toMatch(/onVerDia=\{\(iso\) => \{\s*setDiaEscolhido\(hojeDaLoja\(data\?\.time_zone, new Date\(iso\)\)\);\s*setPeriod\("day"\);\s*setAba\("historico"\);/);
+    expect(tela).toContain("useRelatorioDoPeriodo(\"profissional\", professional?.id, period, fetchMyReport, diaDoPeriodo)");
+    expect(tela).toContain("paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? hoje())");
   });
 });
