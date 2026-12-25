@@ -40,7 +40,7 @@ export function AvisoDeEncaixe({
         </Text>
       </View>
       {pedidos.length > 1 ? (
-        <View className="min-w-6 h-6 px-1.5 rounded-full bg-vupth-onAccentPeach items-center justify-center">
+        <View className="min-w-6 min-h-6 px-1.5 rounded-full bg-vupth-onAccentPeach items-center justify-center">
           <Text testID="aviso-de-encaixe-quantos" className="font-heading text-xs text-vupth-accentPeach">
             {pedidos.length}
           </Text>

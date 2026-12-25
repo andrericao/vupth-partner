@@ -259,7 +259,7 @@ const QueueRow = memo(function QueueRow({
     >
       <View className="flex-row items-center gap-2">
         <View
-          className={`w-6 h-6 rounded-full items-center justify-center ${
+          className={`min-w-6 min-h-6 rounded-full items-center justify-center ${
             isFirst ? "bg-vupth-selecionado" : "bg-vupth-surface"
           }`}
         >
