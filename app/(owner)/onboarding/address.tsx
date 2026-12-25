@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -47,6 +47,8 @@ export default function AddressScreen() {
   // Com o id do endereco salvo, corrigir e PATCH (o POST cria outro endereco).
   // So quando o backend o expoe no address embutido.
   const [addressId, setAddressId] = useState<string | null>(null);
+  // O endereco salvo ja foi lido? Sem isso, "sem id" nao quer dizer "sem endereco".
+  const lido = useRef(false);
 
   const usarMinhaLocalizacao = async () => {
     setLocalizando(true);
@@ -114,8 +116,10 @@ export default function AddressScreen() {
     let active = true;
     Promise.all([fetchEstablishmentById(establishment.id), pontoJaMarcado(establishment.id)])
       .then(([detail, jaMarcado]) => {
+        if (!active) return;
+        lido.current = true;
         const a = detail?.address;
-        if (!active || !a) return;
+        if (!a) return;
         if (a.street) setStreet(a.street);
         if (a.number) setNumber(a.number);
         if (a.complement) setComplement(a.complement);
@@ -184,8 +188,13 @@ export default function AddressScreen() {
         zipCode: unmask(zipCode),
         ...(coordenada ?? {}),
       };
-      const salvo = addressId
-        ? await updateAddress(establishment.id, addressId, endereco)
+      // A leitura da abertura falhou (ou ainda nao voltou): confere antes, senao o POST criaria
+      // um segundo endereco. Se falhar de novo, cai no erro e nada e gravado.
+      const id = lido.current
+        ? addressId
+        : (await fetchEstablishmentById(establishment.id))?.address?.addressId ?? null;
+      const salvo = id
+        ? await updateAddress(establishment.id, id, endereco)
         : await addAddress(establishment.id, endereco);
       // Salvou com o GPS ("Usar minha localização"): o ponto esta marcado.
       if (coordenada) await marcarPonto(establishment.id);
@@ -243,7 +252,7 @@ export default function AddressScreen() {
               onChangeText={handleCepChange}
               keyboardType="number-pad"
               maxLength={9}
-              error={isInvalid ? "CEP inválido" : ""}
+              error={isInvalid && zipCode && unmask(zipCode).length !== 8 ? "CEP inválido" : ""}
             />
 
             {cepLoading && (
@@ -260,7 +269,7 @@ export default function AddressScreen() {
               placeholder="Rua de exemplo"
               value={street}
               onChangeText={setStreet}
-              error={isInvalid ? "Campo obrigatório" : ""}
+              error={isInvalid && !street.trim() ? "Campo obrigatório" : ""}
             />
 
             <NwInput
@@ -269,7 +278,7 @@ export default function AddressScreen() {
               value={number}
               onChangeText={setNumber}
               keyboardType="numeric"
-              error={isInvalid ? "Campo obrigatório" : ""}
+              error={isInvalid && !number.trim() ? "Campo obrigatório" : ""}
             />
 
             <NwInput
@@ -284,7 +293,7 @@ export default function AddressScreen() {
               placeholder="Bairro"
               value={neighborhood}
               onChangeText={setNeighborhood}
-              error={isInvalid ? "Campo obrigatório" : ""}
+              error={isInvalid && !neighborhood.trim() ? "Campo obrigatório" : ""}
             />
 
             <NwInput
@@ -292,7 +301,7 @@ export default function AddressScreen() {
               placeholder="Cidade"
               value={city}
               onChangeText={setCity}
-              error={isInvalid ? "Campo obrigatório" : ""}
+              error={isInvalid && !city.trim() ? "Campo obrigatório" : ""}
             />
 
             <NwInput
@@ -302,7 +311,7 @@ export default function AddressScreen() {
               onChangeText={setState}
               autoCapitalize="characters"
               maxLength={2}
-              error={isInvalid ? "Campo obrigatório" : ""}
+              error={isInvalid && !state.trim() ? "Campo obrigatório" : ""}
             />
 
             <NwButton

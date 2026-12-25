@@ -23,7 +23,7 @@ import {
 } from "@lib/cutRequests";
 import { avisar, confirmar, escolherOpcao } from "@lib/confirmar";
 import { aceitarComRecusas, buscarPreviaDoAceite, perguntarQuemEntra } from "@lib/agendaLiberada";
-import { hhmmFromIso } from "@lib/time";
+import { horaComFuso } from "@lib/fusoDaLoja";
 import { getApiErrorMessage } from "@lib/api";
 import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
@@ -95,7 +95,7 @@ export default function CutRequestsScreen() {
       if (agendado) {
         await avisar({
           titulo: "Agendado",
-          mensagem: `${quandoOClienteQuer(pedido!.desired_time, nowMs).replace(/^Quer/, "Fica agendado para")}.`,
+          mensagem: `${quandoOClienteQuer(pedido!.desired_time, nowMs, pedido!.time_zone).replace(/^Quer/, "Fica agendado para")}.`,
         });
       }
       // Sem Date.now() aqui (react-hooks/purity barra fora do queryFn): o
@@ -129,10 +129,10 @@ export default function CutRequestsScreen() {
         <View className="flex-1 pb-12 px-4">
           <ScreenHeader
             title="Solicitações"
+            topo={<PerfilAtual perfil="profissional" />}
             subtitle="Sem resposta, o pedido é negado sozinho."
             onBack={() => router.back()}
           />
-          <PerfilAtual perfil="profissional" trocar={false} />
   
           <View className="gap-3">
             {/* PAR-8 (mockup do encaixe): o pedido abre a tela dele, com o apoio a decisao. */}
@@ -155,7 +155,7 @@ export default function CutRequestsScreen() {
                 const who = cutRequestClientName(req);
                 const services = cutRequestServices(req.service_item_ids, myServices);
                 const total = cutRequestTotal(req.service_item_ids, myServices);
-                const time = hhmmFromIso(req.created_at);
+                const time = horaComFuso(req.created_at, req.time_zone);
                 const busy = busyId === req.id;
   
                 return (
@@ -194,7 +194,7 @@ export default function CutRequestsScreen() {
                       testID="encaixe-quando"
                       className="font-body text-sm text-vupth-textPrimary"
                     >
-                      {quandoOClienteQuer(req.desired_time, nowMs)}
+                      {quandoOClienteQuer(req.desired_time, nowMs, req.time_zone)}
                     </Text>
 
                     {time && (

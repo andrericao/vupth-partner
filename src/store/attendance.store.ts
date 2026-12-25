@@ -34,7 +34,7 @@ type AttendanceState = {
    * (page de 0). A pagina 0 troca a lista; as seguintes acrescentam. Backend
    * sem paginacao devolve o array inteiro — vira uma pagina so, sem proxima.
    */
-  fetchHistoryPage: (params: Record<string, string>, page: number) => Promise<{ hasNext: boolean }>;
+  fetchHistoryPage: (params: Record<string, string>, page: number) => Promise<{ hasNext: boolean; /** Outra busca comecou depois desta: ignorar. */ velha?: boolean }>;
   /**
    * O atendimento que o backend devolveu no `start`, guardado como REDE.
    *
@@ -70,6 +70,8 @@ type AttendanceState = {
   fetchCutRequests: () => Promise<CutRequestResponse[]>;
   reset: () => void;
 };
+
+let buscaDoHistorico = 0;
 
 export const useAttendanceStore = create<AttendanceState>((set) => ({
   atendimentoIniciado: null,
@@ -119,11 +121,21 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
   },
 
   fetchHistoryPage: async (params, page) => {
-    const { data } = await api.get("/attendances", { params: { ...params, page, size: PAGINA_DO_HISTORICO } });
-    const items: AttendanceHistoryItem[] = Array.isArray(data) ? data : (data?.items ?? []);
-    const hasNext = !Array.isArray(data) && !!data?.hasNext;
-    set((s) => ({ history: page === 0 ? items : [...s.history, ...items] }));
-    return { hasNext };
+    // resposta-velha-troca-a-lista (DEC-488): a pagina 0 comeca uma busca nova. O que chegar de uma
+    // busca anterior (outro periodo ou filtro) e descartado, inclusive o erro.
+    if (page === 0) buscaDoHistorico += 1;
+    const minha = buscaDoHistorico;
+    try {
+      const { data } = await api.get("/attendances", { params: { ...params, page, size: PAGINA_DO_HISTORICO } });
+      if (minha !== buscaDoHistorico) return { hasNext: false, velha: true };
+      const items: AttendanceHistoryItem[] = Array.isArray(data) ? data : (data?.items ?? []);
+      const hasNext = !Array.isArray(data) && !!data?.hasNext;
+      set((s) => ({ history: page === 0 ? items : [...s.history, ...items] }));
+      return { hasNext };
+    } catch (error) {
+      if (minha !== buscaDoHistorico) return { hasNext: false, velha: true };
+      throw error;
+    }
   },
 
   startAttendance: async (attendanceId, corpo) => {

@@ -75,6 +75,7 @@
     "typescript": "~5.9.2"
   },
   "jest": {
+    "globalSetup": "<rootDir>/src/test-utils/fusoDosTestes.js",
     "preset": "jest-expo",
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|react-navigation|@react-navigation/.*|@tanstack/.*|zustand|expo-router|expo-secure-store|expo-font|expo-status-bar|nativewind|react-native-css-interop|decode-uri-component)"

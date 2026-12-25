@@ -931,8 +931,8 @@ export default function ProfessionalQueueScreen() {
         <ScreenHeader
           title="Fila"
           marca
+          topo={<PerfilAtual perfil="profissional" />}
         />
-        <PerfilAtual perfil="profissional" />
         <View className="mt-4">
           <BlocoBloqueio
             titulo="Você ainda não tem fila"
@@ -970,6 +970,7 @@ export default function ProfessionalQueueScreen() {
           <ScreenHeader
             title="Fila"
             marca
+            topo={<PerfilAtual perfil="profissional" />}
             action={
               <View className="flex-row items-center gap-2">
               {/* DS3 — a pilula do proprio status. Ate aqui o `work_status` so
@@ -1044,7 +1045,6 @@ export default function ProfessionalQueueScreen() {
             }
           />
   
-          <PerfilAtual perfil="profissional" />
           <AvisoCienciaDePreco />
           <AvisoDeAgenda />
           <FaixaCpfPendente />

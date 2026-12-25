@@ -9,7 +9,7 @@ appId: ${APP_ID}
       EMAIL: ${EMAIL}
     label: "PJ1.01 · entra como ${EMAIL}"
 # Conta dono + profissional (loja solo) abre na visao de dono (Inicio, Filas,
-# Menu): troca pelo Menu > "Atender como profissional" (Client, f6d319d).
+# Menu): troca pelo rodape, em Trocar perfil (DEC-516).
 - extendedWaitUntil:
     visible:
       id: "(aba-fila|aba-menu)"
@@ -25,8 +25,7 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           waitToSettleTimeoutMs: 3000
-          id: "aba-menu"
-      - tapOn: "Atender como profissional"
+          id: "trocar-de-perfil"
     label: "PJ1.02b · na visao de dono, troca para a de profissional"
 - extendedWaitUntil:
     visible:

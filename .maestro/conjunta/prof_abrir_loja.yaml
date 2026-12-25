@@ -1,6 +1,6 @@
 # O profissional abre a propria loja pelo Perfil (abrir-meu-estabelecimento).
-# env: DONO (nome do dono), LOJA_NOVA, ESCOLHA (nova = Atender na loja nova;
-# atual = Continuar na loja atual). Sem loja, o app vincula direto na nova.
+# env: DONO (nome do dono), LOJA_NOVA. O profissional chega sem loja (DEC-513): o app vincula
+# direto na nova, sem perguntar "Onde voce vai atender?".
 appId: ${APP_ID}
 ---
 - tapOn:
@@ -42,36 +42,6 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     text: "Criar estabelecimento"
     label: "PJ7.11 · toca em Criar estabelecimento"
-# conferencia-por-print (Andre, 10/10): a validacao visual da tela "Onde voce vai
-# atender?" (abrir-meu-estabelecimento) sai do teste a mao.
-- extendedWaitUntil:
-    visible: "Onde você vai atender?"
-    timeout: 30000
-    label: "PJ7.11a · espera Onde você vai atender?"
-- runFlow:
-    file: ../apoio/para_o_andre.yaml
-    env:
-      NOME: PJ7.11b_onde-voce-vai-atender
-      O_QUE: a tela Onde voce vai atender? (abrir-meu-estabelecimento)
-    label: "PJ7.11b · print para o Andre"
-- runFlow:
-    when:
-      true: ${ESCOLHA == 'nova'}
-    commands:
-      - extendedWaitUntil:
-          visible: "Onde você vai atender?"
-          timeout: 30000
-      - tapOn: "(Atender em .*|Atender na loja nova)"
-    label: "PJ7.12 · escolhe atender na loja nova"
-- runFlow:
-    when:
-      true: ${ESCOLHA == 'atual'}
-    commands:
-      - extendedWaitUntil:
-          visible: "Onde você vai atender?"
-          timeout: 30000
-      - tapOn: "Continuar na loja atual"
-    label: "PJ7.13 · escolhe continuar na loja atual"
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "PJ7.14 · fecha o aviso, se houver"

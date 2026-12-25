@@ -1,3 +1,4 @@
+import { horaComFuso, naLoja } from "@lib/fusoDaLoja";
 import type { CutRequestResponse } from "@lib/types";
 
 // Solicitacoes de corte (C2) — logica PURA da lista de pendentes.
@@ -189,20 +190,17 @@ const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
  */
 export function quandoOClienteQuer(
   desiredTime: string | null | undefined,
-  nowMs: number
+  nowMs: number,
+  fuso?: string | null
 ): string {
-  const d = desiredTime ? new Date(desiredTime) : null;
-  if (!d || Number.isNaN(d.getTime())) return "Quer assim que abrir";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const hora = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const hoje = new Date(nowMs);
-  hoje.setHours(0, 0, 0, 0);
-  const dia = new Date(d);
-  dia.setHours(0, 0, 0, 0);
-  const dias = Math.round((dia.getTime() - hoje.getTime()) / 86400000);
+  const quer = naLoja(desiredTime, fuso);
+  if (!quer) return "Quer assim que abrir";
+  const hora = horaComFuso(desiredTime, fuso);
+  const dia = Date.parse(quer.dia);
+  const dias = Math.round((dia - Date.parse(naLoja(nowMs, fuso)!.dia)) / 86400000);
   if (dias === 0) return `Quer hoje às ${hora}`;
   if (dias === 1) return `Quer amanhã às ${hora}`;
-  return `Quer ${DIAS[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)} às ${hora}`;
+  return `Quer ${DIAS[new Date(dia).getUTCDay()]}, ${quer.dia.slice(8, 10)}/${quer.dia.slice(5, 7)} às ${hora}`;
 }
 
 /** HH:MM local de um instante ISO. */
@@ -212,14 +210,7 @@ function hhmmLocal(iso: string): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** O dia (meia-noite local) de um instante, em ms. */
-function diaLocal(ms: number): number {
-  const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
-
-type PedidoComDia = { desired_time?: string | null; expires_at: string | null; agenda_requested?: boolean };
+type PedidoComDia = { desired_time?: string | null; expires_at: string | null; agenda_requested?: boolean; time_zone?: string | null };
 
 /**
  * texto-do-aceite (Backend aceite-vira-agendamento, ba38b81): o pedido para
@@ -230,8 +221,8 @@ type PedidoComDia = { desired_time?: string | null; expires_at: string | null; a
  */
 export function ehDeOutroDia(req: PedidoComDia, nowMs: number): boolean {
   if (req.desired_time) {
-    const quer = Date.parse(req.desired_time);
-    return Number.isFinite(quer) && diaLocal(quer) !== diaLocal(nowMs);
+    const quer = naLoja(req.desired_time, req.time_zone);
+    return !!quer && quer.dia !== naLoja(nowMs, req.time_zone)!.dia;
   }
   return req.expires_at === null;
 }

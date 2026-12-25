@@ -443,6 +443,37 @@ describe("attendance.store", () => {
       expect(useAttendanceStore.getState().history).toHaveLength(1);
     });
 
+    // Segura a primeira resposta ate a segunda chegar, como numa rede lenta.
+    const comRespostaPresa = () => {
+      let soltar: (r: [number, unknown]) => void = () => {};
+      mock.onGet("/attendances").replyOnce(() => new Promise((ok) => (soltar = ok as typeof soltar)));
+      return (r: [number, unknown]) => soltar(r);
+    };
+
+    it.each([
+      ["resposta", 200],
+      ["erro", 500],
+    ])("trocou o filtro: a %s da busca anterior, que chega depois, e descartada", async (_nome, status) => {
+      const soltar = comRespostaPresa();
+      const velha = useAttendanceStore.getState().fetchHistoryPage({ status: "CANCELLED" }, 0);
+      mock.onGet("/attendances").reply(200, envelope([{ ...HISTORY_RESPONSE[0], id: "novo" }], 0, true));
+      expect(await useAttendanceStore.getState().fetchHistoryPage({ status: "FINISHED" }, 0)).toEqual({ hasNext: true });
+
+      soltar([status, envelope([{ ...HISTORY_RESPONSE[0], id: "velho" }], 0, false)]);
+      expect(await velha).toEqual({ hasNext: false, velha: true });
+      expect(useAttendanceStore.getState().history.map((h) => h.id)).toEqual(["novo"]);
+    });
+
+    it("Carregar mais do filtro anterior nao acrescenta na lista nova", async () => {
+      const soltar = comRespostaPresa();
+      const mais = useAttendanceStore.getState().fetchHistoryPage({ status: "CANCELLED" }, 1);
+      mock.onGet("/attendances").reply(200, envelope([{ ...HISTORY_RESPONSE[0], id: "novo" }], 0, false));
+      await useAttendanceStore.getState().fetchHistoryPage({ status: "FINISHED" }, 0);
+      soltar([200, envelope([{ ...HISTORY_RESPONSE[0], id: "velho" }], 1, false)]);
+      expect(await mais).toEqual({ hasNext: false, velha: true });
+      expect(useAttendanceStore.getState().history.map((h) => h.id)).toEqual(["novo"]);
+    });
+
     it("envelope sem items vira lista vazia", async () => {
       mock.onGet("/attendances").reply(200, { page: 0, hasNext: false });
       await useAttendanceStore.getState().fetchHistoryPage({ professionalId: "p1" }, 0);

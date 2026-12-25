@@ -11,8 +11,10 @@ import { ExpedienteCard } from "@components/ExpedienteCard";
 import { StatCard } from "@components/brand/StatCard";
 import { avisoSemSplit } from "@lib/split";
 import { RelatorioDasLojas } from "@components/RelatorioDasLojas";
+import { BonificacaoDoDono } from "@components/LinhaDoRelatorio";
 import { NaoRealizadosCard } from "@components/NaoRealizadosCard";
 import { formatarReais } from "@lib/dinheiro";
+import { linhasPorProfissional } from "@lib/relatorioPorProfissional";
 
 type Period = Periodo;
 
@@ -46,17 +48,7 @@ export default function OwnerReportsScreen() {
   const totalInQueue = queue?.total_in_queue ?? 0;
   const availableProfs = queue?.available_professionals ?? 0;
 
-  // Breakdown do relatorio por profissional, indexado por id.
-  const revById = (report?.professionals ?? []).reduce<
-    Record<string, { revenue: number; attendances: number; netRevenue?: number | null }>
-  >(
-    (acc, p) => {
-      acc[p.id] = { revenue: p.revenue, attendances: p.attendances, netRevenue: p.netRevenue };
-      return acc;
-    },
-    {}
-  );
-  const liveProfs = queue?.professionals ?? [];
+  const porProfissional = linhasPorProfissional(queue?.professionals ?? [], report?.professionals ?? []);
 
   const periods: { key: Period; label: string }[] = [
     { key: "day", label: "Hoje" },
@@ -172,32 +164,30 @@ export default function OwnerReportsScreen() {
 
             <Text className="font-heading text-vupth-textSecondary mb-3">Por profissional</Text>
 
-            {liveProfs.length === 0 ? (
+            {porProfissional.length === 0 ? (
               <Text className="font-body text-vupth-textSecondary text-center mt-4">
                 Nenhum profissional vinculado
               </Text>
             ) : (
               <View className="gap-2">
-                {liveProfs.map((p) => {
-                  const r = revById[p.id] ?? { revenue: 0, attendances: 0 };
-                  return (
+                {porProfissional.map((p) => (
                     <View key={p.id} className="bg-vupth-surface p-4 rounded-card">
                       <View className="flex-row justify-between items-center">
                         <View className="flex-1">
                           <Text className="font-heading text-vupth-textPrimary">{p.name}</Text>
                           <Text className="font-body text-xs text-vupth-textSecondary">
-                            {nomeDaEspecialidade(p.specialty) || "Sem especialidade"}
+                            {p.fila ? nomeDaEspecialidade(p.specialty) || "Sem especialidade" : "Fora da fila da loja"}
                           </Text>
                         </View>
                         <View className="items-end">
                           <Text className="font-heading text-vupth-textPrimary">
-                            {formatarReais(r.revenue)}
+                            {formatarReais(p.revenue)}
                           </Text>
                           {/* O que o profissional recebeu, sem as Taxas Vupth
                               — a base da comissao. Rotulo a validar com o Design. */}
-                          {r.netRevenue != null && (
+                          {p.netRevenue != null && (
                             <Text className="font-body text-xs text-vupth-textSecondary">
-                              recebe {formatarReais(r.netRevenue)}
+                              recebe {formatarReais(p.netRevenue)}
                             </Text>
                           )}
                         </View>
@@ -206,26 +196,26 @@ export default function OwnerReportsScreen() {
                       <View className="flex-row gap-4 mt-3">
                         <View className="flex-1">
                           <Text className="font-body text-xs text-vupth-textSecondary">Na fila</Text>
-                          <Text className="font-heading text-vupth-textSecondary">{p.queue_count}</Text>
+                          <Text className="font-heading text-vupth-textSecondary">{p.fila?.naFila ?? "—"}</Text>
                         </View>
                         <View className="flex-1">
                           <Text className="font-body text-xs text-vupth-textSecondary">Espera</Text>
                           <Text className="font-heading text-vupth-textSecondary">
-                            {p.estimated_wait_minutes} min
+                            {p.fila ? `${p.fila.esperaMin} min` : "—"}
                           </Text>
                         </View>
                         <View className="flex-1">
                           <Text className="font-body text-xs text-vupth-textSecondary">Finalizados</Text>
-                          <Text className="font-heading text-vupth-textSecondary">{r.attendances}</Text>
+                          <Text className="font-heading text-vupth-textSecondary">{p.attendances}</Text>
                         </View>
                       </View>
                     </View>
-                  );
-                })}
+                ))}
               </View>
             )}
           </>
         )}
+        <BonificacaoDoDono />
       </View>
     </ScrollView>
   );
