@@ -70,7 +70,7 @@ import { motivoDoBloqueio, type AcaoDoAtendimento } from "@lib/motivoDoBloqueio"
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
 import { useDiaFechado } from "@hooks/useDiaFechado";
 import { useLiberarAgenda } from "@hooks/useLiberarAgenda";
-import { fechaFilaAoSair, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
+import { fechaFilaAoSair, fechouALojaJunto, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
@@ -538,6 +538,7 @@ export default function ProfessionalQueueScreen() {
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const aplicarAceitando = async (valor: boolean) => {
+    const antes = data?.open_status;
     try {
       // A porta de tras da mesma regra: abrir a fila estando "Fora" recriaria o
       // estado proibido. Abrir a fila implica estar em cena.
@@ -553,7 +554,7 @@ export default function ProfessionalQueueScreen() {
       const fresh = await refetch();
       // Fechar a fila sendo o ultimo dispara auto-OFF no backend => a loja
       // fecha (derivada). So da pra saber DEPOIS, comparando.
-      if (!valor && fresh.data?.open_status !== "OPEN") {
+      if (!valor && fechouALojaJunto(antes, fresh.data?.open_status)) {
         Alert.alert(
           "Loja fechada",
           "Você era o último — a fila e a loja foram fechadas para os clientes."
