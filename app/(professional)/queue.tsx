@@ -70,6 +70,7 @@ import { motivoDoBloqueio, type AcaoDoAtendimento } from "@lib/motivoDoBloqueio"
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
 import { useDiaFechado } from "@hooks/useDiaFechado";
 import { useLiberarAgenda } from "@hooks/useLiberarAgenda";
+import { textosDaFila } from "@lib/textosDaFila";
 import { fechaFilaAoSair, fechouALojaJunto, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
@@ -535,6 +536,7 @@ export default function ProfessionalQueueScreen() {
   const aceitandoNovos = professional?.accepting_new ?? true;
   const podeTrabalhar = useDiaFechado("queue");
   const agenda = useLiberarAgenda();
+  const textos = textosDaFila(!!agenda, waitingList.length);
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const aplicarAceitando = async (valor: boolean) => {
@@ -1129,7 +1131,7 @@ export default function ProfessionalQueueScreen() {
             <View className="mt-6 mb-2">
               <View className="flex-row items-center justify-between gap-2">
                 <Titulo nivel={2}>
-                  {waitingList.length > 0 ? `Lista de Espera (${waitingList.length})` : "Lista de Espera"}
+                  {textos.titulo}
                 </Titulo>
                 <NwButton
                   testID="adicionar-cliente-topo"
@@ -1239,7 +1241,7 @@ export default function ProfessionalQueueScreen() {
                 empurrava o texto pro meio da largura. */
             <EstadoVazio
               doodle="fila"
-              titulo="Nenhum cliente na fila"
+              titulo={textos.vazio}
               texto="Novos clientes aparecerão aqui automaticamente."
               className="mt-6"
             />

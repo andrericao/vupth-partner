@@ -3,12 +3,12 @@ import { renderWithProvider } from "../../test-utils/renderWithProvider";
 import { AceitandoNovos } from "../AceitandoNovos";
 
 describe("AceitandoNovos", () => {
-  it("mostra o rotulo curto, sem a legenda (ela virou dica de acessibilidade)", () => {
-    const { getByText, queryByText } = renderWithProvider(
+  it("mostra o rotulo curto e a legenda embaixo, como no mockup de dia fechado", () => {
+    const { getByText } = renderWithProvider(
       <AceitandoNovos aceitando onToggle={jest.fn()} />
     );
     getByText("Libera a fila");
-    expect(queryByText("Clientes novos podem entrar na fila.")).toBeNull();
+    getByText("Clientes novos podem entrar na fila.");
   });
 
   it("aberta: a dica diz que dá para entrar", () => {
@@ -39,7 +39,7 @@ describe("AceitandoNovos", () => {
       <AceitandoNovos aceitando soAgenda onToggle={jest.fn()} />
     );
     getByText("Liberar agenda");
-    expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe("Clientes novos podem agendar.");
+    expect(getByTestId("aceitando-novos").props.accessibilityHint).toBe("Clientes novos podem agendar para hoje.");
   });
 
   it("só agenda, fechada: a dica diz que quem já agendou continua (DEC-473)", () => {

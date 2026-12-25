@@ -20,28 +20,32 @@ type Props = {
 };
 
 // botoes-no-topo-da-fila (Andre, 22/10): a chave sobe para o topo da Fila; desde
-// o fila-cabecalho-corrigido (22/10) fica logo abaixo do titulo "Lista de Espera". Sem espaco para a legenda, ela vira dica de
-// acessibilidade (o que acontece com quem ja esta na fila continua dito).
+// o fila-cabecalho-corrigido (22/10) fica logo abaixo do titulo "Lista de Espera". A legenda volta a
+// aparecer embaixo da chave: esta no mockup de dia fechado, aprovado em 25/12 (DEC-533).
 export function AceitandoNovos({ aceitando, soAgenda = false, onToggle }: Props) {
   const { interruptor } = useTema();
   const rotulo = soAgenda ? "Liberar agenda" : "Libera a fila";
   const [aberta, fechada] = soAgenda ? [AGENDA_ABERTA, AGENDA_FECHADA] : [LEGENDA_ABERTA, LEGENDA_FECHADA];
+  const legenda = aceitando ? aberta : fechada;
   return (
-    <View className="flex-row items-center gap-2 self-start">
-      <Text className="font-heading text-xs text-vupth-textPrimary">{rotulo}</Text>
-      <Switch
-        testID="aceitando-novos"
-        value={aceitando}
-        onValueChange={onToggle}
-        accessibilityLabel={rotulo}
-        accessibilityHint={aceitando ? aberta : fechada}
-        {...interruptor}
-      />
+    <View>
+      <View className="flex-row items-center gap-2 self-start">
+        <Text className="font-heading text-xs text-vupth-textPrimary">{rotulo}</Text>
+        <Switch
+          testID="aceitando-novos"
+          value={aceitando}
+          onValueChange={onToggle}
+          accessibilityLabel={rotulo}
+          accessibilityHint={legenda}
+          {...interruptor}
+        />
+      </View>
+      <Text testID="aceitando-novos-legenda" className="font-body text-xs text-vupth-textSecondary">{legenda}</Text>
     </View>
   );
 }
 
 export const LEGENDA_ABERTA = "Clientes novos podem entrar na fila.";
 export const LEGENDA_FECHADA = "Fechada para clientes novos. Quem já está na fila continua.";
-export const AGENDA_ABERTA = "Clientes novos podem agendar.";
+export const AGENDA_ABERTA = "Clientes novos podem agendar para hoje.";
 export const AGENDA_FECHADA = "Fechada para clientes novos. Quem já agendou continua.";

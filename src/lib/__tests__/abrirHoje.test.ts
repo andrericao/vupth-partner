@@ -111,8 +111,10 @@ describe("antesDeTrabalhar", () => {
   });
 
   it("o texto segue o modo", () => {
-    expect(mensagemDoDiaFechado("QUEUE")).toContain("entrar na fila e agendar");
-    expect(mensagemDoDiaFechado("AGENDA_ONLY")).not.toContain("fila");
+    expect(mensagemDoDiaFechado("QUEUE")).toBe(
+      "Se você abrir, os clientes poderão entrar na fila e agendar para hoje."
+    );
+    expect(mensagemDoDiaFechado("AGENDA_ONLY")).toBe("Se você abrir, os clientes poderão agendar para hoje.");
   });
 
   it("sem resposta do Backend segue como antes", async () => {
