@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import InviteProfessionalScreen from "../../app/(owner)/(tabs)/invite-professional";
 import { confirmar } from "@lib/confirmar";
+import { sumiu } from "../test-utils/sumiu";
 
 // casos-de-teste-por-recurso (PAR-19, DEC-446): Vinculo → Convidar profissional (dono).
 // O Maestro 03 cobre o convite feliz no celular; aqui, a busca, os erros e o convite por e-mail.
@@ -177,7 +178,7 @@ describe("Convidar profissional — por e-mail", () => {
     fireEvent.press(await screen.findByTestId("convite-email-cancelar-c1"));
     await waitFor(() => expect(mockCancelEmail).toHaveBeenCalledWith("c1"));
     expect(confirmar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Cancelar convite", destrutivo: true }));
-    await waitFor(() => expect(screen.queryByText("bia@x.com")).toBeNull());
+    await sumiu(() => screen.queryByText("bia@x.com"));
   });
 
   it("Manter nao cancela; cancelar que falha alerta e recarrega", async () => {
