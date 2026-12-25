@@ -48,8 +48,7 @@ export default function EncaixeScreen() {
   return (
     <ScrollView className="flex-1 bg-vupth-background" contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       <View className="flex-1 pb-12 px-4">
-        <ScreenHeader title="Pedido de encaixe" onBack={() => router.navigate("/(professional)/queue" as any)} />
-        <PerfilAtual perfil="profissional" trocar={false} />
+        <ScreenHeader title="Pedido de encaixe" topo={<PerfilAtual perfil="profissional" />} onBack={() => router.navigate("/(professional)/queue" as any)} />
         {!ligado || (!isLoading && !pedido) ? (
           <EstadoVazio doodle="tempo" titulo="Pedido não encontrado" texto="Ele pode ter sido respondido ou cancelado." className="mt-4" />
         ) : pedido && !aberto ? (

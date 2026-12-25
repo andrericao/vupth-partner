@@ -468,9 +468,9 @@ export default function MyDayScreen() {
               pra caber no rodape. */}
           <ScreenHeader
             title="Seu dia"
+            topo={<PerfilAtual perfil="profissional" />}
             onBack={() => router.navigate("/(professional)/queue" as any)}
           />
-          <PerfilAtual perfil="profissional" trocar={false} />
 
           <CartaoDoSaldo />
 

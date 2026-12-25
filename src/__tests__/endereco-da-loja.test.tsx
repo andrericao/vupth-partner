@@ -7,6 +7,7 @@ import { lookupCep } from "@lib/cep";
 import { avisar, confirmar } from "@lib/confirmar";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
+import { sumiu } from "../test-utils/sumiu";
 
 // faltas-de-teste-da-varredura (DEC-481): CEP que não existe, salvar sem ponto no mapa e editar.
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn(), replace: jest.fn() } }));
@@ -63,7 +64,7 @@ describe("Endereço da loja", () => {
     await abrir(salvo);
     fireEvent.changeText(campo("01310-100"), "99999999");
     await waitFor(() => expect(cep).toHaveBeenCalledWith("99999-999"));
-    await waitFor(() => expect(screen.queryByText("Buscando endereço pelo CEP...")).toBeNull());
+    await sumiu(() => screen.queryByText("Buscando endereço pelo CEP..."));
     expect(campo("Rua de exemplo").props.value).toBe("Rua A");
     expect(campo("Cidade").props.value).toBe("São Paulo");
   });
