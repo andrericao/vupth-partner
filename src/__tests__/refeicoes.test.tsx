@@ -3,13 +3,14 @@ import { configure, fireEvent, screen, waitFor } from "@testing-library/react-na
 
 import MealsScreen from "../../app/(professional)/meals";
 import { confirmar } from "@lib/confirmar";
-import { toApiTime } from "@lib/time";
 import { useIntervalStore } from "@store/interval.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
 
 // faltas-de-teste-da-varredura (DEC-481): criar, editar, iniciar e apagar uma refeição pela tela.
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() }, useLocalSearchParams: () => ({}) }));
+let mockFuso: string | null = null;
+jest.mock("@hooks/useFusoDaLoja", () => ({ useFusoDaLoja: () => ({ fuso: mockFuso, pronto: true, outraHora: !!mockFuso }) }));
 jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn(), avisar: jest.fn() }));
 jest.mock("@lib/mealNudge", () => ({
   isMealNudgeDisabled: jest.fn(() => Promise.resolve(false)),
@@ -31,7 +32,7 @@ const almoco = {
   intervalId: "i1",
   type: "RECURRENT",
   description: "Almoço",
-  fixedStartTime: toApiTime("12:00"),
+  fixedStartTime: "12:00",
   durationMinutes: 60,
   recurrencePattern: "WEEKDAYS",
   status: "SCHEDULED",
@@ -51,6 +52,7 @@ const preencher = (hora: string, minutos: string) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFuso = null;
   Object.values(loja).forEach((f) => f.mockReset().mockResolvedValue(undefined));
   alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   useProfessionalStore.setState({ professional: { id: "p1" } as never });
@@ -67,6 +69,14 @@ describe("Refeições", () => {
     expect(screen.getByText(/^12:00 • 60min • Dias úteis$/)).toBeTruthy();
   });
 
+  it("loja em outro fuso (DEC-519): a hora da loja e a do celular; ao editar, a da loja", async () => {
+    mockFuso = "America/Manaus";
+    await abrir();
+    expect(screen.getByText(/^12:00 \(horário da loja\) · 13:00 no seu celular • 60min/)).toBeTruthy();
+    fireEvent.press(screen.getByText("Editar"));
+    expect(screen.getByPlaceholderText("12:00").props.value).toBe("12:00");
+  });
+
   it("adiciona com os dias escolhidos e fecha o formulário", async () => {
     await abrir([]);
     fireEvent.press(screen.getByText("Adicionar refeição"));
@@ -77,7 +87,7 @@ describe("Refeições", () => {
     await waitFor(() => expect(screen.queryByText("Nova Refeição")).toBeNull());
     expect(loja.createRecurring).toHaveBeenCalledWith("p1", {
       description: "Janta",
-      fixedStartTime: toApiTime("19:30"),
+      fixedStartTime: "19:30",
       durationMinutes: 45,
       recurrencePattern: "DAILY",
     });
@@ -110,7 +120,7 @@ describe("Refeições", () => {
     fireEvent.press(screen.getByText("Salvar"));
     await waitFor(() => expect(screen.queryByText("Salvar")).toBeNull());
     expect(loja.updateInterval).toHaveBeenLastCalledWith("p1", "i1", {
-      fixedStartTime: toApiTime("13:30"),
+      fixedStartTime: "13:30",
       durationMinutes: 30,
     });
   });
