@@ -141,7 +141,7 @@ export function DialogoVupth() {
       // Voltar (Android) equivale ao cancelar; sem ele, o único jeito de sair de
       // um aviso seria acertar o botão.
       onRequestClose={() =>
-        responder(mostrado.fechar ? FECHADO_PELO_X : indiceCancelar >= 0 ? indiceCancelar : 0)
+        responder(mostrado.fechar || mostrado.voltarSemResposta ? FECHADO_PELO_X : indiceCancelar >= 0 ? indiceCancelar : 0)
       }
     >
       <View
