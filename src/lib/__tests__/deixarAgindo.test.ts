@@ -9,7 +9,6 @@ import {
   porTempo,
   revisaoAberta,
   temTempoAgindo,
-  tempoSugerido,
   textoDasRevisoes,
   textoDoTempo,
 } from "../deixarAgindo";
@@ -38,9 +37,7 @@ describe("deixar agindo (DEC-539 a 556)", () => {
     expect(minutosQueFaltam("lixo", em(1))).toBeNull();
   });
 
-  it("sugere o tempo do serviço; depois de revisar, 10", () => {
-    expect(tempoSugerido(pintura())).toBe(45);
-    expect(tempoSugerido(pintura(1))).toBe(10);
+  it("o tempo muda de 5 em 5, de 5 a 480", () => {
     expect([mudarTempo(5, -5), mudarTempo(45, 5), mudarTempo(480, 5)]).toEqual([5, 50, 480]);
   });
 
@@ -57,7 +54,6 @@ describe("deixar agindo (DEC-539 a 556)", () => {
     const finalizando = a("IN_PROGRESS", { stage: "FINISHING", review_count: 1 });
     expect([finalizando, pintura(1), pintura(), null].map(etapaAberta)).toEqual(["acabamento", "revisão", null, null]);
     expect(chaveDoCronometro(finalizando)).toBe("a1.f");
-    expect(tempoSugerido(a("IN_PROGRESS", {}))).toBe(30);
     expect(
       [a("IN_PROGRESS", {}), a("PROCESSING", {}), a("IN_PROGRESS", { review_count: 1 }), finalizando, pintura(0, "PROCESSING")].map(perguntaDoAcabamento)
     ).toEqual([false, true, true, false, false]);

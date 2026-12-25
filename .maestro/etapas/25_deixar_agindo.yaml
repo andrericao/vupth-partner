@@ -172,14 +172,9 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     id: "deixar-agindo"
     label: "25.40 · toca em Deixar agindo"
-- extendedWaitUntil:
-    visible: "30 min"
-    timeout: 20000
-    label: "25.41 · sugere o tempo do servico"
-- tapOn:
-    waitToSettleTimeoutMs: 3000
+- assertNotVisible:
     id: "tempo-agindo-salvar"
-    label: "25.42 · toca em Começar"
+    label: "25.42 · começa direto com o tempo do cadastro, sem caixa (DEC-565)"
 - extendedWaitUntil:
     visible: "Agindo \\(1\\)"
     timeout: 20000

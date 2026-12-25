@@ -58,8 +58,8 @@ type AttendanceState = {
   ) => Promise<string | null>;
   pauseAttendance: (attendanceId: string) => Promise<void>;
   resumeAttendance: (attendanceId: string) => Promise<AttendanceInProgress>;
-  /** deixar-agindo (DEC-539): o produto age por `minutes`, e o profissional fica livre. */
-  processAttendance: (attendanceId: string, minutes: number) => Promise<void>;
+  /** deixar-agindo (DEC-539): o produto age, e o profissional fica livre. Sem `minutes`, vale o tempo do cadastro. */
+  processAttendance: (attendanceId: string, minutes?: number) => Promise<void>;
   /** Volta ao atendimento para revisar; quem estava em atendimento pausa sozinho. */
   reviewAttendance: (attendanceId: string) => Promise<void>;
   /** Quanto falta a partir de agora, para quem está agindo (DEC-548). */
@@ -198,7 +198,7 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
 
   // Nos dois a copia local sai: quem esta em atendimento muda, e a fila (GET) diz quem e.
   processAttendance: async (attendanceId, minutes) => {
-    await api.patch(`/attendances/${attendanceId}/process`, { minutes });
+    await api.patch(`/attendances/${attendanceId}/process`, minutes == null ? undefined : { minutes });
     set({ atendimentoIniciado: null });
   },
 
