@@ -1,7 +1,6 @@
-import { CORRECAO_COM_V, LARGURA_DO_V } from "../QrDoLink";
+import { criarQrComV, desenhoDoQrComV } from "@lib/qrComV";
+import { LARGURA_DO_V } from "../QrDoLink";
 
-// Sem tipos publicados: a biblioteca vem junto com a do QR do app.
-const QRCode = jest.requireActual("qrcode");
 const { lerQr } = jest.requireActual("../../test-utils/lerQr");
 
 // DEC-537: o V no centro cobre parte do QR. Aqui se troca todo quadradinho de um quadrado que contem
@@ -14,7 +13,15 @@ function estragarCentro(qr: any, lado: number) {
   for (let l = de; l <= ate; l++) for (let c = de; c <= ate; c++) qr.modules.data[l * n + c] ^= 1;
   return qr;
 }
-const criar = (valor: string, nivel: string) => QRCode.create(valor, { errorCorrectionLevel: nivel });
+/** Le os quadradinhos do desenho que vai para a tela. */
+function lerDesenho(valor: string) {
+  const { lado, desenho } = desenhoDoQrComV(valor);
+  const qr = criarQrComV(valor);
+  const data = qr.modules.data.fill(0);
+  for (const [, c, l, q] of desenho.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g))
+    data.fill(1, Number(l) * lado + Number(c), Number(l) * lado + Number(c) + Number(q));
+  return qr;
+}
 
 const campo = (id: string, v: string) => id + String(v.length).padStart(2, "0") + v;
 const pix = (chave: string, nome: string, txid: string) =>
@@ -32,11 +39,22 @@ const CASOS: [string, string][] = [
 
 describe("QR do Pix com o V (DEC-537)", () => {
   it.each(CASOS)("%s: com o V no centro, le o mesmo Pix", (_nome, valor) => {
-    expect(lerQr(criar(valor, CORRECAO_COM_V))).toBe(valor);
-    expect(lerQr(estragarCentro(criar(valor, CORRECAO_COM_V), LADO))).toBe(valor);
+    expect(lerQr(lerDesenho(valor))).toBe(valor);
+    expect(lerQr(estragarCentro(lerDesenho(valor), LADO))).toBe(valor);
+  });
+
+  it.each(CASOS)("%s: sem quadradinho de alinhamento debaixo do V (versao 14 a 20)", (_nome, valor) => {
+    const { version } = criarQrComV(valor);
+    expect(version).toBeGreaterThanOrEqual(14);
+    expect(version).toBeLessThanOrEqual(20);
+    expect(desenhoDoQrComV(valor).cabeV).toBe(true);
+  });
+
+  it("codigo que so cabe com o centro ocupado: sai sem o V", () => {
+    expect(desenhoDoQrComV("x".repeat(500)).cabeV).toBe(false);
   });
 
   it("o teste sabe reprovar: um V grande demais nao da para ler", () => {
-    expect(lerQr(estragarCentro(criar(CASOS[1][1], CORRECAO_COM_V), 0.6))).toBeNull();
+    expect(lerQr(estragarCentro(criarQrComV(CASOS[1][1]), 0.6))).toBeNull();
   });
 });

@@ -1,18 +1,18 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import { QrCode } from "lucide-react-native";
 import QRCode from "react-native-qrcode-svg";
+import Svg, { Path } from "react-native-svg";
 import { NwButton } from "@components/nw/Button";
 import { VDaMarca } from "@components/VDaMarca";
 import { useTema } from "@hooks/useTema";
+import { desenhoDoQrComV } from "@lib/qrComV";
 
 // tema-fixo: o leitor de QR precisa de preto sobre branco nos dois temas
 const [QR_TRACO, QR_FUNDO] = ["#000000", "#FFFFFF"];
 
 /** A largura do V, em parte do lado do QR (a do mockup, DEC-537). */
 export const LARGURA_DO_V = 0.21;
-/** Correcao de erro alta: o leitor refaz o pedaco que o V cobre. Travado em qrComOV.test.ts. */
-export const CORRECAO_COM_V = "H";
 
 type PropsDoQr = { valor: string; tamanho: number; comV?: boolean; testID?: string };
 
@@ -23,19 +23,28 @@ export function QrPretoNoBranco({ valor, tamanho, comV = false, testID }: PropsD
       testID={testID}
       style={{ backgroundColor: QR_FUNDO, padding: 16, borderRadius: 12, alignItems: "center", justifyContent: "center" }}
     >
-      <QRCode
-        value={valor}
-        size={tamanho}
-        color={QR_TRACO}
-        backgroundColor={QR_FUNDO}
-        ecl={comV ? CORRECAO_COM_V : "M"}
-      />
-      {comV && (
+      {comV ? (
+        <QrComV valor={valor} tamanho={tamanho} testID={testID} />
+      ) : (
+        <QRCode value={valor} size={tamanho} color={QR_TRACO} backgroundColor={QR_FUNDO} ecl="M" />
+      )}
+    </View>
+  );
+}
+
+function QrComV({ valor, tamanho, testID }: PropsDoQr) {
+  const { lado, desenho, cabeV } = useMemo(() => desenhoDoQrComV(valor), [valor]);
+  return (
+    <>
+      <Svg testID={testID && `${testID}-modulos`} width={tamanho} height={tamanho} viewBox={`0 0 ${lado} ${lado}`}>
+        <Path d={desenho} fill={QR_TRACO} />
+      </Svg>
+      {cabeV && (
         <View style={{ position: "absolute" }}>
           <VDaMarca largura={tamanho * LARGURA_DO_V} testID={testID && `${testID}-v`} />
         </View>
       )}
-    </View>
+    </>
   );
 }
 
