@@ -33,7 +33,7 @@ export function AgoraNaCadeira({ profissional }: { profissional: ProfessionalWit
   const pausado = profissional.paused_attendance;
   const agindo = porTempo(profissional.processing_list ?? []);
   const etapa = etapaAberta(atual);
-  const doAtual = etapa ? (etapa === "revisão" ? " · revisando" : " · finalizando") : atual?.status === "PAUSED" ? " · pausado" : "";
+  const doAtual = etapa ? (etapa === "revisão" ? " · revisando" : " · no acabamento") : atual?.status === "PAUSED" ? " · pausado" : "";
   return (
     <View testID={`agora-na-cadeira-${profissional.id}`} className="border-t border-vupth-border px-4 py-3 gap-3">
       <View className="gap-1">

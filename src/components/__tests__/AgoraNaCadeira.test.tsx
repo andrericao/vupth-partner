@@ -35,11 +35,11 @@ describe("AgoraNaCadeira", () => {
     expect(screen.queryByText("Finalizar")).toBeNull();
   });
 
-  it("finalizando", () => {
+  it("no acabamento", () => {
     montar({
       current_attendance: att("a1", "Bia", "Pintura", { processing: { application_minutes: 15, review_count: 1, stage: "FINISHING" } }),
     });
-    expect(screen.getByText(/Bia Pintura · finalizando/)).toBeTruthy();
+    expect(screen.getByText(/Bia Pintura · no acabamento/)).toBeTruthy();
   });
 
   it("pausado à mão, sem revisão", () => {
