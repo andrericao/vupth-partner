@@ -13,6 +13,10 @@ export type NoShowStatus = {
   available_at?: string | null;
   seconds_left?: number | null;
   wait_minutes?: number;
+  /** O proximo "Nao chegou" conta atraso? Ausente no servidor antigo (DEC-500). */
+  next_counts?: boolean | null;
+  /** O proximo "Nao chegou" e o 3o: o cliente sai da fila (DEC-499). */
+  next_removes_from_queue?: boolean | null;
 };
 
 export async function buscarNoShowStatus(attendanceId: string): Promise<NoShowStatus> {
