@@ -7,7 +7,7 @@ import type { PixDoAtendimento } from "@lib/qrDoPix";
 
 type Props = {
   pix: PixDoAtendimento;
-  /** true = "Recebi"; false = fechou, e o pagamento fica pendente em Relatorios. */
+  /** true = "Recebi"; false = fechou sem responder: conta como recebido (DEC-531). */
   aoTerminar: (recebeu: boolean) => void;
 };
 

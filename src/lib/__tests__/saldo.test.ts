@@ -103,6 +103,15 @@ describe("saldo (saldo-em-duas-abas, DEC-399)", () => {
     expect(textoDoPendente({ type: "COUPON_REFUND", direction: "IN", amount: 8, expected_on: "2026-12-23" }).detalhe).toBe("serviço · paga quarta, 23/12");
   });
 
+  it("DEC-531: o que o cliente nao pagou vem com o nome dele; servico de tipo novo nao vira bonificacao", () => {
+    const deve = { type: "ATTENDANCE", origin: "SERVICE" as const, direction: "IN" as const, amount: 32.9, status: "CLIENT_OWES" };
+    const detalhe = "serviço · o cliente ainda não pagou";
+    expect(textoDoPendente({ ...deve, client_first_name: "Carlos" })).toEqual({ titulo: "Carlos", detalhe });
+    expect(textoDoPendente({ ...deve, client_first_name: null })).toEqual({ titulo: "Cliente", detalhe });
+    expect(textoDoPendente({ ...deve, type: "NOVO" })).toEqual({ titulo: "Serviço", detalhe: "serviço" });
+    expect(servicosAReceber([deve])).toEqual({ itens: [deve], total: 32.9 });
+  });
+
   // Corte de R$ 32,90 com multa de R$ 5: o cliente paga R$ 37,90 (DEC-406 e 410).
   const PARTES = [
     { type: "SERVICE", owner: "PROFESSIONAL" as const, amount: 30 },

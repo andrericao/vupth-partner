@@ -8,7 +8,7 @@
 appId: ${APP_ID}
 ---
 # qr-do-pix-no-profissional (DEC-525): cliente sem app, com a chave Pix cadastrada, abre o QR no lugar
-# da pergunta; "Não recebi" ali e o "Fechar" (fica pendente).
+# da pergunta; ali nao ha "Não recebi": a RESPOSTA "Não recebi" toca em "Fechar" (conta como recebido, DEC-531).
 - extendedWaitUntil:
     visible: "Recebeu o pagamento.*|Mostre o QR code para o cliente pagar.*"
     timeout: 15000

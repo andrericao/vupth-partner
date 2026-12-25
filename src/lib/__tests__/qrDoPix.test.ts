@@ -60,10 +60,10 @@ describe("perguntarPagamento com o QR (DEC-525)", () => {
     return { r, perguntar, mostrarQr };
   };
 
-  it("sem app e com chave: o QR no lugar da pergunta, e a resposta e a dele", async () => {
+  it("sem app e com chave: o QR no lugar da pergunta; fechar nao e Não recebi, e nada vai ao servidor (DEC-531)", async () => {
     for (const resposta of [true, false]) {
       const { r, perguntar, mostrarQr } = await rodar(pagamento(), resposta);
-      expect(r).toBe(resposta);
+      expect(r).toBe(resposta || undefined);
       expect(mostrarQr).toHaveBeenCalledWith(expect.objectContaining({ chave: EMAIL, valor: 32.9, cliente: "Ana" }));
       expect(perguntar).not.toHaveBeenCalled();
       expect(api.post).not.toHaveBeenCalled();

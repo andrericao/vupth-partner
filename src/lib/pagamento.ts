@@ -1,5 +1,5 @@
 import { api } from "@lib/api";
-import { confirmar } from "@lib/confirmar";
+import { confirmarOuSair } from "@lib/confirmar";
 import { formatarReais } from "@lib/dinheiro";
 import { calculoComAChave, textoDoCalculo, type Calculo } from "@lib/bonificacao";
 import { pixDoAtendimento, type PixDoAtendimento } from "@lib/qrDoPix";
@@ -64,18 +64,18 @@ export async function buscarTaxas(attendanceId: string, prazoMs = 2000): Promise
 
 /**
  * undefined = nao perguntar (ja pago, atendimento sem pagamento ou falha ao
- * ler: finaliza como antes). true/false = a resposta do profissional.
+ * ler: finaliza como antes) ou saiu sem responder. true/false = a resposta do profissional.
  */
 export async function perguntarPagamento(
   attendanceId: string,
   deps: {
-    perguntar?: typeof confirmar;
+    perguntar?: typeof confirmarOuSair;
     cliente?: string | null;
-    /** So para o cliente sem app (DEC-525): mostra o QR; true = "Recebi", false = fechou. */
+    /** So para o cliente sem app (DEC-525): mostra o QR; true = "Recebi", false = fechou sem responder. */
     mostrarQr?: (pix: PixDoAtendimento) => Promise<boolean>;
   } = {}
 ): Promise<boolean | undefined> {
-  const perguntar = deps.perguntar ?? confirmar;
+  const perguntar = deps.perguntar ?? confirmarOuSair;
   let status: StatusDoPagamento;
   let valor: number;
   let calculo: Calculo | null = null;
@@ -93,8 +93,9 @@ export async function perguntarPagamento(
   }
   if (status !== "PENDING" && status !== "AWAITING_CONFIRMATION") return undefined;
   // qr-do-pix-no-profissional (DEC-525): sem app, o cliente paga pelo QR no celular do profissional.
-  // As taxas ficam fora: quem olha a tela e o cliente. Fechar deixa o pagamento pendente.
-  if (deps.mostrarQr && pix && status === "PENDING") return deps.mostrarQr(pix);
+  // As taxas ficam fora: quem olha a tela e o cliente. Fechar nao e dizer "Não recebi": sai
+  // sem resposta e nada vai ao servidor (DEC-531, o concluido conta como recebido).
+  if (deps.mostrarQr && pix && status === "PENDING") return (await deps.mostrarQr(pix)) || undefined;
   // recebi-ao-finalizar-corte (Andre, 25/10): logo apos o Finalizar, com o pagamento ainda
   // pendente, o profissional sempre ve "Recebeu o pagamento?" — com ou sem Asaas conectado
   // (o Asaas e o "Recebi" quitam o mesmo atendimento; quem chega primeiro vence).
@@ -111,10 +112,11 @@ export async function perguntarPagamento(
     confirmar: "Recebi",
     cancelar: "Não recebi",
   });
-  // "Não recebi" diante de um "já paguei" do cliente = Recusar (volta a pendente e o cliente e avisado).
-  if (!recebeu && status === "AWAITING_CONFIRMATION") {
-    await recusarRecebimento(attendanceId).catch(() => {});
-  }
+  // DEC-531: o concluido conta como recebido, salvo quando ele diz "Não recebi": por isso a resposta
+  // vai sempre, com ou sem o "já paguei". Sair sem responder nao e dizer que nao recebeu. O servidor
+  // antigo recusa (409) a de um PENDING, e o app ignora.
+  if (recebeu === null) return undefined;
+  if (!recebeu) await recusarRecebimento(attendanceId).catch(() => {});
   return recebeu;
 }
 
@@ -150,7 +152,7 @@ export async function confirmarRecebimento(
 
 /**
  * "Recusar" (Backend 9f2f6fb): o profissional nao recebeu o que o cliente disse que pagou.
- * So vale de AWAITING_CONFIRMATION (senao 409 PAYMENT_INVALID_STATUS); volta a PENDING.
+ * DEC-531: vale em todo atendimento concluido (servidor antigo: so de AWAITING_CONFIRMATION, senao 409).
  */
 export async function recusarRecebimento(attendanceId: string): Promise<void> {
   await api.post(`/attendances/${attendanceId}/payment/refuse`);
