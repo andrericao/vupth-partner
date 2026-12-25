@@ -62,6 +62,67 @@ appId: ${APP_ID}
 # atraso-so-apos-tolerancia (DEC-185): nao coberto aqui. Log 2026-11-07_044841 (05.05d):
 # o POST /attendances nao grava o horario agendado (desiredTime), entao o CLIENTE1 e
 # walk-in e o "Nao chegou" vale na hora. So o agendamento promovido tem a tolerancia.
+# nao-chegou-tira-da-fila (regra de 24/10): o primeiro toque troca de lugar com o proximo. So o
+# primeiro da fila tem "Nao chegou" no menu, e e isso que prova a troca. Os dois acabaram de entrar:
+# dentro da tolerancia nao conta atraso nem multa. O segundo toque devolve a ordem. As tres faltas
+# seguidas sao do teste do Backend (NoShowEscalationIntegrationTest). Com o Andre na fila, pula.
+- runFlow:
+    when:
+      true: "${typeof SUPERVISAO === 'undefined' || SUPERVISAO != '2'}"
+    label: "05.04n · nao-chegou · troca de lugar e volta"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Opções de ${output.CLIENTE1}"
+          label: "05.04n1 · nao-chegou · abre as opções de ${output.CLIENTE1}"
+      - extendedWaitUntil:
+          visible: "Não chegou"
+          timeout: 15000
+          label: "05.04n2 · nao-chegou · ${output.CLIENTE1} é o primeiro da fila"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Não chegou"
+          label: "05.04n3 · nao-chegou · toca em Não chegou"
+      - runFlow:
+          file: ../apoio/confirmar.yaml
+          label: "05.04n4 · nao-chegou · confirma"
+      - extendedWaitUntil:
+          notVisible:
+            id: "dialogo-botao-1"
+          timeout: 20000
+          label: "05.04n5 · nao-chegou · a caixa fechou, sem aviso de erro"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Opções de ${output.CLIENTE2}"
+          label: "05.04o1 · nao-chegou · abre as opções de ${output.CLIENTE2}"
+      - extendedWaitUntil:
+          visible: "Não chegou"
+          timeout: 15000
+          label: "05.04o2 · nao-chegou · ${output.CLIENTE2} é o primeiro da fila"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Não chegou"
+          label: "05.04o3 · nao-chegou · toca em Não chegou"
+      - runFlow:
+          file: ../apoio/confirmar.yaml
+          label: "05.04o4 · nao-chegou · confirma"
+      - extendedWaitUntil:
+          notVisible:
+            id: "dialogo-botao-1"
+          timeout: 20000
+          label: "05.04o5 · nao-chegou · a caixa fechou, sem aviso de erro"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Opções de ${output.CLIENTE1}"
+          label: "05.04p1 · nao-chegou · abre as opções de ${output.CLIENTE1}"
+      - extendedWaitUntil:
+          visible: "Não chegou"
+          timeout: 15000
+          label: "05.04p2 · nao-chegou · ${output.CLIENTE1} é o primeiro da fila"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Cancelar"
+          label: "05.04p3 · nao-chegou · fecha o menu"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     text: "Iniciar próximo"
