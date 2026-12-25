@@ -111,7 +111,7 @@ export default function OwnerDashboardScreen() {
     // nao pode ser mudo: o cliente veria a loja aberta e sem quem atenda.
     // Avisa e deixa seguir — decisao do Andre, 07/09. Ver src/lib/abertura.ts.
     if (newStatus === "OPEN") {
-      const aviso = avisoDeAberturaSemProfissional(professionals);
+      const aviso = avisoDeAberturaSemProfissional(queueData?.professionals);
       if (aviso && !(await confirmarComArtigo({ ...aviso, artigo: "statusEFila" }))) return;
       // O aviso do CPF saiu daqui: abre uma vez por dia, na abertura do app (DEC-323).
     }
@@ -341,12 +341,15 @@ export default function OwnerDashboardScreen() {
   
           <View className="flex-row justify-between items-center mb-3">
             <Text className="font-heading text-lg text-vupth-textPrimary">Profissionais</Text>
-            <Text className="font-body text-sm text-vupth-textSecondary">
-              {professionals.length} cadastrado{professionals.length !== 1 ? "s" : ""}
-            </Text>
+            {queueData && (
+              <Text className="font-body text-sm text-vupth-textSecondary">
+                {professionals.length} cadastrado{professionals.length !== 1 ? "s" : ""}
+              </Text>
+            )}
           </View>
   
-          {professionals.length === 0 ? (
+          {/* Sem a fila lida (carregando ou sem rede), nao se diz que nao ha ninguem. */}
+          {!queueData ? null : professionals.length === 0 ? (
             // O botao vai em OUTLINE: e acao terciaria dentro de um placeholder,
             // nao pode ter o mesmo peso do "Reabrir agora" logo acima — eram duas
             // pilulas verde-marca identicas na mesma tela.
