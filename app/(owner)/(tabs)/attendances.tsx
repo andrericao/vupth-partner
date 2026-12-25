@@ -14,6 +14,7 @@ import { seloDoStatus, observacaoDoAtendimento } from "@lib/statusAtendimento";
 import { LinhaDoPagamento } from "@components/LinhaDoPagamento";
 import { confirmarRecebimento, formatarReais } from "@lib/pagamento";
 import { confirmar } from "@lib/confirmar";
+import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { paramsDoHistoricoDaLoja, rotuloDoFiltroSemStatus } from "@lib/historicoDoPeriodo";
 import { periodRange } from "@lib/time";
 
@@ -80,6 +81,8 @@ export default function OwnerAttendancesScreen() {
 
   const fetchReport = useEstablishmentStore((s) => s.fetchReport);
 
+  const hoje = useHojeDaLoja("dono");
+
   const [filter, setFilter] = useState<Filter>("ALL");
   const [period, setPeriod] = useState<Period>("month");
   const [pagina, setPagina] = useState(0);
@@ -97,7 +100,7 @@ export default function OwnerAttendancesScreen() {
     setErrorMsg(null);
     let velha = false;
     try {
-      const r = await fetchHistoryPage(paramsDoHistoricoDaLoja(establishment.id, filter, period), 0);
+      const r = await fetchHistoryPage(paramsDoHistoricoDaLoja(establishment.id, filter, period, hoje()), 0);
       velha = !!r.velha;
       if (velha) return;
       setPagina(0);
@@ -109,7 +112,7 @@ export default function OwnerAttendancesScreen() {
     } finally {
       if (!velha) setIsLoading(false);
     }
-  }, [establishment?.id, filter, period, fetchHistoryPage]);
+  }, [establishment?.id, filter, period, fetchHistoryPage, hoje]);
 
   const carregarMais = async () => {
     if (!establishment?.id || !temMais || carregandoMais) return;
@@ -117,7 +120,7 @@ export default function OwnerAttendancesScreen() {
     try {
       const proxima = pagina + 1;
       const { hasNext, velha } = await fetchHistoryPage(
-        paramsDoHistoricoDaLoja(establishment.id, filter, period),
+        paramsDoHistoricoDaLoja(establishment.id, filter, period, hoje()),
         proxima
       );
       if (velha) return;
@@ -157,7 +160,7 @@ export default function OwnerAttendancesScreen() {
   const { data: relatorio, refetch: relerRelatorio } = useQuery({
     queryKey: ["receita-dos-atendimentos", establishment?.id, period],
     queryFn: () => {
-      const { dateFrom, dateTo } = periodRange(period);
+      const { dateFrom, dateTo } = periodRange(period, hoje());
       return fetchReport(establishment!.id, dateFrom, dateTo);
     },
     enabled: !!establishment?.id,

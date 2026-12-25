@@ -108,14 +108,14 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-function params(periodo: Periodo, origem: Origem | null, extra: Record<string, unknown> = {}) {
-  return { ...datasDoPeriodo(periodo), ...(origem ? { origin: origem } : {}), ...extra };
+function params(periodo: Periodo, origem: Origem | null, hoje?: Date, extra: Record<string, unknown> = {}) {
+  return { ...datasDoPeriodo(periodo, hoje), ...(origem ? { origin: origem } : {}), ...extra };
 }
 
 export const CHAVE_SALDO = "saldo-do-profissional";
 
-export async function buscarSaldo(periodo: Periodo, origem: Origem | null): Promise<Saldo> {
-  const { data } = await api.get("/professional/me/balance", { params: params(periodo, origem) });
+export async function buscarSaldo(periodo: Periodo, origem: Origem | null, hoje?: Date): Promise<Saldo> {
+  const { data } = await api.get("/professional/me/balance", { params: params(periodo, origem, hoje) });
   return {
     ...data,
     balance: num(data?.balance),
@@ -128,9 +128,9 @@ export async function buscarSaldo(periodo: Periodo, origem: Origem | null): Prom
   };
 }
 
-export async function buscarExtrato(periodo: Periodo, origem: Origem | null, page = 0): Promise<Extrato> {
+export async function buscarExtrato(periodo: Periodo, origem: Origem | null, page = 0, hoje?: Date): Promise<Extrato> {
   const { data } = await api.get("/professional/me/statement", {
-    params: params(periodo, origem, { page, size: TAMANHO_DA_PAGINA }),
+    params: params(periodo, origem, hoje, { page, size: TAMANHO_DA_PAGINA }),
   });
   const items = (Array.isArray(data?.items) ? data.items : []).map((l: LinhaDoExtrato) => ({ ...l, amount: num(l.amount) }));
   return { page: num(data?.page), size: num(data?.size) || TAMANHO_DA_PAGINA, total: num(data?.total), items };

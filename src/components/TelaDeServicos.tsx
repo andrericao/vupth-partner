@@ -6,6 +6,7 @@ import { SkeletonList } from "@components/Skeleton";
 import { NwButton } from "@components/nw/Button";
 import { AbasDoDinheiro, ResumoDoDinheiro } from "@components/ResumoDoDinheiro";
 import { SeletorDePeriodo } from "@components/SeletorDePeriodo";
+import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { formatarReais } from "@lib/dinheiro";
 import {
   CHAVE_SALDO,
@@ -29,16 +30,17 @@ export function TelaDeServicos({ onVoltar }: { onVoltar: () => void }) {
   const [aba, setAba] = useState<(typeof ABAS)[number][0]>("recebidos");
   const [atualizando, setAtualizando] = useState(false);
   const periodo = useReceitaStore((s) => s.periodo);
+  const hoje = useHojeDaLoja("profissional");
   // A mesma chave do cartao de Relatorios: a linha e o detalhe nunca mostram valores diferentes.
   const saldo = useQuery({
     queryKey: [CHAVE_SALDO, "balance", periodo, null],
-    queryFn: () => buscarSaldo(periodo, null),
+    queryFn: () => buscarSaldo(periodo, null, hoje()),
     staleTime: 60_000,
     retry: false,
   });
   const extrato = useInfiniteQuery({
     queryKey: [CHAVE_SALDO, "statement", periodo, "SERVICE"],
-    queryFn: ({ pageParam }) => buscarExtrato(periodo, "SERVICE", pageParam),
+    queryFn: ({ pageParam }) => buscarExtrato(periodo, "SERVICE", pageParam, hoje()),
     initialPageParam: 0,
     getNextPageParam: (ultima, todas) => {
       const lidas = todas.reduce((n, p) => n + p.items.length, 0);

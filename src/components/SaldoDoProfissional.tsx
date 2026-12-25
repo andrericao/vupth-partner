@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { NwButton } from "@components/nw/Button";
 import { DividasDoBalanco } from "@components/DividasDoBalanco";
 import { SeletorDePeriodo } from "@components/SeletorDePeriodo";
+import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { formatarReais } from "@lib/dinheiro";
 import { abrirDialogo } from "@store/dialogo.store";
 import {
@@ -40,16 +41,17 @@ export function SaldoDoProfissional({
 }) {
   const [aba, setAba] = useState<AbaDoSaldo>("saldo");
   const periodo = useReceitaStore((s) => s.periodo);
+  const hoje = useHojeDaLoja("profissional");
   const [origem, setOrigem] = useState<Origem | null>(null);
 
   const saldo = useQuery({
     queryKey: [CHAVE_SALDO, "balance", periodo, origem],
-    queryFn: () => buscarSaldo(periodo, origem),
+    queryFn: () => buscarSaldo(periodo, origem, hoje()),
     retry: false,
   });
   const extrato = useInfiniteQuery({
     queryKey: [CHAVE_SALDO, "statement", periodo, origem],
-    queryFn: ({ pageParam }) => buscarExtrato(periodo, origem, pageParam),
+    queryFn: ({ pageParam }) => buscarExtrato(periodo, origem, pageParam, hoje()),
     initialPageParam: 0,
     getNextPageParam: (ultima, todas) => {
       const lidas = todas.reduce((n, p) => n + p.items.length, 0);

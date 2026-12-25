@@ -8,6 +8,7 @@ import { BonificacaoDoDono } from "../LinhaDoRelatorio";
 import { buscarBonificacao } from "@lib/minhaBonificacao";
 import { useReceitaStore } from "@store/receita.store";
 import { useAuthStore } from "@store/auth.store";
+import { hojeDaLoja } from "@lib/fusoDaLoja";
 
 let mockFocado = true;
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
@@ -162,14 +163,14 @@ describe("BonificacaoDoDono (DEC-477)", () => {
     fireEvent.press(await t.findByTestId("linha-bonificacao"));
     expect(t.getByTestId("linha-bonificacao-valor").props.children).toBe("R$ 70,50");
     expect(router.navigate).toHaveBeenCalledWith("/(owner)/bonificacao");
-    expect(buscar).toHaveBeenCalledWith(true, "30dias");
+    expect(buscar).toHaveBeenCalledWith(true, "30dias", hojeDaLoja(null));
   });
 
   it("quem é só dono não pede o balanço; com erro, a linha não aparece", async () => {
     useAuthStore.setState({ user: { id: "u", email: "", roles: ["OWNER"] } } as any);
     buscar.mockRejectedValue(new Error("404"));
     const t = comQuery(<BonificacaoDoDono />);
-    await waitFor(() => expect(buscar).toHaveBeenCalledWith(false, "30dias"));
+    await waitFor(() => expect(buscar).toHaveBeenCalledWith(false, "30dias", hojeDaLoja(null)));
     expect(t.queryByTestId("linha-bonificacao")).toBeNull();
   });
 });

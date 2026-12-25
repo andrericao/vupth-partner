@@ -1,4 +1,5 @@
 import { formatarReais } from "@lib/dinheiro";
+import { naLoja } from "@lib/fusoDaLoja";
 import { isoDate } from "@lib/time";
 import type { PagamentoPendente } from "@lib/pagamento";
 import type { PremioDeIndicacao } from "@lib/premios";
@@ -26,15 +27,18 @@ export const PERIODOS_DE_PENDENTE: { key: PeriodoDePendente; rotulo: string }[] 
 
 const DIAS: Record<Exclude<PeriodoDePendente, "TUDO">, number> = { HOJE: 1, SEMANA: 7, MES: 30 };
 
-/** O corte caiu no periodo (dias do calendario local, contando hoje)? Sem data, so em "Tudo". */
-export function noPeriodo(iso: string | null | undefined, periodo: PeriodoDePendente, agora: Date = new Date()): boolean {
+/** O corte caiu no periodo (dias da loja, contando hoje; `agora` = o hoje dela)? Sem data, so em "Tudo". */
+export function noPeriodo(
+  iso: string | null | undefined,
+  periodo: PeriodoDePendente,
+  agora: Date = new Date(),
+  fuso?: string | null
+): boolean {
   if (periodo === "TUDO") return true;
-  if (!iso) return false;
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return false;
+  const dia = naLoja(iso, fuso)?.dia;
+  if (!dia) return false;
   const inicio = new Date(agora);
   inicio.setDate(inicio.getDate() - (DIAS[periodo] - 1));
-  const dia = isoDate(d);
   return dia >= isoDate(inicio) && dia <= isoDate(agora);
 }
 
@@ -42,11 +46,12 @@ export function filtrarPendentes(
   { pagamentos, premios }: { pagamentos: PagamentoPendente[]; premios: PremioDeIndicacao[] },
   tipo: TipoDePendente,
   periodo: PeriodoDePendente,
-  agora: Date = new Date()
+  agora: Date = new Date(),
+  fuso?: string | null
 ): { pagamentos: PagamentoPendente[]; premios: PremioDeIndicacao[] } {
   return {
-    pagamentos: tipo === "BONIFICACAO" ? [] : pagamentos.filter((p) => noPeriodo(p.finished_at, periodo, agora)),
-    premios: tipo === "CORTES" ? [] : premios.filter((p) => noPeriodo(p.finished_at, periodo, agora)),
+    pagamentos: tipo === "BONIFICACAO" ? [] : pagamentos.filter((p) => noPeriodo(p.finished_at, periodo, agora, fuso)),
+    premios: tipo === "CORTES" ? [] : premios.filter((p) => noPeriodo(p.finished_at, periodo, agora, fuso)),
   };
 }
 

@@ -96,3 +96,15 @@ describe("resumo por campanha", () => {
     expect(diaCurto("lixo")).toBeNull();
   });
 });
+
+describe("Pendentes no dia da loja (DEC-519)", () => {
+  // 23:30 de 04/11 em Manaus = 00:30 de 05/11 em Brasilia.
+  const corte = "2026-11-05T03:30:00Z";
+  it("o dia do corte e o da loja, tambem perto da meia-noite", () => {
+    const hojeEmManaus = new Date(2026, 10, 5);
+    expect(noPeriodo(corte, "HOJE", hojeEmManaus, "America/Manaus")).toBe(false);
+    expect(noPeriodo(corte, "SEMANA", hojeEmManaus, "America/Manaus")).toBe(true);
+    expect(noPeriodo(corte, "HOJE", hojeEmManaus, "America/Sao_Paulo")).toBe(true);
+    expect(filtrarPendentes({ pagamentos: [pag("a", corte)], premios: [] }, "TODOS", "HOJE", hojeEmManaus, "America/Manaus").pagamentos).toEqual([]);
+  });
+});

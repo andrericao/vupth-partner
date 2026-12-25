@@ -21,7 +21,7 @@ import { QuantoCobrarCard, MOSTRAR_QUANTO_COBRAR } from "@components/QuantoCobra
 import { PendenciasDoRelatorio } from "@components/PendenciasDoRelatorio";
 import { CartaoDoSaldo } from "@components/CartaoDoSaldo";
 import { CHAVE_SALDO } from "@lib/saldo";
-import { dataEHoraComFuso } from "@lib/fusoDaLoja";
+import { dataEHoraComFuso, hojeDaLoja } from "@lib/fusoDaLoja";
 import { ComposicaoDosCortes } from "@components/ComposicaoDosCortes";
 import { PagamentosPendentes } from "@components/PagamentosPendentes";
 import { PremiosPendentes } from "@components/PremiosPendentes";
@@ -69,6 +69,7 @@ import {
   type Composicao,
 } from "@lib/composicao";
 import { recebidoDoRelatorio } from "@lib/pendenciasDoRelatorio";
+import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { paramsDoHistorico, rotuloDoFiltroSemStatus, pertoDoFim } from "@lib/historicoDoPeriodo";
 
 // "MEU DIA" (2026-07-22) — unifica as antigas telas Relatorios + Atendimentos,
@@ -256,6 +257,9 @@ export default function MyDayScreen() {
 
   const professional = useProfessionalStore((s) => s.professional);
   const queryClient = useQueryClient();
+  const { data } = useQueuePolling(professional?.establishment_id ?? null);
+  // fuso-da-loja (DEC-519): Hoje, Semana e Mês contam do dia da loja.
+  const hoje = useHojeDaLoja("profissional");
   const { itens: pagamentos, aguardando } = usePagamentosPendentes(!!professional?.id);
   // dividas-e-pendentes-no-relatorio: as abas do topo; a divida com o app fica no Balanco (DEC-410).
   const [aba, setAba] = useState<AbaDoRelatorio>("historico");
@@ -276,7 +280,7 @@ export default function MyDayScreen() {
   // Pendentes com filtros (opcao a do Andre): por tipo e por periodo do corte.
   const [tipoPend, setTipoPend] = useState<TipoDePendente>("TODOS");
   const [periodoPend, setPeriodoPend] = useState<PeriodoDePendente>("TUDO");
-  const pendFiltrados = filtrarPendentes({ pagamentos, premios: premiosAbertos }, tipoPend, periodoPend);
+  const pendFiltrados = filtrarPendentes({ pagamentos, premios: premiosAbertos }, tipoPend, periodoPend, hoje(), data?.time_zone);
   const recebi = async (attendanceId: string, jaConfirmou = false) => {
     const p = pagamentos.find((x) => x.attendance_id === attendanceId);
     const ok =
@@ -315,22 +319,22 @@ export default function MyDayScreen() {
   }, []);
   const history = useAttendanceStore((s) => s.history);
   const fetchHistoryPage = useAttendanceStore((s) => s.fetchHistoryPage);
-  const { data } = useQueuePolling(professional?.establishment_id ?? null);
 
   const [period, setPeriod] = useState<Period>("day");
   // "Ver o dia" do premio: o Historico de um dia escolhido (null = os periodos de sempre).
   const [diaEscolhido, setDiaEscolhido] = useState<Date | null>(null);
+  const diaDoPeriodo = diaEscolhido ?? hoje();
   // O resumo de cada periodo fica guardado: voltar a aba pinta o numero na
   // hora e atualiza por tras (fila do partner, 25/09).
   const {
     dados: report,
     carregando: reportLoading,
     recarregar: loadReport,
-  } = useRelatorioDoPeriodo("profissional", professional?.id, period, fetchMyReport, diaEscolhido);
+  } = useRelatorioDoPeriodo("profissional", professional?.id, period, fetchMyReport, diaDoPeriodo);
   // dados-da-fila-no-relatorio (DEC-310): rota separada, mesmo periodo.
-  const { dados: dadosDaFila } = useRelatorioDoPeriodo("fila", professional?.id, period, buscarDadosDaFila, diaEscolhido);
+  const { dados: dadosDaFila } = useRelatorioDoPeriodo("fila", professional?.id, period, buscarDadosDaFila, diaDoPeriodo);
   // historico-de-dividas (DEC-348): as dividas e abatimentos do mesmo periodo.
-  const { dados: historicoDaDivida } = useRelatorioDoPeriodo("dividas", professional?.id, period, buscarHistoricoDaDivida, diaEscolhido);
+  const { dados: historicoDaDivida } = useRelatorioDoPeriodo("dividas", professional?.id, period, buscarHistoricoDaDivida, diaDoPeriodo);
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -378,7 +382,7 @@ export default function MyDayScreen() {
     let velha = false;
     try {
       const r = await fetchHistoryPage(
-        paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
+        paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? hoje()),
         0
       );
       velha = !!r.velha;
@@ -391,7 +395,7 @@ export default function MyDayScreen() {
     } finally {
       if (!velha) setHistoryLoading(false);
     }
-  }, [professional?.id, filter, period, diaEscolhido, fetchHistoryPage]);
+  }, [professional?.id, filter, period, diaEscolhido, fetchHistoryPage, hoje]);
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const carregarMais = useCallback(async () => {
@@ -400,7 +404,7 @@ export default function MyDayScreen() {
     try {
       const proxima = pagina + 1;
       const { hasNext, velha } = await fetchHistoryPage(
-        paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
+        paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? hoje()),
         proxima
       );
       if (velha) return;
@@ -411,7 +415,7 @@ export default function MyDayScreen() {
     } finally {
       setCarregandoMais(false);
     }
-  }, [professional?.id, temMais, carregandoMais, historyLoading, pagina, filter, period, diaEscolhido, fetchHistoryPage]);
+  }, [professional?.id, temMais, carregandoMais, historyLoading, pagina, filter, period, diaEscolhido, fetchHistoryPage, hoje]);
 
   const aoRolar = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     pilula.onScroll(e);
@@ -516,7 +520,7 @@ export default function MyDayScreen() {
               <PremiosPendentes
                 itens={pendFiltrados.premios}
                 onVerDia={(iso) => {
-                  setDiaEscolhido(new Date(iso));
+                  setDiaEscolhido(hojeDaLoja(data?.time_zone, new Date(iso)));
                   setPeriod("day");
                   setAba("historico");
                 }}

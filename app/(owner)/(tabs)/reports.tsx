@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { useQueuePolling } from "@hooks/useQueuePolling";
 import { useEstablishmentStore } from "@store/establishment.store";
+import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { useRelatorioDoPeriodo, type Periodo } from "@hooks/useRelatorioDoPeriodo";
 import { ExpedienteCard } from "@components/ExpedienteCard";
 import { StatCard } from "@components/brand/StatCard";
@@ -30,13 +31,15 @@ export default function OwnerReportsScreen() {
   // O ultimo relatorio de cada periodo fica guardado: voltar a tela pinta o
   // numero na hora e atualiza por tras (fila do partner, 25/09).
   const establishmentId = establishment?.id ?? null;
+  const hoje = useHojeDaLoja("dono");
   const {
     dados: report,
     carregando: isLoading,
     erro: errorMsg,
     recarregar: loadReport,
   } = useRelatorioDoPeriodo("dono", establishmentId, period, (de, ate) =>
-    fetchReport(establishmentId!, de, ate)
+    fetchReport(establishmentId!, de, ate),
+    hoje()
   );
 
   const onRefresh = useCallback(async () => {
