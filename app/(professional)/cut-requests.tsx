@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
 import { View, Text, ScrollView, RefreshControl, Alert } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock } from "lucide-react-native";
@@ -28,6 +29,7 @@ import { getApiErrorMessage } from "@lib/api";
 import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
 import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
+import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { DotNoCanto } from "@components/DotNoCanto";
 import { PendingDot } from "@components/PendingDot";
@@ -40,6 +42,7 @@ import { useTema } from "@hooks/useTema";
 // modal"). Store/logica identicas; so o layout e novo. Acessada pela linha
 // "Solicitacoes" em Opcoes da fila (so aparece com pedido pendente).
 export default function CutRequestsScreen() {
+  const { fuso } = useFusoDaLoja();
   const { cores } = useTema();
   // Tocar na aba JA ATIVA volta ao topo (Andre, 18/09).
   const rolagemRef = useVoltarAoTopo();
@@ -138,6 +141,7 @@ export default function CutRequestsScreen() {
             {/* PAR-8 (mockup do encaixe): o pedido abre a tela dele, com o apoio a decisao. */}
             <AvisoDeEncaixe
               pedidos={encaixes.paraResponder}
+              fuso={fuso}
               onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
             />
             {pending.length === 0 && encaixes.paraResponder.length === 0 ? (
@@ -190,12 +194,12 @@ export default function CutRequestsScreen() {
                       </View>
                     </View>
   
-                    <Text
-                      testID="encaixe-quando"
-                      className="font-body text-sm text-vupth-textPrimary"
-                    >
-                      {quandoOClienteQuer(req.desired_time, nowMs, req.time_zone)}
-                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text testID="encaixe-quando" className="font-body text-sm text-vupth-textPrimary shrink">
+                        {quandoOClienteQuer(req.desired_time, nowMs, req.time_zone)}
+                      </Text>
+                      <InfoDoFuso instante={req.desired_time} fuso={req.time_zone} />
+                    </View>
 
                     {time && (
                       <Text className="font-body text-f11 text-vupth-textSecondary">

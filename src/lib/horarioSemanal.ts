@@ -1,3 +1,4 @@
+import { instanteNaLoja, mesmaHoraDaLoja, noCelular } from "@lib/fusoDaLoja";
 import { isValidTime } from "@lib/time";
 
 // Horario de funcionamento POR DIA (S27). Contrato do backend (16/09):
@@ -43,6 +44,8 @@ export type HorariosDaLoja = {
   weekly: DiaSemanal[];
   exceptions: Excecao[];
   upcoming: DiaResolvido[];
+  /** O fuso da loja (DEC-519), ex. "America/Manaus". Ausente = Brasilia. */
+  fuso?: string;
 };
 
 export function nomeDoDia(day: DiaDaSemana): string {
@@ -77,7 +80,10 @@ export function normalizarHorarios(data: any): HorariosDaLoja {
   const upcoming: DiaResolvido[] = (Array.isArray(data?.upcoming) ? data.upcoming : []).map(
     (u: any) => ({ date: String(u.date), day: u.day, exception: !!u.exception, ...horario(u) })
   );
-  return { configured: !!data?.configured, weekly, exceptions, upcoming };
+  return {
+    configured: !!data?.configured, weekly, exceptions, upcoming,
+    ...(data?.time_zone ? { fuso: String(data.time_zone) } : {}),
+  };
 }
 
 /**
@@ -221,6 +227,13 @@ function amanhaDe(iso: string): string {
   return hojeIso(dt);
 }
 
+/** "09:00 às 18:00"; com o celular em outra hora, "… (horário da loja) · 08:00 às 17:00 no seu celular". */
+function comAHoraDoCelular(dia: DiaResolvido, texto: string, horas: (string | null | undefined)[], fuso?: string): string {
+  const instantes = horas.map((h) => instanteNaLoja(dia.date, h ?? "", fuso));
+  if (instantes.some((i) => !i) || mesmaHoraDaLoja(instantes[0], fuso)) return texto;
+  return `${texto} (horário da loja) · ${instantes.map((i) => noCelular(i)!.hora).join(" às ")} no seu celular`;
+}
+
 /**
  * O horario de HOJE da loja, para a tela que o profissional ve antes de pedir
  * vinculo — e as MESMAS frases do client (mandadas por eles em 17/09), porque o
@@ -241,12 +254,16 @@ export function resumoDoDia(
   const doDia = h.upcoming.find((u) => u.date === hoje);
   if (!doDia) return null;
 
-  if (!doDia.closed) return { hoje: `Hoje, ${descreverHorario(doDia)}`, reabre: null };
+  if (!doDia.closed) {
+    const horario = comAHoraDoCelular(doDia, descreverHorario(doDia), [doDia.opens, doDia.closes], h.fuso);
+    return { hoje: `Hoje, ${horario}`, reabre: null };
+  }
 
   const proximoAberto = h.upcoming.find((u) => u.date > hoje && !u.closed && u.opens);
   if (!proximoAberto) return { hoje: "Fechada hoje", reabre: null };
 
   const quando =
     proximoAberto.date === amanhaDe(hoje) ? "amanhã" : nomeDoDia(proximoAberto.day).toLowerCase();
-  return { hoje: "Fechada hoje", reabre: `Reabre ${quando}, ${proximoAberto.opens}` };
+  const abre = comAHoraDoCelular(proximoAberto, `${proximoAberto.opens}`, [proximoAberto.opens], h.fuso);
+  return { hoje: "Fechada hoje", reabre: `Reabre ${quando}, ${abre}` };
 }

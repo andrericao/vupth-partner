@@ -30,3 +30,12 @@ export function fechaFilaAoSair(proximo: StatusKey, aceitandoAgora: boolean): bo
 export function viraTrabalhandoAoAbrirFila(atual: StatusKey, abrindo: boolean): boolean {
   return abrindo && atual === "indisponivel";
 }
+
+/**
+ * Fechar a fila só fechou a loja se ela estava ABERTA antes. Sem comparar, quem
+ * fechava a fila com a loja já fechada lia "Você era o último"; e uma leitura
+ * que falha (`depois` vazio) não prova nada.
+ */
+export function fechouALojaJunto(antes: string | null | undefined, depois: string | null | undefined): boolean {
+  return antes === "OPEN" && !!depois && depois !== "OPEN";
+}

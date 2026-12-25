@@ -6,13 +6,14 @@ import { QueueOptions } from "@components/QueueOptions";
 import { ModoDeFuncionamento, type Modo } from "@components/ModoDeFuncionamento";
 import { ExporPosicao } from "@components/ExporPosicao";
 import { useProfessionalStore } from "@store/professional.store";
-import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair } from "@lib/coerenciaFila";
+import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair, fechouALojaJunto } from "@lib/coerenciaFila";
 import { statusDoProfissional } from "@lib/workStatus";
 import { useIntervalStore, mealName } from "@store/interval.store";
 import { useProfessionalsWithQueueQuery } from "@hooks/useQueuePolling";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { getApiErrorMessage } from "@lib/api";
+import { agoraNaLoja } from "@lib/fusoDaLoja";
 import { parseApiTime } from "@lib/time";
 import { mealSignal, refeicoesDoDia } from "@lib/meals";
 import { avisar } from "@lib/confirmar";
@@ -129,6 +130,7 @@ export default function QueueOptionsScreen() {
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusKey = statusDoProfissional(professional) ?? "indisponivel";
   const runToggleQueue = async (value: boolean) => {
+    const antes = data?.open_status;
     try {
       // Mesma regra da tela da Fila, no outro lugar que mexe no mesmo
       // interruptor: abrir a fila estando "Fora" recriaria o estado que nao
@@ -143,7 +145,7 @@ export default function QueueOptionsScreen() {
       await setAcceptingNew(value);
       const fresh = await refetchQueue();
       // Fechar a fila sendo o ultimo dispara auto-OFF => a loja fecha (derivado).
-      if (!value && fresh.data?.open_status !== "OPEN") {
+      if (!value && fechouALojaJunto(antes, fresh.data?.open_status)) {
         Alert.alert("Loja fechada", "Você era o último — a fila e a loja foram fechadas para os clientes.");
       }
     } catch (error: any) {
@@ -175,7 +177,7 @@ export default function QueueOptionsScreen() {
   // ---- Refeicoes (sinal + rotulo) ----
   // Modelo B: a suprimida hoje nao acende o dot nem vira a "proxima".
   const meals = refeicoesDoDia(intervals.filter((i) => i.type === "RECURRENT"));
-  const currentMealSignal = mealSignal(meals, new Date().getHours() * 60 + new Date().getMinutes());
+  const currentMealSignal = mealSignal(meals, agoraNaLoja(data?.time_zone).minutos);
   const nextMeal = meals.find((m) => m.status === "SCHEDULED") ?? null;
   const mealLabel = nextMeal
     ? `${mealName(nextMeal.description)} ${parseApiTime(nextMeal.fixedStartTime) ?? ""}`.trim()

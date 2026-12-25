@@ -21,6 +21,7 @@ import { QuantoCobrarCard, MOSTRAR_QUANTO_COBRAR } from "@components/QuantoCobra
 import { PendenciasDoRelatorio } from "@components/PendenciasDoRelatorio";
 import { CartaoDoSaldo } from "@components/CartaoDoSaldo";
 import { CHAVE_SALDO } from "@lib/saldo";
+import { dataEHoraComFuso } from "@lib/fusoDaLoja";
 import { ComposicaoDosCortes } from "@components/ComposicaoDosCortes";
 import { PagamentosPendentes } from "@components/PagamentosPendentes";
 import { PremiosPendentes } from "@components/PremiosPendentes";
@@ -163,8 +164,7 @@ function AttendanceHistoryCard({
   // Rotulo e cor vem da lib compartilhada com Atendimentos do dono —
   // inclusive o REMOVED (a loja retirou), que antes cairia cru na tela.
   const statusInfo = seloDoStatus(item.status);
-  const date = new Date(item.scheduledTime);
-  const dateStr = `${date.toLocaleDateString("pt-BR")} ${date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  const dateStr = dataEHoraComFuso(item.scheduledTime, item.time_zone);
 
   return (
     <Pressable
@@ -549,7 +549,7 @@ export default function MyDayScreen() {
               ) : null}
             </View>
 
-            <ExpedienteCard periodo={period} workdays={report?.workdays} />
+            <ExpedienteCard periodo={period} workdays={report?.workdays} fuso={data?.time_zone} />
             {/* ocultar-quanto-cobrar-relatorios (Andre, 24/10): so esconder; o codigo fica. */}
             {MOSTRAR_QUANTO_COBRAR && <QuantoCobrarCard />}
 
@@ -609,8 +609,8 @@ export default function MyDayScreen() {
                     </Text>
                   )
                 )}
-                <PendenciasDoRelatorio report={report} taxasAtivas={taxasAtivas} />
-                <ComposicaoDosCortes report={report} />
+                <PendenciasDoRelatorio report={report} taxasAtivas={taxasAtivas} fuso={data?.time_zone} />
+                <ComposicaoDosCortes report={report} fuso={data?.time_zone} />
                 <NaoRealizadosCard naoRealizados={report?.notRealized} concluidosComAtraso={report?.finishedLate} />
                 <DadosDaFilaCard dados={dadosDaFila} />
                 <HistoricoDeDividas historico={historicoDaDivida} />

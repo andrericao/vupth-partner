@@ -94,3 +94,80 @@ export function instanteNaLoja(dia: string, hora: string, fuso: string | null | 
 export function horarioDaLojaComFuso(dia: string, hora: string, fuso: string | null | undefined): string {
   return horaComFuso(instanteNaLoja(dia, hora, fuso), fuso) ?? hora;
 }
+
+/** "24/12/2026 10:00" no dia e na hora da loja; com o celular em outra hora, as duas. */
+export function dataEHoraComFuso(instante: Instante, fuso: string | null | undefined): string {
+  const loja = naLoja(instante, fuso);
+  if (!loja) return "";
+  const [ano, mes, dia] = loja.dia.split("-");
+  return `${dia}/${mes}/${ano} ${horaComFuso(instante, fuso)}`;
+}
+
+/**
+ * O relogio da loja agora. O "esta na hora" da refeicao compara com ele, e nao com o do celular:
+ * a refeicao das 12:00 e 12:00 na loja.
+ */
+export function agoraNaLoja(fuso: string | null | undefined, agora: Date = new Date()): Partes {
+  return naLoja(agora, fuso)!;
+}
+
+/** Hora fixa de todo dia ("12:00", hora da loja), com a do celular quando difere hoje. */
+export function horaFixaComFuso(hora: string, fuso: string | null | undefined, agora: Date = new Date()): string {
+  return horarioDaLojaComFuso(agoraNaLoja(fuso, agora).dia, hora, fuso);
+}
+
+/**
+ * De uma hora a outra: "08:00–12:00"; com o celular em outra hora, "08:00–12:00 (horário da loja) ·
+ * 09:00–13:00 no seu celular". Sem o fim, `semFim` ("agora"). null sem o inicio.
+ */
+export function faixaComFuso(
+  de: Instante,
+  ate: Instante,
+  fuso: string | null | undefined,
+  { entre = "–", semFim = "agora" }: { entre?: string; semFim?: string } = {}
+): string | null {
+  const loja = naLoja(de, fuso);
+  if (!loja) return null;
+  const naParede = `${loja.hora}${entre}${naLoja(ate, fuso)?.hora ?? semFim}`;
+  if (mesmaHoraDaLoja(de, fuso)) return naParede;
+  return `${naParede} (horário da loja) · ${noCelular(de)!.hora}${entre}${noCelular(ate)?.hora ?? semFim} no seu celular`;
+}
+
+/** O dia de hoje da loja, como `Date` a meia-noite do celular: para calendario e janelas de dias. */
+export function hojeDaLoja(fuso: string | null | undefined, agora: Date = new Date()): Date {
+  const [ano, mes, dia] = agoraNaLoja(fuso, agora).dia.split("-").map(Number);
+  return new Date(ano, mes - 1, dia);
+}
+
+/** i-do-fuso (DEC-524): os nomes que nao saem certos do proprio nome do fuso (acento). Igual ao Client. */
+const CIDADE_DO_FUSO: Record<string, string> = {
+  "America/Noronha": "Fernando de Noronha",
+  "America/Araguaina": "Araguaína",
+  "America/Belem": "Belém",
+  "America/Maceio": "Maceió",
+  "America/Santarem": "Santarém",
+  "America/Sao_Paulo": "São Paulo",
+  "America/Cuiaba": "Cuiabá",
+  "America/Eirunepe": "Eirunepé",
+};
+
+/** "America/Manaus", -240 -> "Manaus (UTC−4)"; sem nome de cidade, so "UTC−4". */
+export function nomeDoFuso(fuso: string | null | undefined, minutos: number): string {
+  const abs = Math.abs(minutos);
+  const resto = abs % 60 ? `:${pad(abs % 60)}` : "";
+  const utc = minutos === 0 ? "UTC" : `UTC${minutos < 0 ? "−" : "+"}${Math.floor(abs / 60)}${resto}`;
+  if (!fuso?.includes("/")) return utc;
+  return `${CIDADE_DO_FUSO[fuso] ?? fuso.slice(fuso.lastIndexOf("/") + 1).replace(/_/g, " ")} (${utc})`;
+}
+
+/** O texto do "i": o fuso da loja e o do celular naquele instante. */
+export function textoDosFusos(
+  instante: Date,
+  fuso: string | null | undefined,
+  doCelular: string | undefined = new Intl.DateTimeFormat().resolvedOptions().timeZone
+): string {
+  // Nome que o aparelho nao conhece: a conta usou o padrao, entao o texto diz o padrao.
+  const daLoja = formatoDe(fuso).resolvedOptions().timeZone ?? FUSO_PADRAO;
+  const loja = nomeDoFuso(daLoja, deslocamentoDaLoja(instante, fuso));
+  return `Fuso da loja: ${loja}.\nFuso do seu celular: ${nomeDoFuso(doCelular, -instante.getTimezoneOffset())}.`;
+}

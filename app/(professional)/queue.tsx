@@ -25,7 +25,8 @@ import { confirmarComArtigo } from "@lib/confirmarComArtigo";
 import { confirmarRecebimento, perguntarPagamento } from "@lib/pagamento";
 import { perguntarValorRecebido } from "@lib/bonificacao";
 import { mostrarAvisoDeTaxas } from "@lib/avisoDeTaxas";
-import { parseApiTime, isoDate } from "@lib/time";
+import { agoraNaLoja } from "@lib/fusoDaLoja";
+import { parseApiTime } from "@lib/time";
 import { professionalCompletion } from "@lib/completion";
 import { mensagemDoAtraso, queueMenuActions, formatServices, QUEUE_ACTION_LABEL, type QueueAction } from "@lib/queueCard";
 import { ratingLabel } from "@lib/rating";
@@ -67,7 +68,7 @@ import { escolherAtendimentoAtual } from "@lib/atendimentoAtual";
 import { finalizarAtendimento } from "@lib/finalizar";
 import { motivoDoBloqueio, type AcaoDoAtendimento } from "@lib/motivoDoBloqueio";
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
-import { fechaFilaAoSair, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
+import { fechaFilaAoSair, fechouALojaJunto, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
@@ -452,9 +453,7 @@ export default function ProfessionalQueueScreen() {
       // menu (dot + contagem), sem intromissao na tela.
       if (await isMealNudgeDisabled()) return;
 
-      const now = new Date();
-      const nowMin = now.getHours() * 60 + now.getMinutes();
-      const today = isoDate(now);
+      const { minutos: nowMin, dia: today } = agoraNaLoja(data?.time_zone);
 
       const due = meals.find((m) => {
         if (m.status !== "SCHEDULED") return false;
@@ -542,6 +541,7 @@ export default function ProfessionalQueueScreen() {
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const aplicarAceitando = async (valor: boolean) => {
+    const antes = data?.open_status;
     try {
       // A porta de tras da mesma regra: abrir a fila estando "Fora" recriaria o
       // estado proibido. Abrir a fila implica estar em cena.
@@ -556,7 +556,7 @@ export default function ProfessionalQueueScreen() {
       const fresh = await refetch();
       // Fechar a fila sendo o ultimo dispara auto-OFF no backend => a loja
       // fecha (derivada). So da pra saber DEPOIS, comparando.
-      if (!valor && fresh.data?.open_status !== "OPEN") {
+      if (!valor && fechouALojaJunto(antes, fresh.data?.open_status)) {
         Alert.alert(
           "Loja fechada",
           "Você era o último — a fila e a loja foram fechadas para os clientes."
@@ -655,7 +655,7 @@ export default function ProfessionalQueueScreen() {
   // profissional resolve; contar aqui so faria o badge apontar p/ lugar nenhum.
   // "proxima" acende 30min ANTES do horario (pedido do Andre 2026-07-20): o
   // profissional ve com antecedencia, toca e decide iniciar ou nao.
-  const currentMealSignal = mealSignal(meals, new Date().getHours() * 60 + new Date().getMinutes());
+  const currentMealSignal = mealSignal(meals, agoraNaLoja(data?.time_zone).minutos);
 
   // Refeicao EM ANDAMENTO fica na tela (Encerrar a um toque); o resto vai p/ o
   // menu, que mostra o horario da proxima no proprio rotulo.
@@ -775,8 +775,7 @@ export default function ProfessionalQueueScreen() {
       // Modelo B (spec 28/06): fila continua e este atendimento cruzaria o
       // horario da refeicao -> adiantar (refeicao agora) ou adiar (depois dele).
       // Sem cruzamento a refeicao encaixa sozinha; fora da janela o backend suprime.
-      const agora = new Date();
-      const nowMin = agora.getHours() * 60 + agora.getMinutes();
+      const nowMin = agoraNaLoja(data?.time_zone).minutos;
       const duracao = duracaoDoAtendimento(att);
       const cruzada = refeicaoCruzada(meals, nowMin, duracao);
       if (cruzada) {
@@ -1180,6 +1179,7 @@ export default function ProfessionalQueueScreen() {
               de espera, so com pedido para responder (e a chave "encaixe" ligada). */}
           <AvisoDeEncaixe
             pedidos={encaixesParaResponder}
+            fuso={data?.time_zone}
             onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
           />
 
