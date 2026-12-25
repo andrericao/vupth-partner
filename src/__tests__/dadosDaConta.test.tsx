@@ -5,6 +5,7 @@ import { useIsFocused } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import SettingsAccountScreen from "../../app/(professional)/settings-account";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
+import { sumiu } from "../test-utils/sumiu";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAuthStore } from "@store/auth.store";
 import { useEstablishmentStore } from "@store/establishment.store";
@@ -15,7 +16,7 @@ configure({ asyncUtilTimeout: 8000 });
 const mockInvalidar = jest.fn();
 jest.mock("expo-router", () => ({ router: { replace: jest.fn(), navigate: jest.fn() }, useLocalSearchParams: jest.fn() }));
 jest.mock("@react-navigation/native", () => ({ useIsFocused: jest.fn() }));
-jest.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: mockInvalidar }) }));
+jest.mock("@tanstack/react-query", () => ({ ...jest.requireActual("@tanstack/react-query"), useQueryClient: () => ({ invalidateQueries: mockInvalidar }) }));
 jest.mock("@lib/confirmar", () => ({ avisar: jest.fn() }));
 jest.mock("@lib/gateway", () => ({ CHAVE_GATEWAY: ["gateway"] }));
 jest.mock("@lib/fotoDePerfil", () => ({ editarFoto: jest.fn(), ROTA_DO_PERFIL: "/x" }));
@@ -102,7 +103,7 @@ describe("trocar a senha", () => {
     preencher("Velha@1", "Nova@123");
     await avisou("Senha alterada");
     expect(conta.updatePassword).toHaveBeenCalledWith("Velha@1", "Nova@123");
-    await waitFor(() => expect(screen.queryByPlaceholderText("Senha atual")).toBeNull());
+    await sumiu(() => screen.queryByPlaceholderText("Senha atual"));
   });
 
   it("senha atual errada: mostra o motivo e o campo segue aberto", async () => {
