@@ -193,38 +193,43 @@ describe("Meus serviços: editar e remover", () => {
 });
 
 describe("Meus serviços: deixar agindo (DEC-539, mockup aprovado)", () => {
-  const PINTURA = { ...CORTE, customName: "Pintura", estimatedMinutes: 60, application_minutes: 15 };
+  const PINTURA = { ...CORTE, customName: "Pintura", estimatedMinutes: 60, application_minutes: 15, finishing_minutes: 15 };
 
   it("chave desligada: um tempo só, e nada do tempo agindo aparece nem é enviado", async () => {
     useProfessionalStore.setState({ myServices: [PINTURA] as never });
     abrir();
     fireEvent.press(screen.getByText("Editar"));
-    expect(screen.queryByText("Tem tempo agindo")).toBeNull();
+    expect(screen.queryByText("Precisa de tempo para ação?")).toBeNull();
     fireEvent.press(screen.getByText("Salvar"));
     await waitFor(() => expect(rede.patch).toHaveBeenCalledTimes(1));
     expect(rede.patch.mock.calls[0][1]).toMatchObject({ estimatedMinutes: 60 });
-    expect(Object.keys(rede.patch.mock.calls[0][1]).join()).not.toContain("application");
+    expect(Object.keys(rede.patch.mock.calls[0][1]).join()).not.toMatch(/application|finishing/);
   });
 
-  it("serviço novo: diz o que falta, mostra o total e envia os dois tempos", async () => {
+  it("serviço novo: diz o que falta, explica no “i”, mostra o total e envia os três tempos", async () => {
     chaves = ["deixar_agindo"];
     abrir();
     preencherNovo("Pintura", "12000");
     fireEvent(await screen.findByTestId("service-tem-agindo"), "valueChange", true);
     expect(screen.queryByTestId("service-minutes")).toBeNull();
-    expect(screen.getByText("Informe quantos minutos a aplicação ocupa você.")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("service-info-do-tempo"));
+    expect(screen.getByText(/^Tempo para ação é .* você pode atender outro cliente\. Exemplos: pintura, relaxamento, luzes\.$/)).toBeTruthy();
+    fireEvent.press(screen.getByText("Entendi"));
+    expect(screen.getByText("Informe quantos minutos leva a aplicação.")).toBeTruthy();
     salvarNovo();
     fireEvent.changeText(screen.getByTestId("service-aplicacao"), "15");
     expect(screen.getByText("Informe quantos minutos o produto fica agindo.")).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId("service-agindo"), "45");
-    expect(screen.getByText("Total: 60 min. Ocupa você por 15 min.")).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId("service-agindo"), "30");
+    expect(screen.getByText("Total: 45 min. Ocupa você por 15 min.")).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId("service-finalizacao"), "15");
+    expect(screen.getByText("Total: 60 min. Ocupa você por 30 min.")).toBeTruthy();
     expect(rede.post).not.toHaveBeenCalled();
     salvarNovo();
     await waitFor(() => expect(rede.post).toHaveBeenCalledTimes(1));
-    expect(rede.post.mock.calls[0][1]).toMatchObject({ estimatedMinutes: 60, application_minutes: 15 });
+    expect(rede.post.mock.calls[0][1]).toMatchObject({ estimatedMinutes: 60, application_minutes: 15, finishing_minutes: 15 });
   });
 
-  it("editar: abre com os dois tempos; desligado, volta a serviço comum", async () => {
+  it("editar: abre com os três tempos; desligado, volta a serviço comum", async () => {
     chaves = ["deixar_agindo"];
     useProfessionalStore.setState({ myServices: [PINTURA] as never });
     abrir();
@@ -235,7 +240,8 @@ describe("Meus serviços: deixar agindo (DEC-539, mockup aprovado)", () => {
       fireEvent.press(screen.getByText("Editar"));
       expect(screen.getByTestId("edit-service-aplicacao").props.value).toBe("15");
     });
-    expect(screen.getByTestId("edit-service-agindo").props.value).toBe("45");
+    expect(screen.getByTestId("edit-service-agindo").props.value).toBe("30");
+    expect(screen.getByTestId("edit-service-finalizacao").props.value).toBe("15");
     fireEvent(screen.getByTestId("edit-service-tem-agindo"), "valueChange", false);
     fireEvent.press(screen.getByText("Salvar"));
     await waitFor(() => expect(rede.patch).toHaveBeenCalledTimes(1));

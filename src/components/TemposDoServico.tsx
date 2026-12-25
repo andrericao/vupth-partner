@@ -1,6 +1,9 @@
-import { View, Text } from "react-native";
+import { useState } from "react";
+import { Pressable, Switch, Text, View } from "react-native";
 import { NwInput } from "@components/nw/Input";
-import { LinhaComInterruptor } from "@components/LinhaComInterruptor";
+import { NwButton } from "@components/nw/Button";
+import { ModalBase } from "@components/ModalBase";
+import { useTema } from "@hooks/useTema";
 import { mascaraMinutos } from "@lib/tempoDoServico";
 import { faltaNosTempos, resumoDosTempos, type Tempos } from "@lib/tempoAgindo";
 
@@ -13,9 +16,13 @@ type Props = {
   prefixo: string;
 };
 
-/** O tempo do serviço; com a chave ligada, um só ou aplicação + agindo (mockup-deixar-agindo). */
+const PERGUNTA = "Precisa de tempo para ação?";
+
+/** O tempo do serviço; com a chave ligada, um só ou aplicação + agindo + finalização (DEC-555 e 556). */
 export function TemposDoServico({ tempos, onMudar, podeDeixarAgindo, prefixo }: Props) {
-  const campo = (chave: "total" | "aplicacao" | "agindo", rotulo: string, testID: string, exemplo: string) => (
+  const { interruptor } = useTema();
+  const [explicando, setExplicando] = useState(false);
+  const campo = (chave: "total" | "aplicacao" | "agindo" | "finalizacao", rotulo: string, testID: string, exemplo: string) => (
     <NwInput
       label={rotulo}
       placeholder={exemplo}
@@ -32,19 +39,35 @@ export function TemposDoServico({ tempos, onMudar, podeDeixarAgindo, prefixo }: 
   const resumo = resumoDosTempos(tempos);
   return (
     <View className="mb-3">
-      <View className="mb-3">
-        <LinhaComInterruptor
-          rotulo="Tem tempo agindo"
-          descricao="O produto age sozinho e você atende outro cliente."
-          ligado={tempos.temAgindo}
-          onMudar={(temAgindo) => onMudar({ ...tempos, temAgindo })}
-          testID={`${prefixo}-tem-agindo`}
-        />
+      <View className="flex-row items-center mb-3">
+        <Text className="font-body text-sm font-semibold text-vupth-textPrimary flex-shrink">{PERGUNTA}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="O que é tempo para ação"
+          testID={`${prefixo}-info-do-tempo`}
+          onPress={() => setExplicando(true)}
+          className="w-12 h-12 items-center justify-center active:opacity-70"
+        >
+          <View className="w-6 h-6 rounded-full border border-vupth-textPrimary items-center justify-center">
+            <Text className="font-heading text-xs text-vupth-textPrimary">i</Text>
+          </View>
+        </Pressable>
+        <View className="flex-1 items-end">
+          <Switch
+            accessibilityRole="switch"
+            accessibilityLabel={PERGUNTA}
+            testID={`${prefixo}-tem-agindo`}
+            value={tempos.temAgindo}
+            onValueChange={(temAgindo) => onMudar({ ...tempos, temAgindo })}
+            {...interruptor}
+          />
+        </View>
       </View>
       {tempos.temAgindo ? (
         <View className="flex-row gap-3">
-          <View className="flex-1">{campo("aplicacao", "Aplicação (min)", `${prefixo}-aplicacao`, "15")}</View>
-          <View className="flex-1">{campo("agindo", "Agindo (min)", `${prefixo}-agindo`, "45")}</View>
+          <View className="flex-1">{campo("aplicacao", "Aplicação", `${prefixo}-aplicacao`, "15")}</View>
+          <View className="flex-1">{campo("agindo", "Agindo", `${prefixo}-agindo`, "30")}</View>
+          <View className="flex-1">{campo("finalizacao", "Finalização", `${prefixo}-finalizacao`, "15")}</View>
         </View>
       ) : (
         total
@@ -59,6 +82,18 @@ export function TemposDoServico({ tempos, onMudar, podeDeixarAgindo, prefixo }: 
           {falta}
         </Text>
       )}
+      <ModalBase
+        visible={explicando}
+        aoFechar={() => setExplicando(false)}
+        titulo="Tempo para ação"
+        testID="modal-tempo-para-acao"
+        rodape={<NwButton title="Entendi" onPress={() => setExplicando(false)} />}
+      >
+        <Text className="font-body text-sm text-vupth-textSecondary">
+          Tempo para ação é o período em que o produto age sozinho no cliente. Enquanto ele age, você pode atender
+          outro cliente. Exemplos: pintura, relaxamento, luzes.
+        </Text>
+      </ModalBase>
     </View>
   );
 }
