@@ -7,6 +7,7 @@ import { toApiTime } from "@lib/time";
 import { useIntervalStore } from "@store/interval.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
+import { sumiu } from "../test-utils/sumiu";
 
 // faltas-de-teste-da-varredura (DEC-481): criar, editar, iniciar e apagar uma refeição pela tela.
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() }, useLocalSearchParams: () => ({}) }));
@@ -74,7 +75,7 @@ describe("Refeições", () => {
     preencher("1930", "45");
     fireEvent.press(screen.getByText("Todos os dias"));
     fireEvent.press(screen.getByText("Adicionar"));
-    await waitFor(() => expect(screen.queryByText("Nova Refeição")).toBeNull());
+    await sumiu(() => screen.queryByText("Nova Refeição"));
     expect(loja.createRecurring).toHaveBeenCalledWith("p1", {
       description: "Janta",
       fixedStartTime: toApiTime("19:30"),
@@ -108,7 +109,7 @@ describe("Refeições", () => {
     expect(screen.getByDisplayValue("13:30")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Salvar")).toBeTruthy());
     fireEvent.press(screen.getByText("Salvar"));
-    await waitFor(() => expect(screen.queryByText("Salvar")).toBeNull());
+    await sumiu(() => screen.queryByText("Salvar"));
     expect(loja.updateInterval).toHaveBeenLastCalledWith("p1", "i1", {
       fixedStartTime: toApiTime("13:30"),
       durationMinutes: 30,
