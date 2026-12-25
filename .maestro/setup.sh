@@ -20,6 +20,8 @@
 # O Maestro ja esta em ~/.maestro/bin.
 
 export PATH="$PATH:$HOME/Android/Sdk/platform-tools:$HOME/.maestro/bin"
+# O java ignora o TMPDIR: sem isto, o Maestro deixa copias do app (120 MB cada) no /tmp (25/12).
+export MAESTRO_OPTS="${MAESTRO_OPTS:-} -Djava.io.tmpdir=${TMPDIR:-/tmp}"
 API="https://vupth-backend-ia.onrender.com"
 
 # Uma bateria por vez (DEC-33): a trava unica (flock -n /tmp/vupth-maestro.lock)
