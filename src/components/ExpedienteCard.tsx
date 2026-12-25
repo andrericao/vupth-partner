@@ -1,5 +1,6 @@
 import { View, Text } from "react-native";
 import type { Periodo } from "@hooks/useRelatorioDoPeriodo";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { resumoDoExpediente, type DiaDeExpediente } from "@lib/expediente";
 
 // Expediente nos relatorios do dono e do profissional (S4/S5; contrato do
@@ -19,7 +20,10 @@ export function ExpedienteCard({
   const resumo = resumoDoExpediente(workdays, periodo, fuso);
   return (
     <View className="mt-4 bg-vupth-surface p-4 rounded-card">
-      <Text className="font-body text-xs text-vupth-textSecondary mb-1">Expediente</Text>
+      <View className="flex-row items-center gap-2 mb-1">
+        <Text className="font-body text-xs text-vupth-textSecondary">Expediente</Text>
+        {resumo && periodo === "day" ? <InfoDoFuso fuso={fuso} /> : null}
+      </View>
       {resumo ? (
         <View className="flex-row items-baseline gap-2">
           <Text className="font-heading text-xl text-vupth-textPrimary shrink">{resumo.valor}</Text>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { View, Text, Alert, ActivityIndicator, type TextInput } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { NwButton } from "@components/nw/Button";
 import { DiaDaSemanaLinha, DataEspecialForm, ListaDeExcecoes } from "@components/HorarioSemana";
 import { getApiErrorMessage } from "@lib/api";
@@ -195,9 +196,12 @@ export function EditorDeHorarios({
         <Text className="font-heading text-lg text-vupth-textPrimary">Semana</Text>
         <Text className="font-body text-sm text-vupth-textSecondary">{textoDaSemana}</Text>
         {!mesmaHoraDaLoja(new Date(), horarios.fuso) && (
-          <Text testID="horarios-da-loja" className="font-body text-sm text-vupth-textPrimary">
-            Os horários abaixo são os da loja, não os do seu celular.
-          </Text>
+          <View className="flex-row items-center gap-2">
+            <Text testID="horarios-da-loja" className="font-body text-sm text-vupth-textPrimary shrink">
+              Os horários abaixo são os da loja, não os do seu celular.
+            </Text>
+            <InfoDoFuso fuso={horarios.fuso} />
+          </View>
         )}
         {semana.map((d) => (
           <DiaDaSemanaLinha
