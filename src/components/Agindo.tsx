@@ -195,7 +195,7 @@ export function CartaoDeQuemAge({
   );
 }
 
-/** Serviço com finalização (DEC-555): ou ela começa agora, ou o serviço já acabou. */
+/** Serviço com acabamento (DEC-555): ou ele começa agora, ou o serviço já acabou. */
 export function FinalizarModal({
   a,
   aoComecar,
@@ -215,27 +215,27 @@ export function FinalizarModal({
       testID="modal-finalizar"
       rodape={
         <>
-          <NwButton title="Começar a finalização" testID="finalizar-comecar" onPress={aoComecar} />
+          <NwButton title="Começar o acabamento" testID="finalizar-comecar" onPress={aoComecar} />
           <NwButton title="Já terminei" testID="finalizar-ja-terminei" variant="vupthOutline" onPress={aoTerminar} />
           <NwButton title="Cancelar" variant="vupthGhost" onPress={aoFechar} />
         </>
       }
     >
       <Text className="font-body text-sm text-vupth-textSecondary">
-        A finalização leva cerca de {a.processing?.finishing_minutes} min (lavar, secar).
+        O acabamento leva cerca de {a.processing?.finishing_minutes} min (lavar, secar).
       </Text>
     </ModalBase>
   );
 }
 
-/** Quem estava em atendimento quando a revisão ou a finalização começou: o tempo dele fica parado. */
+/** Quem estava em atendimento quando a revisão ou o acabamento começou: o tempo dele fica parado. */
 export function PausadoAoLado({
   atendimento,
   durante,
   voltaSozinho,
 }: {
   atendimento: AttendanceInQueue;
-  durante: "revisão" | "finalização";
+  durante: "revisão" | "acabamento";
   voltaSozinho: boolean;
 }) {
   const { formatted } = useElapsedTime(atendimento.id, null, true, null);
@@ -247,7 +247,7 @@ export function PausadoAoLado({
       </View>
       <Text className="font-body text-xs text-vupth-textSecondary mt-1">
         {formatServices(atendimento.services ?? [])} ·{" "}
-        {voltaSozinho ? `pausado durante a ${durante}, volta sozinho` : "pausado"}
+        {voltaSozinho ? `pausado durante ${durante === "revisão" ? "a" : "o"} ${durante}, volta sozinho` : "pausado"}
       </Text>
     </View>
   );

@@ -85,9 +85,9 @@ import { TempoAgindoModal } from "@components/TempoAgindoModal";
 import {
   avisoDeEtapaAberta,
   chaveDoCronometro,
-  emFinalizacao,
+  noAcabamento,
   etapaAberta,
-  perguntaDaFinalizacao,
+  perguntaDoAcabamento,
   porTempo,
   revisaoAberta,
   temTempoAgindo,
@@ -144,7 +144,7 @@ function ServingCard({
             // tema-fixo: branco no cartao pausado, igual nos dois temas
             className={`font-heading text-xs ${isPaused ? "text-white" : "text-vupth-onGreen"}`}
           >
-            {isPaused ? "Pausado" : etapa === "revisão" ? "Revisando" : etapa ? "Finalizando" : "Atendendo"}
+            {isPaused ? "Pausado" : etapa === "revisão" ? "Revisando" : etapa ? "No acabamento" : "Atendendo"}
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
@@ -409,7 +409,7 @@ export default function ProfessionalQueueScreen() {
     (a: AttendanceInQueue) => avisarRapido(`O tempo de ${a.clientName} completou. É só um lembrete.`),
     [avisarRapido]
   );
-  // Quem ja estava pausado a mao quando a revisao (ou a finalizacao) comecou: esse nao volta sozinho.
+  // Quem ja estava pausado a mao quando a revisao (ou o acabamento) comecou: esse nao volta sozinho.
   const [pausadoAMao, setPausadoAMao] = useState<string | null>(null);
   const [pedidoDeCodigo, setPedidoDeCodigo] = useState<{
     att: AttendanceInQueue;
@@ -966,8 +966,8 @@ export default function ProfessionalQueueScreen() {
     });
   };
 
-  /** Traz de volta ao atendimento, para revisar (segunda demao) ou para a finalizacao. */
-  const trazerDeVolta = (att: AttendanceInQueue, para: "revisar" | "comecar-finalizacao") => {
+  /** Traz de volta ao atendimento, para revisar (segunda demao) ou para o acabamento. */
+  const trazerDeVolta = (att: AttendanceInQueue, para: "revisar" | "comecar-acabamento") => {
     const outro = currentAttendance?.id === att.id ? null : currentAttendance;
     const aberta = etapaAberta(outro);
     if (outro && aberta) {
@@ -998,9 +998,9 @@ export default function ProfessionalQueueScreen() {
     });
   };
 
-  // Tem finalizacao pela frente: pergunta se ela comeca agora (DEC-555).
+  // Tem acabamento pela frente: pergunta se ele comeca agora (DEC-555).
   const pedirParaFinalizar = (att: AttendanceInQueue) =>
-    perguntaDaFinalizacao(att) ? setParaFinalizar(att) : runMenuAction("finalizar", att);
+    perguntaDoAcabamento(att) ? setParaFinalizar(att) : runMenuAction("finalizar", att);
 
   const runMenuAction = (action: QueueAction, att: AttendanceInQueue) => {
     if (action === "iniciar") startClient(att, false);
@@ -1308,7 +1308,7 @@ export default function ProfessionalQueueScreen() {
               onPause={() => runMenuAction("pausar", currentAttendance)}
               onResume={() => runMenuAction("retomar", currentAttendance)}
               onAgir={
-                agindoLigado && temTempoAgindo(currentAttendance) && !emFinalizacao(currentAttendance)
+                agindoLigado && temTempoAgindo(currentAttendance) && !noAcabamento(currentAttendance)
                   ? () => setParaDeixarAgindo(currentAttendance)
                   : undefined
               }
@@ -1422,7 +1422,7 @@ export default function ProfessionalQueueScreen() {
                   `flex-shrink` deixa o texto ceder largura ao icone; sem ele o
                   Text nao encolhe e empurra o icone pra fora. */}
               <Text className="font-body text-sm text-vupth-textSecondary flex-shrink text-center">
-                {!agindoLigado || !temTempoAgindo(currentAttendance) || emFinalizacao(currentAttendance)
+                {!agindoLigado || !temTempoAgindo(currentAttendance) || noAcabamento(currentAttendance)
                   ? "Finalize para iniciar o próximo"
                   : etapaAberta(currentAttendance)
                     ? "Deixe agindo ou finalize para iniciar o próximo"
@@ -1528,7 +1528,7 @@ export default function ProfessionalQueueScreen() {
           a={paraFinalizar}
           aoComecar={() => {
             setParaFinalizar(null);
-            trazerDeVolta(paraFinalizar, "comecar-finalizacao");
+            trazerDeVolta(paraFinalizar, "comecar-acabamento");
           }}
           aoTerminar={() => {
             setParaFinalizar(null);

@@ -210,16 +210,16 @@ describe("Fila: deixar agindo", () => {
     expect(await screen.findByText("Termine a revisão de Bia primeiro.")).toBeTruthy();
   });
 
-  it("finalizar com finalização: pergunta, começa, e só o fim dela pergunta o pagamento", async () => {
+  it("finalizar com acabamento: pergunta, começa, e só o fim dele pergunta o pagamento", async () => {
     servidor({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(5))] });
     await abrir();
     fireEvent.press(screen.getByTestId("cadeira-a1"));
     fireEvent.press(screen.getByTestId("agindo-finalizar"));
-    expect(screen.getByText(/A finalização leva cerca de 15 min/)).toBeTruthy();
+    expect(screen.getByText(/O acabamento leva cerca de 15 min/)).toBeTruthy();
     expect(rede.patch).not.toHaveBeenCalled();
     depoisDoPatch({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 0, null, { stage: "FINISHING" }), waiting_list: [base("a2", "Dora", "Barba")] });
-    fireEvent.press(screen.getByText("Começar a finalização"));
-    expect(await screen.findByText("Finalizando")).toBeTruthy();
+    fireEvent.press(screen.getByText("Começar o acabamento"));
+    expect(await screen.findByText("No acabamento")).toBeTruthy();
     expect(screen.queryByTestId("deixar-agindo")).toBeNull();
     expect(screen.queryByText("Pausar")).toBeNull();
     expect(screen.getByText("Finalize para iniciar o próximo")).toBeTruthy();
@@ -232,7 +232,7 @@ describe("Fila: deixar agindo", () => {
 
   it.each([
     ["já terminei", 15],
-    ["serviço sem finalização: nem pergunta", 0],
+    ["serviço sem acabamento: nem pergunta", 0],
   ])("finalizar direto de quem está agindo (%s): pergunta o pagamento com o nome dele", async (_caso, finishing_minutes) => {
     servidor({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(5), { finishing_minutes })] });
     await abrir();

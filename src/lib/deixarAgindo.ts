@@ -11,18 +11,18 @@ const MAIS_DEPOIS_DA_REVISAO = 10;
 
 export const temTempoAgindo = (a: ComTempo | null | undefined) => !!a?.processing;
 
-export const emFinalizacao = (a: ComTempo | null | undefined) =>
+export const noAcabamento = (a: ComTempo | null | undefined) =>
   a?.status === "IN_PROGRESS" && a.processing?.stage === "FINISHING";
 
 export const emRevisao = (a: ComTempo | null | undefined) =>
-  a?.status === "IN_PROGRESS" && !emFinalizacao(a) && (a.processing?.review_count ?? 0) > 0;
+  a?.status === "IN_PROGRESS" && !noAcabamento(a) && (a.processing?.review_count ?? 0) > 0;
 
-/** Revisão ou finalização: uma por vez, e sem "Pausar" (DEC-542). */
-export const etapaAberta = (a: ComTempo | null | undefined): "revisão" | "finalização" | null =>
-  emFinalizacao(a) ? "finalização" : emRevisao(a) ? "revisão" : null;
+/** Revisão ou acabamento: uma por vez, e sem "Pausar" (DEC-542). */
+export const etapaAberta = (a: ComTempo | null | undefined): "revisão" | "acabamento" | null =>
+  noAcabamento(a) ? "acabamento" : emRevisao(a) ? "revisão" : null;
 
-/** Quem já agiu e tem finalização: "Finalizar" pergunta se ela começa agora. */
-export const perguntaDaFinalizacao = (a: ComTempo) =>
+/** Quem já agiu e tem acabamento: "Finalizar" pergunta se ele começa agora. */
+export const perguntaDoAcabamento = (a: ComTempo) =>
   !!a.processing?.finishing_minutes && (a.status === "PROCESSING" || emRevisao(a));
 
 /** O menor tempo primeiro (DEC-548). */
@@ -67,9 +67,9 @@ export function tempoSugerido(a: ComTempo): number {
 export const mudarTempo = (atual: number, delta: number) =>
   Math.min(MAXIMO, Math.max(PASSO_DO_TEMPO, atual + delta));
 
-/** A chave do cronômetro: cada revisão, e a finalização, conta do zero. */
+/** A chave do cronômetro: cada revisão, e o acabamento, conta do zero. */
 export function chaveDoCronometro(a: Pick<AttendanceInQueue, "id"> & ComTempo): string {
-  if (emFinalizacao(a)) return `${a.id}.f`;
+  if (noAcabamento(a)) return `${a.id}.f`;
   return emRevisao(a) ? `${a.id}.r${a.processing!.review_count}` : a.id;
 }
 
@@ -79,5 +79,5 @@ export function revisaoAberta(error: any): string | null {
   return d?.code === "REVIEW_IN_PROGRESS" ? (d.client_name ?? "outro cliente") : null;
 }
 
-export const avisoDeEtapaAberta = (nome: string, etapa: "revisão" | "finalização" = "revisão") =>
-  `Termine a ${etapa} de ${nome} primeiro.`;
+export const avisoDeEtapaAberta = (nome: string, etapa: "revisão" | "acabamento" = "revisão") =>
+  `Termine ${etapa === "revisão" ? "a" : "o"} ${etapa} de ${nome} primeiro.`;

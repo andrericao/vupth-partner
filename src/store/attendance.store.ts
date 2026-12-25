@@ -64,7 +64,7 @@ type AttendanceState = {
   reviewAttendance: (attendanceId: string) => Promise<void>;
   /** Quanto falta a partir de agora, para quem está agindo (DEC-548). */
   changeProcessingTime: (attendanceId: string, minutes: number) => Promise<void>;
-  /** Começa a finalização (DEC-555); quem estava em atendimento pausa sozinho. */
+  /** Começa o acabamento (DEC-555); quem estava em atendimento pausa sozinho. */
   startFinishing: (attendanceId: string) => Promise<void>;
   /** O servidor disse que este atendimento nao esta mais em curso: a rede local o esquece. */
   esquecerAtendimento: (attendanceId: string) => void;
