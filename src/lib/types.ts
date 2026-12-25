@@ -117,6 +117,8 @@ export type EstablishmentWithProfessionals = {
   owner_id: string;
   /** Chave MANUAL persistida (OPEN/CLOSED/TEMPORARILY_CLOSED) — o que o toggle escreve. */
   open_status: string;
+  /** O fuso da loja (DEC-519), ex. "America/Manaus". Ausente = Brasilia. */
+  time_zone?: string | null;
   /**
    * "Aberto agora" EFETIVO (backend BUG5 parte B): `open_status == OPEN` **E**
    * horario atual dentro de `[opening_time, closing_time)`. Read-only, derivado.
