@@ -19,6 +19,10 @@ describe("QrDoPixModal (DEC-525)", () => {
     expect(screen.getByText("Chave Pix · E-mail")).toBeTruthy();
     expect(screen.getByText("joao@example.com")).toBeTruthy();
     expect(screen.getByText("Em nome de João")).toBeTruthy();
+    // O que o mockup aprovado mostra (DEC-533): a frase e os botoes.
+    expect(screen.getByText("Mostre o QR code para o cliente pagar.")).toBeTruthy();
+    expect(screen.getByText("Recebi")).toBeTruthy();
+    expect(screen.getByText("Fechar")).toBeTruthy();
   });
 
   it("Recebi responde true; Fechar responde false", () => {
