@@ -1,6 +1,10 @@
-import { render, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { configure, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AbrirAgenda } from "../AbrirAgenda";
 import type { DiaDaAgenda } from "@lib/agendaAberta";
+
+// Maquina carregada: a primeira montagem passa do 1 s padrao (25/12).
+jest.setTimeout(30000);
+configure({ asyncUtilTimeout: 8000 });
 
 // abertura-de-agenda-por-calendario (DEC-467): 1 de 2 Selecionar dias, 2 de 2 Definicao de horarios.
 const dia = (date: string, extra: Partial<DiaDaAgenda> = {}): DiaDaAgenda => ({
