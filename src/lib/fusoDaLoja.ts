@@ -115,3 +115,20 @@ export function agoraNaLoja(fuso: string | null | undefined, agora: Date = new D
 export function horaFixaComFuso(hora: string, fuso: string | null | undefined, agora: Date = new Date()): string {
   return horarioDaLojaComFuso(agoraNaLoja(fuso, agora).dia, hora, fuso);
 }
+
+/**
+ * De uma hora a outra: "08:00–12:00"; com o celular em outra hora, "08:00–12:00 (horário da loja) ·
+ * 09:00–13:00 no seu celular". Sem o fim, `semFim` ("agora"). null sem o inicio.
+ */
+export function faixaComFuso(
+  de: Instante,
+  ate: Instante,
+  fuso: string | null | undefined,
+  { entre = "–", semFim = "agora" }: { entre?: string; semFim?: string } = {}
+): string | null {
+  const loja = naLoja(de, fuso);
+  if (!loja) return null;
+  const naParede = `${loja.hora}${entre}${naLoja(ate, fuso)?.hora ?? semFim}`;
+  if (mesmaHoraDaLoja(de, fuso)) return naParede;
+  return `${naParede} (horário da loja) · ${noCelular(de)!.hora}${entre}${noCelular(ate)?.hora ?? semFim} no seu celular`;
+}

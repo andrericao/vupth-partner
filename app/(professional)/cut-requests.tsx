@@ -28,6 +28,7 @@ import { getApiErrorMessage } from "@lib/api";
 import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
 import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
+import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { DotNoCanto } from "@components/DotNoCanto";
 import { PendingDot } from "@components/PendingDot";
@@ -40,6 +41,7 @@ import { useTema } from "@hooks/useTema";
 // modal"). Store/logica identicas; so o layout e novo. Acessada pela linha
 // "Solicitacoes" em Opcoes da fila (so aparece com pedido pendente).
 export default function CutRequestsScreen() {
+  const { fuso } = useFusoDaLoja();
   const { cores } = useTema();
   // Tocar na aba JA ATIVA volta ao topo (Andre, 18/09).
   const rolagemRef = useVoltarAoTopo();
@@ -138,6 +140,7 @@ export default function CutRequestsScreen() {
             {/* PAR-8 (mockup do encaixe): o pedido abre a tela dele, com o apoio a decisao. */}
             <AvisoDeEncaixe
               pedidos={encaixes.paraResponder}
+              fuso={fuso}
               onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
             />
             {pending.length === 0 && encaixes.paraResponder.length === 0 ? (

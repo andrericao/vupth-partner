@@ -1,6 +1,8 @@
+import { resumoDoExpediente } from "../expediente";
 import { mealSignal } from "../meals";
+import { horaDoCorte } from "../pendenciasDoRelatorio";
 import {
-  agoraNaLoja, dataEHoraComFuso, deslocamentoDaLoja, horaComFuso, horaFixaComFuso, horarioDaLojaComFuso, instanteNaLoja, mesmaHoraDaLoja, naLoja, noCelular,
+  agoraNaLoja, dataEHoraComFuso, deslocamentoDaLoja, faixaComFuso, horaComFuso, horaFixaComFuso, horarioDaLojaComFuso, instanteNaLoja, mesmaHoraDaLoja, naLoja, noCelular,
 } from "../fusoDaLoja";
 
 // Bateria da DEC-519: loja e celular em fusos diferentes, e a meia-noite. O fuso do celular entra
@@ -110,6 +112,33 @@ describe("a refeição é na hora da loja", () => {
 
   it("o aviso de uma vez por dia usa o dia da loja, não o do celular", () => {
     expect(agoraNaLoja(MANAUS, new Date("2026-12-25T03:15:00Z"))).toEqual({ dia: "2026-12-24", hora: "23:15", minutos: 1395 });
+  });
+});
+
+describe("expediente, cortes e encaixe: as duas horas", () => {
+  const dia = (end: string | null) => [{ date: "2026-12-24", start: "2026-12-24T12:00:00Z", end, workedMinutes: 60 }];
+  beforeEach(() => celularEm(BRASILIA));
+
+  it("a faixa inteira aparece nos dois relógios, também com o turno aberto", () => {
+    expect(resumoDoExpediente(dia("2026-12-24T22:00:00Z"), "day", MANAUS)!.valor).toBe(
+      "08:00–18:00 (horário da loja) · 09:00–19:00 no seu celular"
+    );
+    expect(resumoDoExpediente(dia(null), "day", MANAUS)!.valor).toBe(
+      "08:00–agora (horário da loja) · 09:00–agora no seu celular"
+    );
+    expect(resumoDoExpediente(dia(null), "day", BRASILIA)!.valor).toBe("09:00–agora");
+  });
+
+  it("expediente que passa da meia-noite", () => {
+    expect(faixaComFuso("2026-12-25T00:00:00Z", "2026-12-25T04:30:00Z", MANAUS)).toBe(
+      "20:00–00:30 (horário da loja) · 21:00–01:30 no seu celular"
+    );
+    expect(faixaComFuso(null, "2026-12-25T04:30:00Z", MANAUS)).toBeNull();
+  });
+
+  it("a hora do corte é a da loja", () => {
+    expect(horaDoCorte({ finished_at: "2026-12-25T03:30:00Z" }, MANAUS)).toBe("23:30 (horário da loja) · 00:30 no seu celular");
+    expect(horaDoCorte({ finished_at: null }, MANAUS)).toBe("");
   });
 });
 

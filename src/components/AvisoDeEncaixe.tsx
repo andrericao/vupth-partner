@@ -1,7 +1,7 @@
 import { View, Text, Pressable } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { useTema } from "@hooks/useTema";
-import { hhmmFromIso } from "@lib/time";
+import { horaComFuso } from "@lib/fusoDaLoja";
 import { formatCurrency } from "@utils/summaryCalculations";
 import type { PedidoDeEncaixe } from "@lib/fitIn";
 
@@ -13,14 +13,17 @@ import type { PedidoDeEncaixe } from "@lib/fitIn";
 export function AvisoDeEncaixe({
   pedidos,
   onAbrir,
+  fuso,
 }: {
   pedidos: PedidoDeEncaixe[];
   onAbrir: (id: string) => void;
+  /** O fuso da loja (DEC-519); ausente = Brasilia. */
+  fuso?: string | null;
 }) {
   const { cores } = useTema();
   const primeiro = pedidos[0];
   if (!primeiro) return null;
-  const hora = hhmmFromIso(primeiro.desiredTime);
+  const hora = horaComFuso(primeiro.desiredTime, fuso);
   const quem = primeiro.clientName ?? "Um cliente";
   const linha = [hora ? `${quem} quer chegar às ${hora}` : `${quem} quer um encaixe`, `+ ${formatCurrency(primeiro.currentExtra)}`].join(
     " · "

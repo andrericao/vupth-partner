@@ -9,17 +9,20 @@ import { resumoDoExpediente, type DiaDeExpediente } from "@lib/expediente";
 export function ExpedienteCard({
   periodo,
   workdays,
+  fuso,
 }: {
   periodo: Periodo;
   workdays?: DiaDeExpediente[] | null;
+  /** O fuso da loja (DEC-519); ausente = Brasilia. */
+  fuso?: string | null;
 }) {
-  const resumo = resumoDoExpediente(workdays, periodo);
+  const resumo = resumoDoExpediente(workdays, periodo, fuso);
   return (
     <View className="mt-4 bg-vupth-surface p-4 rounded-card">
       <Text className="font-body text-xs text-vupth-textSecondary mb-1">Expediente</Text>
       {resumo ? (
         <View className="flex-row items-baseline gap-2">
-          <Text className="font-heading text-xl text-vupth-textPrimary">{resumo.valor}</Text>
+          <Text className="font-heading text-xl text-vupth-textPrimary shrink">{resumo.valor}</Text>
           {resumo.detalhe && (
             <Text className="font-body text-xs text-vupth-textSecondary">{resumo.detalhe}</Text>
           )}

@@ -1167,6 +1167,7 @@ export default function ProfessionalQueueScreen() {
               de espera, so com pedido para responder (e a chave "encaixe" ligada). */}
           <AvisoDeEncaixe
             pedidos={encaixesParaResponder}
+            fuso={data?.time_zone}
             onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
           />
 
