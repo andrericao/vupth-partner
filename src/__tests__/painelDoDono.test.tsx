@@ -5,8 +5,8 @@ import OwnerDashboardScreen from "../../app/(owner)/(tabs)/dashboard";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { useQueuePolling } from "@hooks/useQueuePolling";
-import { confirmar } from "@lib/confirmar";
-import { confirmarComArtigo } from "@lib/confirmarComArtigo";
+import { avisar, confirmar } from "@lib/confirmar";
+import { api } from "@lib/api";
 import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
 
 jest.setTimeout(20000);
@@ -20,8 +20,7 @@ jest.mock("@hooks/useVoltarAoTopo", () => ({
   useVoltarAoTopo: () => ({ current: null }),
   usePilulaTopo: () => ({ visivel: false, onScroll: jest.fn(), subir: jest.fn() }),
 }));
-jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn() }));
-jest.mock("@lib/confirmarComArtigo", () => ({ confirmarComArtigo: jest.fn() }));
+jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn(), avisar: jest.fn() }));
 jest.mock("@lib/api", () => ({
   api: { get: jest.fn() },
   API_ENV: "staging",
@@ -68,38 +67,59 @@ beforeEach(() => {
   fetchMine.mockResolvedValue(undefined);
   updateOpenStatus.mockResolvedValue(undefined);
   (confirmar as jest.Mock).mockResolvedValue(false);
-  (confirmarComArtigo as jest.Mock).mockResolvedValue(true);
+  (avisar as jest.Mock).mockResolvedValue(undefined);
+  (api.get as jest.Mock).mockResolvedValue({ data: { closed_today: false } });
   jest.spyOn(Alert, "alert").mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());
 
 describe("abrir a loja", () => {
-  it("com alguem trabalhando, abre sem perguntar", async () => {
+  it("dia normal, com alguem trabalhando: abre sem perguntar", async () => {
     montar("CLOSED");
     expect(screen.getByText("FECHADO")).toBeTruthy();
     fireEvent.press(screen.getByText("Abrir estabelecimento"));
     await waitFor(() => expect(updateOpenStatus).toHaveBeenCalledWith("l1", "OPEN"));
-    expect(confirmarComArtigo).not.toHaveBeenCalled();
+    expect(confirmar).not.toHaveBeenCalled();
+    expect(avisar).not.toHaveBeenCalled();
   });
 
-  it("ninguem trabalhando: avisa; cancelar nao abre, confirmar abre", async () => {
-    (confirmarComArtigo as jest.Mock).mockResolvedValueOnce(false);
+  it("ninguem trabalhando: o servidor recusa e o aviso diz quando a loja abre", async () => {
+    updateOpenStatus.mockRejectedValue(recusa("ESTABLISHMENT_NOBODY_WORKING"));
     montar("TEMPORARILY_CLOSED", { professionals: [{ ...PROF, is_available: false }] });
     expect(screen.getByText("PAUSADO")).toBeTruthy();
     fireEvent.press(screen.getByText("Reabrir agora"));
-    await waitFor(() => expect(confirmarComArtigo).toHaveBeenCalledTimes(1));
-    expect(updateOpenStatus).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByText("Reabrir agora"));
-    await waitFor(() => expect(updateOpenStatus).toHaveBeenCalledWith("l1", "OPEN"));
+    await waitFor(() =>
+      expect(avisar).toHaveBeenCalledWith({
+        titulo: "Ninguém trabalhando",
+        mensagem: "A loja abre quando um profissional começar.",
+      })
+    );
+    expect(Alert.alert).not.toHaveBeenCalled();
   });
 
-  it("fila ainda nao lida: nao diz que nao ha ninguem, nem no aviso nem na lista", async () => {
+  it("dia fechado: Agora nao para; Definir horario leva a Horario de hoje, sem abrir", async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: { closed_today: true } });
+    montar("CLOSED");
+    fireEvent.press(screen.getByText("Abrir estabelecimento"));
+    await waitFor(() =>
+      expect(confirmar).toHaveBeenCalledWith(
+        expect.objectContaining({ titulo: "Hoje é dia fechado", confirmar: "Definir horário", cancelar: "Agora não" })
+      )
+    );
+    await waitFor(() => expect(screen.getByText("Abrir estabelecimento")).toBeTruthy());
+    expect(router.push).not.toHaveBeenCalled();
+    (confirmar as jest.Mock).mockResolvedValue(true);
+    fireEvent.press(screen.getByText("Abrir estabelecimento"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/(owner)/horario-de-hoje"));
+    expect(updateOpenStatus).not.toHaveBeenCalled();
+  });
+
+  it("fila ainda nao lida: a lista nao diz que nao ha ninguem", async () => {
     montar("CLOSED", null);
     expect(screen.queryByText("Nenhum profissional vinculado")).toBeNull();
     expect(screen.queryByText(/cadastrado/)).toBeNull();
     fireEvent.press(screen.getByText("Abrir estabelecimento"));
     await waitFor(() => expect(updateOpenStatus).toHaveBeenCalled());
-    expect(confirmarComArtigo).not.toHaveBeenCalled();
   });
 });
 
