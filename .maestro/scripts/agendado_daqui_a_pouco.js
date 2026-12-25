@@ -14,6 +14,18 @@ function entrar(email) {
   return pedir("POST", "/auth/login", { email: email, password: SENHA }).tokens.access_token;
 }
 
+// cpf-do-cliente (DEC-522): com o Asaas ligado, o cliente sem CPF nao entra na fila nem agenda (409
+// CPF_REQUIRED). O CPF e o de teste, o mesmo das outras equipes. A resposta nao para a etapa: a rota pode ainda nao
+// existir no servidor, e, se o CPF fizer falta de verdade, a entrada na fila logo abaixo falha com o motivo.
+function informarCpf(token) {
+  var r = http.request(API + "/clients/me/cpf", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+    body: JSON.stringify({ cpf: "52998224725" })
+  });
+  if (r.status >= 300) console.log("CPF do cliente nao guardado: " + r.status);
+}
+
 var tokenProf = entrar(EMAIL_PROF);
 var prof = pedir("GET", "/professional/me", null, tokenProf);
 var servicos = pedir("GET", "/professional/" + prof.id + "/service-items", null, tokenProf);
@@ -36,6 +48,7 @@ output.AGENDADO = "Agendado" + String(Date.now()).slice(-6);
 pedir("POST", "/auth/register", { email: email, password: SENHA });
 var token = entrar(email);
 pedir("PATCH", "/profile/general-infos", { first_name: output.AGENDADO }, token);
+informarCpf(token);
 pedir("POST", "/attendances/intentions", {
   professionalId: prof.id,
   serviceItemIds: [servicos[0].id],
