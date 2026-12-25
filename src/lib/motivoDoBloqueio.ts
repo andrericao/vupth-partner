@@ -9,7 +9,7 @@ const TITULO = {
   agir: "Não deu para deixar agindo",
   revisar: "Não deu para pausar",
   "alterar-tempo": "Não deu para alterar o tempo",
-  "comecar-acabamento": "Não deu para começar o acabamento",
+  "comecar-acabamento": "Não deu para iniciar o acabamento",
 } as const;
 
 export type AcaoDoAtendimento = keyof typeof TITULO;

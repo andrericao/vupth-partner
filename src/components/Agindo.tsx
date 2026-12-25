@@ -215,8 +215,8 @@ export function FinalizarModal({
       testID="modal-finalizar"
       rodape={
         <>
-          <NwButton title="Começar o acabamento" testID="finalizar-comecar" onPress={aoComecar} />
-          <NwButton title="Já terminei" testID="finalizar-ja-terminei" variant="vupthOutline" onPress={aoTerminar} />
+          <NwButton title="Iniciar acabamento" testID="finalizar-comecar" onPress={aoComecar} />
+          <NwButton title="Finalizar" testID="finalizar-agora" variant="vupthOutline" onPress={aoTerminar} />
           <NwButton title="Cancelar" variant="vupthGhost" onPress={aoFechar} />
         </>
       }
