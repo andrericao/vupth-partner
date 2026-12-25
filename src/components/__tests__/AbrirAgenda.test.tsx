@@ -131,6 +131,7 @@ describe("AbrirAgenda — 2 de 2 · Definição de horários", () => {
     expect(screen.queryByTestId("agenda-card-do-dia")).toBeNull();
     fireEvent.press(screen.getByTestId("agenda-dot-2026-11-02"));
     expect(screen.getByText("Segunda, 02/11")).toBeTruthy();
+    expect(screen.getByText("Horário deste dia")).toBeTruthy();
     expect(screen.getByLabelText("Segunda, 02/11 abre").props.value).toBe("09:00");
     expect(screen.getByLabelText("Segunda, 02/11 fecha").props.value).toBe("18:00");
   });
