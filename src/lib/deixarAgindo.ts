@@ -6,8 +6,8 @@ type ComTempo = Pick<AttendanceInQueue, "status" | "processing" | "estimatedMinu
 
 export const PASSO_DO_TEMPO = 5;
 const MAXIMO = 480;
-/** Numa revisão, deixar agindo mais sugere pouco (mockup aprovado). */
-const MAIS_DEPOIS_DA_REVISAO = 10;
+/** Depois de uma revisão, deixar agindo mais sugere pouco (mockup aprovado). */
+export const MAIS_DEPOIS_DA_REVISAO = 10;
 
 export const temTempoAgindo = (a: ComTempo | null | undefined) => !!a?.processing;
 
@@ -55,13 +55,6 @@ export function textoDoTempo(faltam: number | null): string {
 export function textoDasRevisoes(quantas: number | null | undefined): string {
   if (!quantas) return "";
   return quantas === 1 ? " · 1 revisão" : ` · ${quantas} revisões`;
-}
-
-/** O tempo que o "Deixar agindo" sugere: o do serviço, ou 10 depois de uma revisão. */
-export function tempoSugerido(a: ComTempo): number {
-  if (emRevisao(a)) return MAIS_DEPOIS_DA_REVISAO;
-  const doServico = (a.estimatedMinutes ?? 0) - (a.processing?.application_minutes ?? 0) - (a.processing?.finishing_minutes ?? 0);
-  return Math.min(MAXIMO, Math.max(PASSO_DO_TEMPO, doServico));
 }
 
 export const mudarTempo = (atual: number, delta: number) =>

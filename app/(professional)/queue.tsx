@@ -946,9 +946,10 @@ export default function ProfessionalQueueScreen() {
     if (atual?.id === antes.id && atual.status === "IN_PROGRESS") avisarRapido(`De volta com ${antes.clientName}.`);
   };
 
-  const deixarAgindo = (att: AttendanceInQueue, minutos: number) => {
+  /** Sem `minutos`, vale o tempo do cadastro do servico (DEC-565). */
+  const deixarAgindo = (att: AttendanceInQueue, minutos?: number) => {
     setParaDeixarAgindo(null);
-    if (att.status === "PROCESSING")
+    if (att.status === "PROCESSING" && minutos != null)
       return handleAction(() => agirNoAtendimento("alterar-tempo", att.id, () => changeProcessingTime(att.id, minutos)));
     setCadeira(null);
     const pausado = pausadoPelaRevisao;
@@ -1309,7 +1310,10 @@ export default function ProfessionalQueueScreen() {
               onResume={() => runMenuAction("retomar", currentAttendance)}
               onAgir={
                 agindoLigado && temTempoAgindo(currentAttendance) && !noAcabamento(currentAttendance)
-                  ? () => setParaDeixarAgindo(currentAttendance)
+                  ? () =>
+                      etapaAberta(currentAttendance)
+                        ? setParaDeixarAgindo(currentAttendance)
+                        : void deixarAgindo(currentAttendance)
                   : undefined
               }
             />

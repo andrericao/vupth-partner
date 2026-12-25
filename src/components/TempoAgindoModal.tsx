@@ -3,10 +3,10 @@ import { Pressable, Text, View } from "react-native";
 import { ModalBase } from "@components/ModalBase";
 import { NwButton } from "@components/nw/Button";
 import { formatServices } from "@lib/queueCard";
-import { minutosQueFaltam, mudarTempo, PASSO_DO_TEMPO, tempoSugerido } from "@lib/deixarAgindo";
+import { MAIS_DEPOIS_DA_REVISAO, minutosQueFaltam, mudarTempo, PASSO_DO_TEMPO } from "@lib/deixarAgindo";
 import type { AttendanceInQueue } from "@lib/types";
 
-/** "Deixar agindo" sugere o tempo do serviço; em quem já age, altera quanto falta (DEC-548). */
+/** Em quem já age, altera quanto falta (DEC-548); depois de uma revisão, quanto agir a mais. */
 export function TempoAgindoModal({
   atendimento,
   aoSalvar,
@@ -18,7 +18,7 @@ export function TempoAgindoModal({
 }) {
   const alterando = atendimento.status === "PROCESSING";
   const [minutos, setMinutos] = useState(() =>
-    alterando ? mudarTempo(minutosQueFaltam(atendimento.processing?.ends_at, Date.now()) ?? 0, 0) : tempoSugerido(atendimento)
+    alterando ? mudarTempo(minutosQueFaltam(atendimento.processing?.ends_at, Date.now()) ?? 0, 0) : MAIS_DEPOIS_DA_REVISAO
   );
   const passo = (sinal: "−" | "+", nome: string, delta: number) => (
     <Pressable

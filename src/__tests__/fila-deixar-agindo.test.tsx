@@ -119,7 +119,7 @@ describe("Fila: deixar agindo", () => {
     expect(screen.queryByTestId("agindo")).toBeNull();
   });
 
-  it("aplicando: Deixar agindo e Pausar no cartão, Finalizar só no menu; depois, o próximo fica liberado", async () => {
+  it("aplicando: Deixar agindo começa direto com o tempo do cadastro, Finalizar só no menu; depois, o próximo fica liberado", async () => {
     const espera = [pintura("a2", "Dora", "SCHEDULED")];
     servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS"), waiting_list: espera });
     await abrir();
@@ -129,20 +129,18 @@ describe("Fila: deixar agindo", () => {
     expect(screen.queryByText("Finalizar")).toBeNull();
     fireEvent.press(screen.getByLabelText("Opções de Bia"));
     expect(screen.getByText("Finalizar atendimento")).toBeTruthy();
+    depoisDoPatch({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(30))], waiting_list: espera });
     fireEvent.press(deixar);
-    expect(screen.getByText("30 min", { exact: true })).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("Mais 5 minutos"));
-    depoisDoPatch({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(35))], waiting_list: espera });
-    fireEvent.press(screen.getByText("Começar"));
-    await waitFor(() => expect(chamadas()).toEqual([["/attendances/a1/process", { minutes: 35 }]]));
+    expect(screen.queryByTestId("modal-tempo-agindo")).toBeNull();
+    await waitFor(() => expect(chamadas()).toEqual([["/attendances/a1/process", undefined]]));
     expect(await screen.findByText("Agindo (1)")).toBeTruthy();
-    expect(screen.getByLabelText("Bia, Faltam 35 min")).toBeTruthy();
+    expect(screen.getByLabelText("Bia, Faltam 30 min")).toBeTruthy();
     expect(screen.getByText("Ninguém em atendimento. Toque em um cliente para ver.")).toBeTruthy();
     expect(screen.getByText("Iniciar próximo")).toBeTruthy();
   });
 
   it("cancelar no modal não chama o servidor", async () => {
-    servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS") });
+    servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 1) });
     await abrir();
     fireEvent.press(await screen.findByTestId("deixar-agindo"));
     fireEvent.press(screen.getByText("Cancelar"));
