@@ -59,7 +59,7 @@ type ServiceItem = {
   estimatedMinutes: number;
   /** Quanto do tempo ocupa o profissional (DEC-540); null = servico comum, ocupa tudo. */
   application_minutes?: number | null;
-  /** A parte final que tambem o ocupa (DEC-555); null = sem finalizacao. */
+  /** A parte final que tambem o ocupa (DEC-555); null = sem acabamento. */
   finishing_minutes?: number | null;
   /** Divisao gravada (contrato de 18/09). Nulos = servico legado, sem divisao. */
   pro_receives?: number | null;
@@ -184,7 +184,7 @@ type ProfessionalState = {
     customName: string,
     split: SplitDoPreco,
     estimatedMinutes?: number,
-    tempos?: { aplicacao: number | null; finalizacao: number }
+    tempos?: { aplicacao: number | null; acabamento: number }
   ) => Promise<any>;
   updateMyProfile: (changes: { name?: string; specialty?: string }) => Promise<void>;
   updateMyStatus: (status: "WORKING" | "ON_BREAK" | "OFF") => Promise<void>;
@@ -331,7 +331,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
         ...split,
         ...(estimatedMinutes ? { estimatedMinutes } : {}),
         ...(tempos?.aplicacao ? { application_minutes: tempos.aplicacao } : {}),
-        ...(tempos?.aplicacao && tempos.finalizacao ? { finishing_minutes: tempos.finalizacao } : {}),
+        ...(tempos?.aplicacao && tempos.acabamento ? { finishing_minutes: tempos.acabamento } : {}),
       }
     );
     return data;

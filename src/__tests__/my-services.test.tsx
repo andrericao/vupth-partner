@@ -221,7 +221,7 @@ describe("Meus serviços: deixar agindo (DEC-539, mockup aprovado)", () => {
     expect(screen.getByText("Informe quantos minutos o produto fica agindo.")).toBeTruthy();
     fireEvent.changeText(screen.getByTestId("service-agindo"), "30");
     expect(screen.getByText("Total: 45 min. Ocupa você por 15 min.")).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId("service-finalizacao"), "15");
+    fireEvent.changeText(screen.getByTestId("service-acabamento"), "15");
     expect(screen.getByText("Total: 60 min. Ocupa você por 30 min.")).toBeTruthy();
     expect(rede.post).not.toHaveBeenCalled();
     salvarNovo();
@@ -241,7 +241,7 @@ describe("Meus serviços: deixar agindo (DEC-539, mockup aprovado)", () => {
       expect(screen.getByTestId("edit-service-aplicacao").props.value).toBe("15");
     });
     expect(screen.getByTestId("edit-service-agindo").props.value).toBe("30");
-    expect(screen.getByTestId("edit-service-finalizacao").props.value).toBe("15");
+    expect(screen.getByTestId("edit-service-acabamento").props.value).toBe("15");
     fireEvent(screen.getByTestId("edit-service-tem-agindo"), "valueChange", false);
     fireEvent.press(screen.getByText("Salvar"));
     await waitFor(() => expect(rede.patch).toHaveBeenCalledTimes(1));
