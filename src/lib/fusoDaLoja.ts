@@ -138,3 +138,36 @@ export function hojeDaLoja(fuso: string | null | undefined, agora: Date = new Da
   const [ano, mes, dia] = agoraNaLoja(fuso, agora).dia.split("-").map(Number);
   return new Date(ano, mes - 1, dia);
 }
+
+/** i-do-fuso (DEC-524): os nomes que nao saem certos do proprio nome do fuso (acento). Igual ao Client. */
+const CIDADE_DO_FUSO: Record<string, string> = {
+  "America/Noronha": "Fernando de Noronha",
+  "America/Araguaina": "Araguaína",
+  "America/Belem": "Belém",
+  "America/Maceio": "Maceió",
+  "America/Santarem": "Santarém",
+  "America/Sao_Paulo": "São Paulo",
+  "America/Cuiaba": "Cuiabá",
+  "America/Eirunepe": "Eirunepé",
+};
+
+/** "America/Manaus", -240 -> "Manaus (UTC−4)"; sem nome de cidade, so "UTC−4". */
+export function nomeDoFuso(fuso: string | null | undefined, minutos: number): string {
+  const abs = Math.abs(minutos);
+  const resto = abs % 60 ? `:${pad(abs % 60)}` : "";
+  const utc = minutos === 0 ? "UTC" : `UTC${minutos < 0 ? "−" : "+"}${Math.floor(abs / 60)}${resto}`;
+  if (!fuso?.includes("/")) return utc;
+  return `${CIDADE_DO_FUSO[fuso] ?? fuso.slice(fuso.lastIndexOf("/") + 1).replace(/_/g, " ")} (${utc})`;
+}
+
+/** O texto do "i": o fuso da loja e o do celular naquele instante. */
+export function textoDosFusos(
+  instante: Date,
+  fuso: string | null | undefined,
+  doCelular: string | undefined = new Intl.DateTimeFormat().resolvedOptions().timeZone
+): string {
+  // Nome que o aparelho nao conhece: a conta usou o padrao, entao o texto diz o padrao.
+  const daLoja = formatoDe(fuso).resolvedOptions().timeZone ?? FUSO_PADRAO;
+  const loja = nomeDoFuso(daLoja, deslocamentoDaLoja(instante, fuso));
+  return `Fuso da loja: ${loja}.\nFuso do seu celular: ${nomeDoFuso(doCelular, -instante.getTimezoneOffset())}.`;
+}

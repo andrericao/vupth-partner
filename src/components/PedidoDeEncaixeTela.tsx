@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { View, Text, Pressable } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { NwButton } from "@components/nw/Button";
 import { NwInput } from "@components/nw/Input";
 import { ModalBase } from "@components/ModalBase";
@@ -233,9 +234,12 @@ export function PedidoDeEncaixeTela({
             {`+ ${formatCurrency(pedido.currentExtra)}`}
           </Text>
         </View>
-        <Text testID="encaixe-quando" className="font-body text-sm text-vupth-textSecondary">
-          {hora ? `quer chegar às ${hora}, ${frente}` : `quer um encaixe, ${frente}`}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          <Text testID="encaixe-quando" className="font-body text-sm text-vupth-textSecondary shrink">
+            {hora ? `quer chegar às ${hora}, ${frente}` : `quer um encaixe, ${frente}`}
+          </Text>
+          {hora ? <InfoDoFuso instante={pedido.desiredTime} fuso={fuso} /> : null}
+        </View>
         <Divisao valor={pedido.currentExtra} pedido={pedido} />
       </View>
 

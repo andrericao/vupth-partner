@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { View, Text, Pressable, ScrollView, Alert, KeyboardAvoidingView, Platform } from "react-native";
+import { InfoDoFuso } from "@components/InfoDoFuso";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHeader } from "@components/ScreenHeader";
@@ -175,6 +176,9 @@ export default function MarcarHorarioScreen() {
               onChangeText={(t) => setDia(maskDiaMes(t))}
               testID="marcar-dia"
             />
+            <View className="flex-row items-center justify-end">
+              <InfoDoFuso fuso={fuso} />
+            </View>
             <NwInput
               label={outraHora ? "Hora da loja (HH:MM)" : "Hora (HH:MM)"}
               placeholder="HH:MM"
