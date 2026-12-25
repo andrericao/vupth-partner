@@ -492,7 +492,8 @@ else
 fi
 touch "$APROVADOS"
 aprovada() { grep -q "^$1 " "$APROVADOS"; }
-aprovar() { grep -vE "^$1 " "$APROVADOS" > "$APROVADOS.tmp"; echo "$1 $MARCA" >> "$APROVADOS.tmp"; mv "$APROVADOS.tmp" "$APROVADOS"; }
+# Verde com a fonte ampliada nao vale pela rodada comum.
+aprovar() { [ -z "$FONTE" ] || return 0; grep -vE "^$1 " "$APROVADOS" > "$APROVADOS.tmp"; echo "$1 $MARCA" >> "$APROVADOS.tmp"; mv "$APROVADOS.tmp" "$APROVADOS"; }
 
 rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   local saida="$RODADA/$1.txt"

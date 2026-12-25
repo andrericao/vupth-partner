@@ -14,7 +14,7 @@ const fonte = () => fs.readFileSync(arq("fonte"), "utf8").trim();
 function rodar(...args: string[]) {
   return spawnSync("bash", [script, ...args], {
     encoding: "utf8",
-    env: { ...process.env, PATH: `${pasta}:${process.env.PATH}`, VUPTH_FONTE_ANTES: arq("antes"), CELULAR: arq("fonte") },
+    env: { ...process.env, PATH: `${pasta}:${process.env.PATH}`, VUPTH_FONTE_ANTES: arq("antes"), CELULAR: arq("fonte"), ANDROID_SERIAL: "abc" },
   });
 }
 
@@ -43,7 +43,7 @@ describe("fonte ampliada na bateria do Maestro", () => {
     expect(fonte()).toBe("1.3");
     expect(rodar("devolver").status).toBe(0);
     expect(fonte()).toBe("0.85");
-    expect(fs.existsSync(arq("antes"))).toBe(false);
+    expect(fs.existsSync(arq("antes-abc"))).toBe(false);
   });
 
   it("aumentar de novo nao perde o tamanho de antes", () => {
@@ -71,6 +71,15 @@ describe("fonte ampliada na bateria do Maestro", () => {
     expect(fonte()).toBe("0.85");
   });
 
+  it("devolve a fonte que o Client deixou guardada", () => {
+    fs.writeFileSync(arq("fonte"), "1.3\n");
+    fs.writeFileSync(arq("antes-unico"), "0.85\n");
+    rodar("aumentar", "1.5");
+    rodar("devolver");
+    expect(fonte()).toBe("0.85");
+    expect(fs.existsSync(arq("antes-unico"))).toBe(false);
+  });
+
   it("sem nada guardado, ou com tamanho invalido, nao mexe no celular", () => {
     expect(rodar("devolver").status).toBe(0);
     expect(rodar("aumentar", "9").status).toBe(1);
@@ -83,5 +92,6 @@ describe("fonte ampliada na bateria do Maestro", () => {
     expect(armar).toBeGreaterThan(-1);
     expect(armar).toBeLessThan(setup.indexOf('fonte.sh" aumentar'));
     expect(setup.match(/^\s*trap .* EXIT/gm)).toHaveLength(1);
+    expect(setup).toContain('aprovar() { [ -z "$FONTE" ] || return 0;');
   });
 });

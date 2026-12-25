@@ -3,9 +3,13 @@
 #   fonte.sh aumentar 1.3   guarda o tamanho de agora e troca
 #   fonte.sh devolver       volta ao guardado (sem nada guardado, nao mexe)
 # O valor de antes fica no HOME, nao na pasta: se a bateria for morta no meio, a proxima
-# rodada, de qualquer copia do repositorio, devolve antes de comecar.
+# rodada, de qualquer copia do repositorio, devolve antes de comecar. O arquivo e o mesmo do
+# Client: assim uma equipe nao guarda a fonte ampliada da outra como se fosse a do dono do celular.
 export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
-ARQ="${VUPTH_FONTE_ANTES:-$HOME/.cache/vupth-fonte-antes}"
+BASE="${VUPTH_FONTE_ANTES:-$HOME/.cache/vupth-fonte-antes}"
+ARQ="$BASE-${ANDROID_SERIAL:-$(adb get-serialno </dev/null 2>/dev/null | tr -d '\r')}"
+# O Client sem --device grava como "unico".
+[ -f "$ARQ" ] || [ ! -f "$BASE-unico" ] || ARQ="$BASE-unico"
 ler() { adb shell settings get system font_scale </dev/null | tr -d '\r'; }
 
 case "$1" in
