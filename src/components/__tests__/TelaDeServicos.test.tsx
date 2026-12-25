@@ -5,6 +5,7 @@ import { renderWithProvider } from "../../test-utils/renderWithProvider";
 import { TelaDeServicos } from "../TelaDeServicos";
 import { buscarExtrato, buscarSaldo } from "@lib/saldo";
 import { useReceitaStore } from "@store/receita.store";
+import { sumiu } from "../../test-utils/sumiu";
 
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn() } }));
 jest.mock("@lib/saldo", () => ({ ...jest.requireActual("@lib/saldo"), buscarSaldo: jest.fn(), buscarExtrato: jest.fn() }));
@@ -77,7 +78,7 @@ describe("TelaDeServicos (DEC-477)", () => {
     const t = montar();
     fireEvent.press(await t.findByTestId("servicos-ver-mais"));
     expect(await t.findByText("Corte · Caio")).toBeTruthy();
-    await waitFor(() => expect(t.queryByTestId("servicos-ver-mais")).toBeNull());
+    await sumiu(() => t.queryByTestId("servicos-ver-mais"));
   });
 
   it("vazio nas duas abas, e o voltar sai", async () => {

@@ -1,5 +1,6 @@
 import { render, fireEvent, waitFor } from "@testing-library/react-native";
 import { ChavePix } from "@components/ChavePix";
+import { sumiu } from "../../test-utils/sumiu";
 
 // pagamento-pix (contrato BAK 2a2b0ec): a chave Pix no Perfil do profissional.
 const CHAVE = { key_type: "EMAIL" as const, key: "ana@exemplo.com", holder_name: "Ana Souza" };
@@ -77,7 +78,7 @@ describe("ChavePix", () => {
 
     fireEvent.press(await findByTestId("pix-remover"));
     await waitFor(() => expect(d.apagar).toHaveBeenCalled());
-    await waitFor(() => expect(queryByText("E-mail · ana@exemplo.com")).toBeNull());
+    await sumiu(() => queryByText("E-mail · ana@exemplo.com"));
   });
 
   it("trocar a chave mantem o titular que ja estava", async () => {
