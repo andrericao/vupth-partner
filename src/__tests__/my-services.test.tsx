@@ -213,7 +213,7 @@ describe("Meus serviços: deixar agindo (DEC-539, mockup aprovado)", () => {
     fireEvent(await screen.findByTestId("service-tem-agindo"), "valueChange", true);
     expect(screen.queryByTestId("service-minutes")).toBeNull();
     fireEvent.press(screen.getByTestId("service-info-do-tempo"));
-    expect(screen.getByText(/você pode atender outro cliente/)).toBeTruthy();
+    expect(screen.getByText(/^Tempo para ação é .* você pode atender outro cliente\. Exemplos: pintura, relaxamento, luzes\.$/)).toBeTruthy();
     fireEvent.press(screen.getByText("Entendi"));
     expect(screen.getByText("Informe quantos minutos leva a aplicação.")).toBeTruthy();
     salvarNovo();

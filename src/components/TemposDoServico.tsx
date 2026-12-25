@@ -90,8 +90,8 @@ export function TemposDoServico({ tempos, onMudar, podeDeixarAgindo, prefixo }: 
         rodape={<NwButton title="Entendi" onPress={() => setExplicando(false)} />}
       >
         <Text className="font-body text-sm text-vupth-textSecondary">
-          Pintura, relaxamento e outros serviços precisam de tempo para o produto agir. Enquanto isso, você pode
-          atender outro cliente.
+          Tempo para ação é o período em que o produto age sozinho no cliente. Enquanto ele age, você pode atender
+          outro cliente. Exemplos: pintura, relaxamento, luzes.
         </Text>
       </ModalBase>
     </View>
