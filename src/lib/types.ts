@@ -89,6 +89,10 @@ export type AttendanceInQueue = {
     started_at?: string | null;
     ends_at?: string | null;
     review_count: number;
+    /** A parte final, que ocupa o profissional (DEC-555); ausente ou 0 = sem finalização. */
+    finishing_minutes?: number | null;
+    /** Em que parte do ciclo está. */
+    stage?: "APPLYING" | "PROCESSING" | "REVIEWING" | "FINISHING" | null;
   } | null;
 };
 

@@ -62,6 +62,10 @@ type AttendanceState = {
   processAttendance: (attendanceId: string, minutes: number) => Promise<void>;
   /** Volta ao atendimento para revisar; quem estava em atendimento pausa sozinho. */
   reviewAttendance: (attendanceId: string) => Promise<void>;
+  /** Quanto falta a partir de agora, para quem está agindo (DEC-548). */
+  changeProcessingTime: (attendanceId: string, minutes: number) => Promise<void>;
+  /** Começa a finalização (DEC-555); quem estava em atendimento pausa sozinho. */
+  startFinishing: (attendanceId: string) => Promise<void>;
   /** O servidor disse que este atendimento nao esta mais em curso: a rede local o esquece. */
   esquecerAtendimento: (attendanceId: string) => void;
   markLate: (attendanceId: string) => Promise<void>;
@@ -200,6 +204,15 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
 
   reviewAttendance: async (attendanceId) => {
     await api.patch(`/attendances/${attendanceId}/review`);
+    set({ atendimentoIniciado: null });
+  },
+
+  changeProcessingTime: async (attendanceId, minutes) => {
+    await api.patch(`/attendances/${attendanceId}/processing-time`, { minutes });
+  },
+
+  startFinishing: async (attendanceId) => {
+    await api.patch(`/attendances/${attendanceId}/finishing`);
     set({ atendimentoIniciado: null });
   },
 
