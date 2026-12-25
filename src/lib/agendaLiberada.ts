@@ -2,6 +2,7 @@
 // Liberar a agenda e separado de abrir a loja; sem o limite de 1 mes. Em dia
 // nao liberado chegam solicitacoes: aceitar uma libera o dia e, antes, o app
 // mostra quem entra junto, com a opcao de recusar alguem.
+import { medir } from "@lib/medicao";
 import { api } from "@lib/api";
 import { gravarItem, lerItem } from "@lib/armazenamentoOpcional";
 import { horaComFuso } from "@lib/fusoDaLoja";
@@ -35,6 +36,7 @@ export async function buscarPreviaDoAceite(id: string): Promise<CutRequestRespon
 export async function aceitarComRecusas(id: string, recusar: string[]): Promise<void> {
   if (recusar.length === 0) await api.patch(`/attendances/cut-requests/${id}/accept`);
   else await api.patch(`/attendances/cut-requests/${id}/accept`, { refuse_ids: recusar });
+  void medir("respondeu_solicitacao", { resposta: "aceitou" });
 }
 
 export type LembreteDaAgenda = {
