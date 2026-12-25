@@ -50,14 +50,15 @@ const fetchMine = jest.fn();
 const refetch = jest.fn();
 const PROF = { id: "p1", name: "Bia", specialty: null, queue_count: 0, is_available: true, current_attendance: null };
 
-type Fila = { total_in_queue?: number; available_professionals?: number; professionals?: unknown[] } | undefined;
+type Fila = { total_in_queue?: number; available_professionals?: number; professionals?: unknown[] } | null;
+// null = a fila ainda nao foi lida (undefined cairia no valor padrao).
 function montar(open_status: string, fila: Fila = { professionals: [PROF], available_professionals: 1, total_in_queue: 0 }) {
   useEstablishmentStore.setState({
     establishment: { id: "l1", name: "Rei do Corte", open_status } as any,
     updateOpenStatus,
     fetchMine,
   } as any);
-  (useQueuePolling as jest.Mock).mockReturnValue({ data: fila, refetch });
+  (useQueuePolling as jest.Mock).mockReturnValue({ data: fila ?? undefined, refetch });
   renderWithProvider(<OwnerDashboardScreen />);
 }
 const recusa = (code?: string, message?: string) => ({ response: { status: 422, data: { code, message } } });
@@ -93,7 +94,7 @@ describe("abrir a loja", () => {
   });
 
   it("fila ainda nao lida: nao diz que nao ha ninguem, nem no aviso nem na lista", async () => {
-    montar("CLOSED", undefined);
+    montar("CLOSED", null);
     expect(screen.queryByText("Nenhum profissional vinculado")).toBeNull();
     expect(screen.queryByText(/cadastrado/)).toBeNull();
     fireEvent.press(screen.getByText("Abrir estabelecimento"));
