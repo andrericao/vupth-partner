@@ -280,14 +280,14 @@ appId: ${APP_ID}
     id: "agindo-finalizar"
     label: "25.63 · toca em Finalizar"
 - extendedWaitUntil:
-    visible: "Já terminei"
+    visible: "Iniciar acabamento"
     timeout: 20000
     label: "25.64 · pergunta se começa o acabamento"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: agindo-pergunta-acabamento
-      O_QUE: "As tres opcoes: Começar o acabamento, Ja terminei e Cancelar"
+      O_QUE: "As tres opcoes: Iniciar acabamento, Finalizar e Cancelar"
     label: "25.65 · print: agindo-pergunta-acabamento"
 - tapOn:
     waitToSettleTimeoutMs: 3000
