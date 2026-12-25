@@ -350,6 +350,25 @@ onde_parou() {
     | sed -E 's/^ +//; s/\.\.\. FAILED$//; s/\.\.\.Error: .*$//'
 }
 
+# etapa-pulada-nao-e-verde (25/12): bloco com "when:" que nao vale sai SKIPPED e o Maestro
+# termina com 0. Lista os blocos numerados que pularam. Os que tem "(prova)" no rotulo sao a
+# razao de ser da etapa: sem eles, ela sai como ⏭ e nao conta como aprovada.
+pulados() { # $1 = saida da etapa
+  grep -E '^ *[0-9]{2}[a-z]?\.[0-9A-Z]{1,2}[0-9a-z]* · .*\.\.\. SKIPPED$' "$1" | sed -E 's/^ +//; s/\.\.\. SKIPPED$//'
+}
+verde_ou_pulada() { # $1 = nome no relatorio, $2 = saida da etapa; 3 = passou sem provar
+  local lista rc=0
+  lista=$(pulados "$2")
+  if printf '%s\n' "$lista" | grep -qF '(prova)'; then
+    echo "⏭  $1 — nada falhou, mas a prova da etapa foi pulada"
+    rc=3
+  else
+    echo "✅ $1"
+  fi
+  [ -z "$lista" ] || printf '%s\n' "$lista" | sed 's/^/   ⏭  pulou: /'
+  return "$rc"
+}
+
 # maestro-emergencia: a 00 reprovou por BUILD (runtime do APK != runtime do OTA).
 # Diz no relatorio o commit que mudou o nativo e se ja ha APK pronto no EAS.
 falta_build() { # $1 = saida da 00
@@ -527,8 +546,8 @@ rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   fi
   juntar_para_o_andre "$1"
   if [ "$rc" = "0" ]; then
-    echo "✅ $1" >> "$RELATORIO"
-    return 0
+    verde_ou_pulada "$1" "$saida" >> "$RELATORIO"
+    return $?
   fi
   local motivo=""
   grep -q "device '.*' not found" "$saida" && motivo=" — o celular saiu do adb (nao e o app)"
@@ -641,7 +660,8 @@ else
       fi
       EXTRAS=(-e "CONTA_TESTE_EMAIL=$CONTA_TESTE_EMAIL" -e "CONTA_TESTE_SENHA=$CONTA_TESTE_SENHA")
     fi
-    if rodar "etapa_$NN" "$ARQ"; then aprovar "$NN"; else RESULTADO=1; fi
+    rodar "etapa_$NN" "$ARQ"
+    case $? in 0) aprovar "$NN" ;; 3) ;; *) RESULTADO=1 ;; esac # 3 = pulou a prova: nem verde nem falha
     EXTRAS=()
   done
 fi
