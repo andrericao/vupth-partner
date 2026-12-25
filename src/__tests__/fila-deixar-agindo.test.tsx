@@ -8,7 +8,7 @@ import { useAttendanceStore } from "@store/attendance.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
 
-// deixar-agindo (DEC-539 a 556, opção B: cadeiras): o ciclo na Fila do profissional. A store do
+// deixar-agindo (DEC-539 a 567: cadeiras e trilha): o ciclo na Fila do profissional. A store do
 // atendimento é a de verdade; a rede é falsa e a fila é a que o servidor devolveria.
 let mockProf: Record<string, unknown>;
 const mockReler = jest.fn();
@@ -114,23 +114,26 @@ describe("Fila: deixar agindo", () => {
   it("serviço comum: nada muda no cartão", async () => {
     servidor({ current_attendance: { ...base("a1", "Caio", "Corte"), status: "IN_PROGRESS" }, waiting_list: [base("a2", "Dora", "Barba")] });
     await abrir();
-    expect(screen.queryByTestId("deixar-agindo")).toBeNull();
+    expect(screen.queryByTestId("trilha")).toBeNull();
     expect(screen.getByText("Finalize para iniciar o próximo")).toBeTruthy();
     expect(screen.queryByTestId("agindo")).toBeNull();
   });
 
-  it("aplicando: Deixar agindo começa direto com o tempo do cadastro, Finalizar só no menu; depois, o próximo fica liberado", async () => {
+  it("aplicando: Iniciar começa a agir direto com o tempo do cadastro, Finalizar só no menu; depois, o próximo fica liberado", async () => {
     const espera = [pintura("a2", "Dora", "SCHEDULED")];
     servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS"), waiting_list: espera });
     await abrir();
-    const deixar = await screen.findByTestId("deixar-agindo");
+    const iniciar = await screen.findByTestId("trilha-iniciar");
+    expect(screen.getByText("Aplicação")).toBeTruthy();
+    expect(screen.getByText("Acabamento")).toBeTruthy();
+    expect(screen.getByTestId("trilha-falta").props.children.join("")).toBe("15 min");
     expect(screen.getByText("Deixe agindo para iniciar o próximo")).toBeTruthy();
     expect(screen.getByText("Pausar")).toBeTruthy();
     expect(screen.queryByText("Finalizar")).toBeNull();
     fireEvent.press(screen.getByLabelText("Opções de Bia"));
     expect(screen.getByText("Finalizar atendimento")).toBeTruthy();
     depoisDoPatch({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(30))], waiting_list: espera });
-    fireEvent.press(deixar);
+    fireEvent.press(iniciar);
     expect(screen.queryByTestId("modal-tempo-agindo")).toBeNull();
     await waitFor(() => expect(chamadas()).toEqual([["/attendances/a1/process", undefined]]));
     expect(await screen.findByText("Agindo (1)")).toBeTruthy();
@@ -139,13 +142,45 @@ describe("Fila: deixar agindo", () => {
     expect(screen.getByText("Iniciar próximo")).toBeTruthy();
   });
 
-  it("cancelar no modal não chama o servidor", async () => {
+  it("o cartão abre com a trilha; recolhe pela seta ou tocando fora, e rolar não recolhe", async () => {
+    servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS") });
+    await abrir();
+    const aberta = () => !!screen.queryByTestId("trilha-etapa-1");
+    const toque = (alvo: string, de: number, ate: number) => {
+      const ev = (pageY: number) => ({ nativeEvent: { pageY }, stopPropagation: () => undefined });
+      fireEvent(screen.getByTestId(alvo), "touchStart", ev(de));
+      fireEvent(screen.getByTestId(alvo), "touchEnd", ev(ate));
+    };
+    await screen.findByTestId("trilha");
+    expect(aberta()).toBe(true);
+    toque("trilha", 100, 100);
+    toque("fila-conteudo", 100, 300);
+    expect(aberta()).toBe(true);
+    toque("fila-conteudo", 100, 102);
+    expect(aberta()).toBe(false);
+    expect(screen.getByText("● Aplicação · 15 min")).toBeTruthy();
+    expect(screen.getByTestId("trilha-iniciar")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Abrir as etapas de Bia"));
+    expect(aberta()).toBe(true);
+    fireEvent.press(screen.getByTestId("trilha-seta"));
+    expect(aberta()).toBe(false);
+  });
+
+  it("pausar e retomar na aplicação continuam no cartão", async () => {
+    servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS") });
+    await abrir();
+    depoisDoPatch({ current_attendance: pintura("a1", "Bia", "PAUSED") });
+    fireEvent.press(await screen.findByText("Pausar"));
+    expect(await screen.findByText("Retomar")).toBeTruthy();
+    expect(screen.getByText("● Pausado · 15 min")).toBeTruthy();
+  });
+
+  it("chave desligada no meio: quem está em revisão ainda finaliza pela trilha", async () => {
+    rede.get.mockImplementation(async (url: string) => ({ data: url === "/features/me" ? { enabled: [] } : [] }));
     servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 1) });
     await abrir();
-    fireEvent.press(await screen.findByTestId("deixar-agindo"));
-    fireEvent.press(screen.getByText("Cancelar"));
-    await waitFor(() => expect(screen.queryByTestId("modal-tempo-agindo")).toBeNull());
-    expect(rede.patch).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("trilha-iniciar")).toBeNull();
+    expect(screen.getByTestId("trilha-finalizar")).toBeTruthy();
   });
 
   it("alterar o tempo: toca no tempo, salva, e a ordem das cadeiras se refaz", async () => {
@@ -155,7 +190,7 @@ describe("Fila: deixar agindo", () => {
     const ordem = () => screen.getAllByTestId(/^cadeira-/).map((c) => c.props.testID);
     expect(ordem()).toEqual(["cadeira-a1", "cadeira-a2"]);
     fireEvent.press(screen.getByTestId("cadeira-a1"));
-    fireEvent.press(screen.getByTestId("agindo-tempo"));
+    fireEvent.press(screen.getByTestId("trilha-tempo"));
     expect(screen.getByText("Alterar o tempo")).toBeTruthy();
     for (let i = 0; i < 5; i++) fireEvent.press(screen.getByLabelText("Mais 5 minutos"));
     depoisDoPatch({ processing_list: [pintura("a1", "Dora", "PROCESSING", 0, daqui(31)), lia] });
@@ -170,31 +205,29 @@ describe("Fila: deixar agindo", () => {
     await abrir();
     fireEvent.press(screen.getByTestId("cadeira-a1"));
     expect(screen.queryByLabelText("Opções de Caio")).toBeNull();
-    expect(screen.getByText(/^Passou \d min$/)).toBeTruthy();
+    expect(screen.getByText("0 min")).toBeTruthy();
     depoisDoPatch({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 1), paused_attendance: { ...caio, status: "PAUSED" }, processing_list: [] });
-    fireEvent.press(screen.getByTestId("agindo-pausar"));
+    fireEvent.press(screen.getByTestId("trilha-pausar"));
     expect(await screen.findByText("O tempo de Caio parou.")).toBeTruthy();
-    expect(screen.getByText("Revisando")).toBeTruthy();
-    expect(screen.getByText(/pausado durante a revisão, volta sozinho/)).toBeTruthy();
+    expect(screen.getByText("Aplicação · 2ª demão")).toBeTruthy();
+    expect(screen.getByText(/pausado, volta sozinho/)).toBeTruthy();
     expect(screen.queryByText("Pausar")).toBeNull();
 
-    fireEvent.press(await screen.findByText("Deixar agindo mais"));
-    expect(screen.getByText("10 min")).toBeTruthy();
-    depoisDoPatch({ current_attendance: caio, processing_list: [pintura("a1", "Bia", "PROCESSING", 1, daqui(10))] });
-    fireEvent.press(screen.getByText("Começar"));
+    depoisDoPatch({ current_attendance: caio, processing_list: [pintura("a1", "Bia", "PROCESSING", 1, daqui(30))] });
+    fireEvent.press(await screen.findByTestId("trilha-iniciar"));
     expect(await screen.findByText("De volta com Caio.")).toBeTruthy();
     fireEvent.press(screen.getByTestId("cadeira-a1"));
-    expect(screen.getByText(/· 1 revisão/)).toBeTruthy();
+    expect(screen.getByText("Aplicação · 2ª demão")).toBeTruthy();
     fireEvent.press(screen.getByTestId("cadeira-atual"));
     expect(screen.getByLabelText("Opções de Caio")).toBeTruthy();
-    expect(chamadas()).toEqual([["/attendances/a1/review", undefined], ["/attendances/a1/process", { minutes: 10 }]]);
+    expect(chamadas()).toEqual([["/attendances/a1/review", undefined], ["/attendances/a1/process", undefined]]);
   });
 
   it("uma etapa por vez: avisa de quem é, sem chamar o servidor", async () => {
     servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 1), processing_list: [pintura("a2", "Dora", "PROCESSING", 0, daqui(5))] });
     await abrir();
     fireEvent.press(screen.getByTestId("cadeira-a2"));
-    fireEvent.press(screen.getByTestId("agindo-pausar"));
+    fireEvent.press(screen.getByTestId("trilha-pausar"));
     expect(await screen.findByText("Termine a revisão de Bia primeiro.")).toBeTruthy();
     expect(rede.patch).not.toHaveBeenCalled();
   });
@@ -204,40 +237,38 @@ describe("Fila: deixar agindo", () => {
     await abrir();
     rede.patch.mockRejectedValueOnce({ response: { data: { code: "REVIEW_IN_PROGRESS", client_name: "Bia" } } });
     fireEvent.press(screen.getByTestId("cadeira-a2"));
-    fireEvent.press(screen.getByTestId("agindo-pausar"));
+    fireEvent.press(screen.getByTestId("trilha-pausar"));
     expect(await screen.findByText("Termine a revisão de Bia primeiro.")).toBeTruthy();
   });
 
-  it("finalizar com acabamento: pergunta, começa, e só o fim dele pergunta o pagamento", async () => {
+  it("acabamento: Iniciar começa, e só o fim dele pergunta o pagamento", async () => {
     servidor({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(5))] });
     await abrir();
     fireEvent.press(screen.getByTestId("cadeira-a1"));
-    fireEvent.press(screen.getByTestId("agindo-finalizar"));
-    expect(screen.getByText(/O acabamento leva cerca de 15 min/)).toBeTruthy();
-    expect(rede.patch).not.toHaveBeenCalled();
-    depoisDoPatch({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 0, null, { stage: "FINISHING" }), waiting_list: [base("a2", "Dora", "Barba")] });
-    fireEvent.press(screen.getByText("Iniciar acabamento"));
-    expect(await screen.findByText("No acabamento")).toBeTruthy();
-    expect(screen.queryByTestId("deixar-agindo")).toBeNull();
+    depoisDoPatch({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 0, null, { stage: "FINISHING", application_spent_minutes: 18, processing_spent_minutes: 41 }), waiting_list: [base("a2", "Dora", "Barba")] });
+    fireEvent.press(screen.getByTestId("trilha-iniciar"));
+    expect(await screen.findByTestId("trilha-finalizar")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId("agindo")).toBeNull());
+    expect(screen.queryByTestId("trilha-iniciar")).toBeNull();
     expect(screen.queryByText("Pausar")).toBeNull();
+    expect(screen.getByText("18 min")).toBeTruthy();
+    expect(screen.getByText("41 min")).toBeTruthy();
     expect(screen.getByText("Finalize para iniciar o próximo")).toBeTruthy();
     expect(perguntarPagamento).not.toHaveBeenCalled();
     depoisDoPatch({});
-    fireEvent.press(screen.getByText("Finalizar"));
+    fireEvent.press(screen.getByTestId("trilha-finalizar"));
     await waitFor(() => expect(perguntarPagamento).toHaveBeenCalledWith("a1", { cliente: "Bia" }));
     expect(chamadas().map(([url]) => url)).toEqual(["/attendances/a1/finishing", "/attendances/a1/finish"]);
   });
 
-  it.each([
-    ["Finalizar na pergunta", 15],
-    ["serviço sem acabamento: nem pergunta", 0],
-  ])("finalizar direto de quem está agindo (%s): pergunta o pagamento com o nome dele", async (_caso, finishing_minutes) => {
+  it.each([15, 0])("finalizar direto de quem está agindo, com acabamento de %d min: pergunta o pagamento com o nome dele", async (finishing_minutes) => {
     servidor({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(5), { finishing_minutes })] });
     await abrir();
-    depoisDoPatch({ processing_list: [] });
     fireEvent.press(screen.getByTestId("cadeira-a1"));
-    fireEvent.press(screen.getByTestId("agindo-finalizar"));
-    if (finishing_minutes) fireEvent.press(screen.getByTestId("finalizar-agora"));
+    expect(!!screen.queryByTestId("trilha-iniciar")).toBe(finishing_minutes > 0);
+    expect(!!screen.queryByTestId("trilha-etapa-3")).toBe(finishing_minutes > 0);
+    depoisDoPatch({ processing_list: [] });
+    fireEvent.press(screen.getByTestId("trilha-finalizar"));
     await waitFor(() => expect(perguntarPagamento).toHaveBeenCalledWith("a1", { cliente: "Bia" }));
     expect(chamadas()[0][0]).toBe("/attendances/a1/finish");
     await waitFor(() => expect(screen.queryByTestId("agindo")).toBeNull());

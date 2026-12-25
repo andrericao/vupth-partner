@@ -152,9 +152,9 @@ appId: ${APP_ID}
     label: "25.35 · codigo de inicio, com a chave ligada"
 - extendedWaitUntil:
     visible:
-      id: "deixar-agindo"
+      id: "trilha-iniciar"
     timeout: 20000
-    label: "25.36 · Deixar agindo no cartao"
+    label: "25.36 · a trilha com o Iniciar"
 - extendedWaitUntil:
     visible: "Deixe agindo para iniciar o próximo"
     timeout: 20000
@@ -166,12 +166,12 @@ appId: ${APP_ID}
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: agindo-aplicando
-      O_QUE: "Cartao verde com Deixar agindo cheio e Pausar vazado"
+      O_QUE: "Trilha numerada: 1 com o anel, 2 tracejada, tempo grande, Iniciar cheio e Pausar so texto"
     label: "25.39 · print: agindo-aplicando"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "deixar-agindo"
-    label: "25.40 · toca em Deixar agindo"
+    id: "trilha-iniciar"
+    label: "25.40 · Iniciar: comeca a agir"
 - assertNotVisible:
     id: "tempo-agindo-salvar"
     label: "25.42 · começa direto com o tempo do cadastro, sem caixa (DEC-565)"
@@ -206,11 +206,11 @@ appId: ${APP_ID}
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: agindo-cadeiras
-      O_QUE: "Aneis no alto, nome sublinhado, cartao claro com o tempo sublinhado"
+      O_QUE: "Aneis no alto, nome sublinhado, trilha na etapa 2 com o 1 marcado"
     label: "25.48 · print: agindo-cadeiras"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "agindo-tempo"
+    id: "trilha-tempo"
     label: "25.49 · toca no tempo"
 - extendedWaitUntil:
     visible: "Alterar o tempo"
@@ -225,43 +225,35 @@ appId: ${APP_ID}
     id: "tempo-agindo-salvar"
     label: "25.52 · salva"
 - extendedWaitUntil:
-    visible: "Faltam 3[2-5] min"
+    visible: "3[2-5] min"
     timeout: 20000
     label: "25.53 · o tempo mudou"
 
 # Segunda demao: um para, o outro volta
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "agindo-pausar"
+    id: "trilha-pausar"
     label: "25.54 · toca em Pausar"
 - extendedWaitUntil:
-    visible: "Revisando"
+    visible: "Aplicação · 2ª demão"
     timeout: 20000
-    label: "25.55 · esta revisando"
+    label: "25.55 · a trilha volta a etapa 1"
 - extendedWaitUntil:
-    visible: "(?s).*pausado durante a revisão, volta sozinho.*"
+    visible: "(?s).*pausado, volta sozinho.*"
     timeout: 20000
     label: "25.56 · o segundo parou"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
       NOME: agindo-revisando
-      O_QUE: "Revisando, com Deixar agindo mais e Finalizar na mesma linha, sem cortar"
+      O_QUE: "Trilha de volta a etapa 1, 2a demao, e o outro cliente pausado embaixo"
     label: "25.57 · print: agindo-revisando"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "deixar-agindo"
+    id: "trilha-iniciar"
     label: "25.58 · deixa agindo mais"
 - extendedWaitUntil:
-    visible: "10 min"
-    timeout: 20000
-    label: "25.59 · sugere 10"
-- tapOn:
-    waitToSettleTimeoutMs: 3000
-    id: "tempo-agindo-salvar"
-    label: "25.60 · começa"
-- extendedWaitUntil:
-    visible: "Atendendo"
+    visible: "Opções de ${output.CLIENTE2}"
     timeout: 20000
     label: "25.61 · o segundo voltou sozinho"
 
@@ -272,26 +264,19 @@ appId: ${APP_ID}
     label: "25.62 · abre a cadeira do primeiro"
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    id: "agindo-finalizar"
-    label: "25.63 · toca em Finalizar"
+    id: "trilha-iniciar"
+    label: "25.63 · Iniciar: comeca o acabamento"
 - extendedWaitUntil:
-    visible: "Iniciar acabamento"
+    notVisible:
+      id: "trilha-iniciar"
     timeout: 20000
-    label: "25.64 · pergunta se começa o acabamento"
+    label: "25.67 · no acabamento, nao ha proxima etapa"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
-      NOME: agindo-pergunta-acabamento
-      O_QUE: "As tres opcoes: Iniciar acabamento, Finalizar e Cancelar"
-    label: "25.65 · print: agindo-pergunta-acabamento"
-- tapOn:
-    waitToSettleTimeoutMs: 3000
-    id: "finalizar-comecar"
-    label: "25.66 · começa o acabamento"
-- extendedWaitUntil:
-    visible: "No acabamento"
-    timeout: 20000
-    label: "25.67 · esta finalizando"
+      NOME: agindo-acabamento
+      O_QUE: "Trilha com 1 e 2 marcados, anel no 3 e so o Finalizar"
+    label: "25.67a · print: agindo-acabamento"
 - assertNotVisible:
     text: "Pausar"
     label: "25.68 · no acabamento nao ha Pausar"
@@ -309,6 +294,6 @@ appId: ${APP_ID}
     timeout: 20000
     label: "25.71 · o primeiro saiu da fila"
 - extendedWaitUntil:
-    visible: "Atendendo"
+    visible: "Opções de ${output.CLIENTE2}"
     timeout: 20000
     label: "25.72 · o segundo voltou ao atendimento"

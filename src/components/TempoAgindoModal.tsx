@@ -3,10 +3,10 @@ import { Pressable, Text, View } from "react-native";
 import { ModalBase } from "@components/ModalBase";
 import { NwButton } from "@components/nw/Button";
 import { formatServices } from "@lib/queueCard";
-import { MAIS_DEPOIS_DA_REVISAO, minutosQueFaltam, mudarTempo, PASSO_DO_TEMPO } from "@lib/deixarAgindo";
+import { minutosQueFaltam, mudarTempo, PASSO_DO_TEMPO } from "@lib/deixarAgindo";
 import type { AttendanceInQueue } from "@lib/types";
 
-/** Em quem já age, altera quanto falta (DEC-548); depois de uma revisão, quanto agir a mais. */
+/** Altera quanto falta para quem está agindo (DEC-548 e 565). */
 export function TempoAgindoModal({
   atendimento,
   aoSalvar,
@@ -16,9 +16,8 @@ export function TempoAgindoModal({
   aoSalvar: (minutos: number) => void;
   aoFechar: () => void;
 }) {
-  const alterando = atendimento.status === "PROCESSING";
   const [minutos, setMinutos] = useState(() =>
-    alterando ? mudarTempo(minutosQueFaltam(atendimento.processing?.ends_at, Date.now()) ?? 0, 0) : MAIS_DEPOIS_DA_REVISAO
+    mudarTempo(minutosQueFaltam(atendimento.processing?.ends_at, Date.now()) ?? 0, 0)
   );
   const passo = (sinal: "−" | "+", nome: string, delta: number) => (
     <Pressable
@@ -35,18 +34,17 @@ export function TempoAgindoModal({
     <ModalBase
       visible
       aoFechar={aoFechar}
-      titulo={alterando ? "Alterar o tempo" : "Deixar agindo"}
+      titulo="Alterar o tempo"
       testID="modal-tempo-agindo"
       rodape={
         <>
-          <NwButton title={alterando ? "Salvar" : "Começar"} testID="tempo-agindo-salvar" onPress={() => aoSalvar(minutos)} />
+          <NwButton title="Salvar" testID="tempo-agindo-salvar" onPress={() => aoSalvar(minutos)} />
           <NwButton title="Cancelar" variant="vupthGhost" onPress={aoFechar} />
         </>
       }
     >
       <Text className="font-body text-sm text-vupth-textSecondary">
-        {atendimento.clientName} · {formatServices(atendimento.services ?? [])}.{" "}
-        {alterando ? "Quanto ainda falta?" : "O cronômetro só lembra você; nada é finalizado sozinho."}
+        {atendimento.clientName} · {formatServices(atendimento.services ?? [])}. Quanto falta o produto agir?
       </Text>
       <View className="flex-row items-center justify-center gap-6 py-2">
         {passo("−", "Menos 5 minutos", -PASSO_DO_TEMPO)}

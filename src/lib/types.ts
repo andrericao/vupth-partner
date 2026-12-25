@@ -83,6 +83,9 @@ export type AttendanceInQueue = {
   client_photo_url?: string | null;
   /** codigo-de-inicio (DEC-303/313): false = convidado ou agendado pelo nome; o Iniciar pula o codigo. */
   has_app?: boolean | null;
+  /** O início e o total pausado do atendimento, quando o servidor os manda na fila. */
+  startTime?: string | null;
+  pausedTimeMinutes?: number | null;
   /** deixar-agindo (DEC-539): só vem quando o serviço tem tempo agindo. As horas, só enquanto age. */
   processing?: {
     application_minutes: number;
@@ -91,6 +94,10 @@ export type AttendanceInQueue = {
     review_count: number;
     /** A parte final, que ocupa o profissional (DEC-555); ausente ou 0 = sem acabamento. */
     finishing_minutes?: number | null;
+    /** Quanto a aplicação levou, com as segundas demãos; vem agindo e no acabamento (DEC-567). */
+    application_spent_minutes?: number | null;
+    /** Quanto o produto agiu; vem no acabamento. */
+    processing_spent_minutes?: number | null;
     /** Em que parte do ciclo está. */
     stage?: "APPLYING" | "PROCESSING" | "REVIEWING" | "FINISHING" | null;
   } | null;

@@ -1,30 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
-import { ModalBase } from "@components/ModalBase";
-import { NwButton } from "@components/nw/Button";
+import { Anel } from "@components/Anel";
 import { Titulo } from "@components/Titulo";
+import { useAgora } from "@hooks/useAgora";
 import { useElapsedTime } from "@hooks/useElapsedTime";
-import { useTema } from "@hooks/useTema";
 import { formatServices } from "@lib/queueCard";
-import { formatarReais } from "@lib/dinheiro";
-import { minutosQueFaltam, parteQueAgiu, textoDasRevisoes, textoDoTempo } from "@lib/deixarAgindo";
+import { minutosQueFaltam, parteQueAgiu, textoDoTempo } from "@lib/deixarAgindo";
 import type { AttendanceInQueue } from "@lib/types";
 
-const ATUALIZA_A_CADA = 5_000;
 const ANEL = 58;
-const TRACO = 5;
-const RAIO = (ANEL - TRACO) / 2;
-const VOLTA = 2 * Math.PI * RAIO;
-
-function useAgora() {
-  const [agora, setAgora] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setAgora(Date.now()), ATUALIZA_A_CADA);
-    return () => clearInterval(t);
-  }, []);
-  return agora;
-}
 
 function Cadeira({
   a,
@@ -44,8 +28,6 @@ function Cadeira({
   testID: string;
   onPress: () => void;
 }) {
-  const { cores } = useTema();
-  const aro = { cx: ANEL / 2, cy: ANEL / 2, r: RAIO, strokeWidth: TRACO, fill: "none" };
   return (
     <Pressable
       testID={testID}
@@ -57,10 +39,7 @@ function Cadeira({
       style={{ width: ANEL + 14 }}
     >
       <View className="items-center justify-center" style={{ width: ANEL, height: ANEL }}>
-        <Svg width={ANEL} height={ANEL} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
-          <Circle {...aro} stroke={cores.border} />
-          <Circle {...aro} stroke={cores.green} strokeDasharray={[VOLTA * parte, VOLTA]} />
-        </Svg>
+        <Anel tamanho={ANEL} traco={5} parte={parte} />
         <Text maxFontSizeMultiplier={1.2} className="font-mono text-sm text-vupth-textPrimary">
           {dentro}
         </Text>
@@ -141,101 +120,12 @@ export function Cadeiras({
   );
 }
 
-/** O cartão de quem está agindo: o tempo se toca para alterar (DEC-548). */
-export function CartaoDeQuemAge({
-  a,
-  aoAlterarTempo,
-  aoFinalizar,
-  aoPausar,
-}: {
-  a: AttendanceInQueue;
-  aoAlterarTempo: () => void;
-  aoFinalizar: () => void;
-  /** A segunda demão: o cliente volta ao atendimento. */
-  aoPausar: () => void;
-}) {
-  const agora = useAgora();
-  const tempo = textoDoTempo(minutosQueFaltam(a.processing?.ends_at, agora));
-  return (
-    <View testID={`agindo-${a.id}`} className="bg-vupth-greenTint p-4 rounded-card mb-3">
-      <View className="flex-row items-center justify-between gap-2">
-        <Text className="font-body text-sm text-vupth-onGreenTint">Agindo</Text>
-        <Pressable
-          testID="agindo-tempo"
-          accessibilityRole="button"
-          accessibilityLabel={`${tempo}. Alterar o tempo de ${a.clientName}`}
-          onPress={aoAlterarTempo}
-          className="min-h-12 justify-center pl-4 active:opacity-70"
-        >
-          <Text className="font-mono text-sm text-vupth-onGreenTint underline">{tempo}</Text>
-        </Pressable>
-      </View>
-      <Text className="font-heading text-f22 text-vupth-onGreenTint">{a.clientName}</Text>
-      <Text className="font-body text-xs text-vupth-onGreenTint mt-1">
-        {formatServices(a.services ?? [])} · {formatarReais(a.totalValue ?? 0)}
-        {textoDasRevisoes(a.processing?.review_count)}
-      </Text>
-      <View className="flex-row gap-2.5 mt-3">
-        <NwButton
-          title="Finalizar"
-          testID="agindo-finalizar"
-          variant="vupthOutline"
-          onPress={aoFinalizar}
-          className="flex-1 h-11"
-        />
-        <NwButton
-          title="Pausar"
-          testID="agindo-pausar"
-          variant="vupthOutline"
-          onPress={aoPausar}
-          className="flex-1 h-11"
-        />
-      </View>
-    </View>
-  );
-}
-
-/** Serviço com acabamento (DEC-555): ou ele começa agora, ou o serviço já acabou. */
-export function FinalizarModal({
-  a,
-  aoComecar,
-  aoTerminar,
-  aoFechar,
-}: {
-  a: AttendanceInQueue;
-  aoComecar: () => void;
-  aoTerminar: () => void;
-  aoFechar: () => void;
-}) {
-  return (
-    <ModalBase
-      visible
-      aoFechar={aoFechar}
-      titulo={`Finalizar ${a.clientName}`}
-      testID="modal-finalizar"
-      rodape={
-        <>
-          <NwButton title="Iniciar acabamento" testID="finalizar-comecar" onPress={aoComecar} />
-          <NwButton title="Finalizar" testID="finalizar-agora" variant="vupthOutline" onPress={aoTerminar} />
-          <NwButton title="Cancelar" variant="vupthGhost" onPress={aoFechar} />
-        </>
-      }
-    >
-      <Text className="font-body text-sm text-vupth-textSecondary">
-        O acabamento leva cerca de {a.processing?.finishing_minutes} min (lavar, secar).
-      </Text>
-    </ModalBase>
-  );
-}
-
 /** Quem estava em atendimento quando a revisão ou o acabamento começou: o tempo dele fica parado. */
 export function PausadoAoLado({
   atendimento,
-  durante,
   voltaSozinho,
 }: {
   atendimento: AttendanceInQueue;
-  durante: "revisão" | "acabamento";
   voltaSozinho: boolean;
 }) {
   const { formatted } = useElapsedTime(atendimento.id, null, true, null);
@@ -247,7 +137,7 @@ export function PausadoAoLado({
       </View>
       <Text className="font-body text-xs text-vupth-textSecondary mt-1">
         {formatServices(atendimento.services ?? [])} ·{" "}
-        {voltaSozinho ? `pausado durante ${durante === "revisão" ? "a" : "o"} ${durante}, volta sozinho` : "pausado"}
+        {voltaSozinho ? "pausado, volta sozinho" : "pausado"}
       </Text>
     </View>
   );

@@ -5,11 +5,11 @@ import {
   minutosQueFaltam,
   mudarTempo,
   parteQueAgiu,
-  perguntaDoAcabamento,
+  etapaDaTrilha,
+  minutosDaTrilha,
   porTempo,
   revisaoAberta,
   temTempoAgindo,
-  textoDasRevisoes,
   textoDoTempo,
 } from "../deixarAgindo";
 import { queueMenuActions } from "../queueCard";
@@ -45,18 +45,16 @@ describe("deixar agindo (DEC-539 a 556)", () => {
     expect([pintura(), pintura(1), pintura(1, "PROCESSING"), corte].map(emRevisao)).toEqual([false, true, false, false]);
     expect([temTempoAgindo(pintura()), temTempoAgindo(corte)]).toEqual([true, false]);
     expect([chaveDoCronometro(pintura()), chaveDoCronometro(pintura(2))]).toEqual(["a1", "a1.r2"]);
-    expect([0, 1, 2].map(textoDasRevisoes)).toEqual(["", " · 1 revisão", " · 2 revisões"]);
   });
 
-  it("acabamento: ocupa como a revisão, conta do zero e só se pergunta depois de agir", () => {
+  it("acabamento: ocupa como a revisão, conta do zero e é a terceira etapa da trilha", () => {
     const a = (status: string, processing: object) =>
       ({ id: "a1", status, estimatedMinutes: 60, processing: { application_minutes: 15, finishing_minutes: 15, review_count: 0, ...processing } }) as never;
     const finalizando = a("IN_PROGRESS", { stage: "FINISHING", review_count: 1 });
     expect([finalizando, pintura(1), pintura(), null].map(etapaAberta)).toEqual(["acabamento", "revisão", null, null]);
     expect(chaveDoCronometro(finalizando)).toBe("a1.f");
-    expect(
-      [a("IN_PROGRESS", {}), a("PROCESSING", {}), a("IN_PROGRESS", { review_count: 1 }), finalizando, pintura(0, "PROCESSING")].map(perguntaDoAcabamento)
-    ).toEqual([false, true, true, false, false]);
+    expect([a("IN_PROGRESS", {}), a("PROCESSING", {}), a("IN_PROGRESS", { review_count: 1 }), finalizando].map(etapaDaTrilha)).toEqual([0, 1, 0, 2]);
+    expect([minutosDaTrilha(finalizando), minutosDaTrilha(pintura())]).toEqual([[15, 30, 15], [15, 45]]);
   });
 
   it("o menor tempo primeiro; sem hora, por último; o anel vai de 0 a 1", () => {

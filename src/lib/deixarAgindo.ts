@@ -1,14 +1,11 @@
 import type { AttendanceInQueue } from "@lib/types";
 
-// deixar-agindo (DEC-539 a 556): o produto age sozinho e o profissional atende outro. O cronômetro
+// deixar-agindo (DEC-539 a 567): o produto age sozinho e o profissional atende outro. O cronômetro
 // é a conta até `ends_at` e só lembra: chegar a zero não muda nada.
 type ComTempo = Pick<AttendanceInQueue, "status" | "processing" | "estimatedMinutes">;
 
 export const PASSO_DO_TEMPO = 5;
 const MAXIMO = 480;
-/** Depois de uma revisão, deixar agindo mais sugere pouco (mockup aprovado). */
-export const MAIS_DEPOIS_DA_REVISAO = 10;
-
 export const temTempoAgindo = (a: ComTempo | null | undefined) => !!a?.processing;
 
 export const noAcabamento = (a: ComTempo | null | undefined) =>
@@ -21,9 +18,16 @@ export const emRevisao = (a: ComTempo | null | undefined) =>
 export const etapaAberta = (a: ComTempo | null | undefined): "revisão" | "acabamento" | null =>
   noAcabamento(a) ? "acabamento" : emRevisao(a) ? "revisão" : null;
 
-/** Quem já agiu e tem acabamento: "Finalizar" pergunta se ele começa agora. */
-export const perguntaDoAcabamento = (a: ComTempo) =>
-  !!a.processing?.finishing_minutes && (a.status === "PROCESSING" || emRevisao(a));
+/** A etapa da trilha: 0 aplicação (e a segunda demão), 1 agindo, 2 acabamento (DEC-564). */
+export const etapaDaTrilha = (a: ComTempo): 0 | 1 | 2 => (a.status === "PROCESSING" ? 1 : noAcabamento(a) ? 2 : 0);
+
+/** Os minutos de cada etapa; sem acabamento, são duas. */
+export function minutosDaTrilha(a: ComTempo): number[] {
+  const aplicacao = a.processing?.application_minutes ?? 0;
+  const acabamento = a.processing?.finishing_minutes ?? 0;
+  const agindo = Math.max(0, (a.estimatedMinutes ?? 0) - aplicacao - acabamento);
+  return acabamento ? [aplicacao, agindo, acabamento] : [aplicacao, agindo];
+}
 
 /** O menor tempo primeiro (DEC-548). */
 export function porTempo<T extends ComTempo>(lista: T[]): T[] {
@@ -49,12 +53,6 @@ export function textoDoTempo(faltam: number | null): string {
   if (faltam == null) return "";
   if (faltam > 0) return `Faltam ${faltam} min`;
   return faltam < 0 ? `Passou ${-faltam} min` : "Tempo completo";
-}
-
-/** " · 1 revisão", " · 2 revisões"; vazio sem nenhuma. */
-export function textoDasRevisoes(quantas: number | null | undefined): string {
-  if (!quantas) return "";
-  return quantas === 1 ? " · 1 revisão" : ` · ${quantas} revisões`;
 }
 
 export const mudarTempo = (atual: number, delta: number) =>
