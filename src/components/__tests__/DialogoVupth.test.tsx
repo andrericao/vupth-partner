@@ -1,4 +1,4 @@
-import { AccessibilityInfo, Animated, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Modal, StyleSheet, type TextStyle, type ViewStyle } from "react-native";
 import { render, fireEvent, act, screen, within } from "@testing-library/react-native";
 
 import { DialogoVupth } from "../DialogoVupth";
@@ -469,5 +469,22 @@ describe("DialogoVupth com X (DEC-283)", () => {
     const { Modal } = jest.requireActual("react-native");
     act(() => UNSAFE_getByType(Modal).props.onRequestClose());
     await expect(r).resolves.toBe(-1);
+  });
+});
+
+describe("Voltar do Android em \"Recebeu o pagamento?\" (DEC-531)", () => {
+  beforeEach(() => useDialogoStore.getState().fechar());
+  const botoes = [{ texto: "Não recebi", estilo: "cancel" as const }, { texto: "Recebi" }];
+  it.each([
+    [true, FECHADO_PELO_X],
+    [undefined, 0],
+  ])("voltarSemResposta %s responde %s", async (voltarSemResposta, esperado) => {
+    render(<DialogoVupth />);
+    let r!: Promise<number>;
+    act(() => {
+      r = abrirDialogo({ titulo: "Recebeu o pagamento?", botoes, voltarSemResposta });
+    });
+    act(() => screen.UNSAFE_getByType(Modal).props.onRequestClose());
+    await expect(r).resolves.toBe(esperado);
   });
 });

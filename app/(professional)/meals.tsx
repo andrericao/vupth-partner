@@ -17,7 +17,9 @@ import { LinhaComInterruptor } from "@components/LinhaComInterruptor";
 import { useProfessionalStore } from "@store/professional.store";
 import { useIntervalStore, mealName, type Interval } from "@store/interval.store";
 import { getApiErrorMessage } from "@lib/api";
-import { maskTime, isValidTime, parseApiTime, toApiTime } from "@lib/time";
+import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
+import { horaFixaComFuso } from "@lib/fusoDaLoja";
+import { maskTime, isValidTime, parseApiTime } from "@lib/time";
 import { isMealNudgeDisabled, setMealNudgeDisabled } from "@lib/mealNudge";
 import { confirmar } from "@lib/confirmar";
 
@@ -62,6 +64,7 @@ export default function MealsScreen() {
 
   const professional = useProfessionalStore((s) => s.professional);
   const profId = professional?.id ?? "";
+  const { fuso } = useFusoDaLoja();
 
   const intervals = useIntervalStore((s) => s.intervals);
   const fetchIntervals = useIntervalStore((s) => s.fetchIntervals);
@@ -121,7 +124,8 @@ export default function MealsScreen() {
     setIsSaving(true);
     try {
       await updateInterval(profId, intervalId, {
-        fixedStartTime: toApiTime(editTime)!,
+        // Hora da loja, sem fuso (DEC-519): o servidor guarda os digitos.
+        fixedStartTime: editTime,
         durationMinutes: duration,
       });
       setEditingId(null);
@@ -188,7 +192,7 @@ export default function MealsScreen() {
     try {
       await createRecurring(profId, {
         description: addDesc.trim(),
-        fixedStartTime: toApiTime(addTime)!,
+        fixedStartTime: addTime,
         durationMinutes: duration,
         recurrencePattern: addPattern,
       });
@@ -274,7 +278,7 @@ export default function MealsScreen() {
                   <View className="flex-1">
                     <Text className="font-heading text-vupth-textPrimary">{mealName(m.description)}</Text>
                     <Text className="font-body text-xs text-vupth-textSecondary">
-                      {parseApiTime(m.fixedStartTime) ?? "--:--"} • {m.durationMinutes}min •{" "}
+                      {horaFixaComFuso(parseApiTime(m.fixedStartTime) ?? "--:--", fuso)} • {m.durationMinutes}min •{" "}
                       {patternLabel(m.recurrencePattern)}
                       {m.status === "ACTIVE" ? " • em andamento" : ""}
                       {/* Modelo B: passou do inicio maximo sem iniciar -> saiu do dia. */}

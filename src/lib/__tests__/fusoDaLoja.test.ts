@@ -1,5 +1,6 @@
+import { mealSignal } from "../meals";
 import {
-  deslocamentoDaLoja, horaComFuso, horarioDaLojaComFuso, instanteNaLoja, mesmaHoraDaLoja, naLoja, noCelular,
+  agoraNaLoja, dataEHoraComFuso, deslocamentoDaLoja, horaComFuso, horaFixaComFuso, horarioDaLojaComFuso, instanteNaLoja, mesmaHoraDaLoja, naLoja, noCelular,
 } from "../fusoDaLoja";
 
 // Bateria da DEC-519: loja e celular em fusos diferentes, e a meia-noite. O fuso do celular entra
@@ -79,6 +80,36 @@ describe("a meia-noite", () => {
     celularEm(NORONHA);
     expect(horarioDaLojaComFuso("2026-12-24", "23:45", MANAUS)).toBe("23:45 (horário da loja) · 01:45 no seu celular");
     expect(horarioDaLojaComFuso("2026-12-24", "00:15", MANAUS)).toBe("00:15 (horário da loja) · 02:15 no seu celular");
+  });
+});
+
+it("data e hora do histórico: o dia é o da loja", () => {
+  celularEm(BRASILIA);
+  expect(dataEHoraComFuso("2026-12-25T03:30:00Z", MANAUS)).toBe("24/12/2026 23:30 (horário da loja) · 00:30 no seu celular");
+  expect(dataEHoraComFuso("2026-12-25T03:30:00Z", null)).toBe("25/12/2026 00:30");
+  expect(dataEHoraComFuso("", MANAUS)).toBe("");
+});
+
+describe("a refeição é na hora da loja", () => {
+  const almoco = [{ status: "SCHEDULED", fixedStartTime: "12:00" }];
+
+  it("12:00 de Manaus é 13:00 no celular de Brasília", () => {
+    celularEm(BRASILIA);
+    const agora = new Date("2026-12-24T16:00:00Z");
+    expect(horaFixaComFuso("12:00", MANAUS, agora)).toBe("12:00 (horário da loja) · 13:00 no seu celular");
+    expect(horaFixaComFuso("12:00", BRASILIA, agora)).toBe("12:00");
+    expect(horaFixaComFuso("--:--", MANAUS, agora)).toBe("--:--");
+    expect(mealSignal(almoco, agoraNaLoja(MANAUS, agora).minutos)).toEqual({ phase: "agora", minutesUntil: 0 });
+  });
+
+  it("às 12:00 do celular ainda faltam 60 min na loja: nada acende", () => {
+    const agora = new Date("2026-12-24T15:00:00Z");
+    expect(mealSignal(almoco, agoraNaLoja(MANAUS, agora).minutos)).toBeNull();
+    expect(mealSignal(almoco, agoraNaLoja(BRASILIA, agora).minutos)).toEqual({ phase: "agora", minutesUntil: 0 });
+  });
+
+  it("o aviso de uma vez por dia usa o dia da loja, não o do celular", () => {
+    expect(agoraNaLoja(MANAUS, new Date("2026-12-25T03:15:00Z"))).toEqual({ dia: "2026-12-24", hora: "23:15", minutos: 1395 });
   });
 });
 
