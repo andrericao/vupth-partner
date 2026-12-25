@@ -57,6 +57,8 @@ type ServiceItem = {
   customName: string;
   price: number;
   estimatedMinutes: number;
+  /** Quanto do tempo ocupa o profissional (DEC-540); null = servico comum, ocupa tudo. */
+  application_minutes?: number | null;
   /** Divisao gravada (contrato de 18/09). Nulos = servico legado, sem divisao. */
   pro_receives?: number | null;
   base_price?: number | null;
@@ -179,7 +181,8 @@ type ProfessionalState = {
     serviceItemType: string,
     customName: string,
     split: SplitDoPreco,
-    estimatedMinutes?: number
+    estimatedMinutes?: number,
+    applicationMinutes?: number | null
   ) => Promise<any>;
   updateMyProfile: (changes: { name?: string; specialty?: string }) => Promise<void>;
   updateMyStatus: (status: "WORKING" | "ON_BREAK" | "OFF") => Promise<void>;
@@ -192,7 +195,12 @@ type ProfessionalState = {
   updateNickname: (nickname: string) => Promise<void>;
   updateMyServiceItem: (
     itemId: string,
-    changes: { customName?: string; estimatedMinutes?: number } & Partial<SplitDoPreco>
+    changes: {
+      customName?: string;
+      estimatedMinutes?: number;
+      application_minutes?: number;
+      clear_application_minutes?: true;
+    } & Partial<SplitDoPreco>
   ) => Promise<void>;
   removeMyServiceItem: (itemId: string) => Promise<void>;
   fetchMyServices: () => Promise<void>;
@@ -308,13 +316,19 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
     await api.patch(`/affiliations/${affiliationId}/reject`);
   },
 
-  addMyServiceItem: async (serviceItemType, customName, split, estimatedMinutes) => {
+  addMyServiceItem: async (serviceItemType, customName, split, estimatedMinutes, applicationMinutes) => {
     const prof = get().professional;
     if (!prof) throw new Error("Professional not found");
 
     const { data } = await api.post(
       `/professional-queue/${prof.id}/add-service-items`,
-      { serviceItemType, customName, ...split, ...(estimatedMinutes ? { estimatedMinutes } : {}) }
+      {
+        serviceItemType,
+        customName,
+        ...split,
+        ...(estimatedMinutes ? { estimatedMinutes } : {}),
+        ...(applicationMinutes ? { application_minutes: applicationMinutes } : {}),
+      }
     );
     return data;
   },

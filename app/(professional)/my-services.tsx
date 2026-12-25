@@ -16,6 +16,7 @@ import { NwInput } from "@components/nw/Input";
 import { NwButton } from "@components/nw/Button";
 import { ServiceTypeGrid } from "@components/ServiceTypeGrid";
 import { ValorAoVivo } from "@components/ValorAoVivo";
+import { TemposDoServico } from "@components/TemposDoServico";
 import { useProfessionalStore } from "@store/professional.store";
 import { getApiErrorMessage } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
@@ -23,7 +24,9 @@ import { buscarAvisoDeTaxas, CHAVE_AVISO_DE_TAXAS } from "@lib/avisoDeTaxas";
 import { explicarPrecoDoServico } from "@lib/politicaDePreco";
 import { maskMoney, unmaskMoney } from "@lib/masks";
 import { corpoDoSplit, precoParaEditar } from "@lib/split";
-import { mascaraMinutos, lerMinutos, MINUTOS_PADRAO, rotuloDoTempo } from "@lib/tempoDoServico";
+import { rotuloDoTempo } from "@lib/tempoDoServico";
+import { corpoDaAplicacao, faltaNosTempos, lerTempos, temposDoServico, TEMPOS_VAZIOS } from "@lib/tempoAgindo";
+import { CHAVE_DO_DEIXAR_AGINDO, useRecurso } from "@lib/recursos";
 
 import {
   calculatePricing,
@@ -186,7 +189,7 @@ export default function MyServicesScreen() {
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
-  const [editMinutes, setEditMinutes] = useState("");
+  const [editTempos, setEditTempos] = useState(TEMPOS_VAZIOS);
   const [editPrice, setEditPrice] = useState("");
   const [editAbsorcaoEscolhida, setEditAbsorption] = useState(0);
   const [isEditSaving, setIsEditSaving] = useState(false);
@@ -195,7 +198,9 @@ export default function MyServicesScreen() {
   const [serviceItemType, setServiceItemType] = useState("");
   const [customName, setCustomName] = useState("");
   const [price, setPrice] = useState("");
-  const [minutes, setMinutes] = useState(String(MINUTOS_PADRAO));
+  const [tempos, setTempos] = useState(TEMPOS_VAZIOS);
+  // Chave desligada: um tempo só, e nada do tempo agindo vai ao servidor.
+  const podeDeixarAgindo = useRecurso(CHAVE_DO_DEIXAR_AGINDO);
 
   // Mesma regra: sair da tela limpa o que ficou pela metade (10/09).
   useLimparAoSair(() => {
@@ -204,8 +209,8 @@ export default function MyServicesScreen() {
     setServiceItemType("");
     setCustomName("");
     setPrice("");
-    setEditMinutes("");
-    setMinutes(String(MINUTOS_PADRAO));
+    setEditTempos(TEMPOS_VAZIOS);
+    setTempos(TEMPOS_VAZIOS);
   });
   const [absorcaoEscolhida, setAbsorption] = useState(0);
   const [nameInvalid, setNameInvalid] = useState(false);
@@ -260,13 +265,14 @@ export default function MyServicesScreen() {
     customName: string;
     price: number;
     estimatedMinutes?: number;
+    application_minutes?: number | null;
     base_price?: number | null;
     pro_receives?: number | null;
   }) => {
     setShowForm(false);
     setEditingId(svc.id);
     setEditName(svc.customName);
-    setEditMinutes(String(svc.estimatedMinutes ?? MINUTOS_PADRAO));
+    setEditTempos(temposDoServico(podeDeixarAgindo ? svc : { estimatedMinutes: svc.estimatedMinutes }));
     // Com a divisao gravada, volta o digitado e a absorcao escolhidos. Servico
     // legado: estima o digitado pelo preco (salvar grava a divisao).
     const { digitado, absorcao } = precoParaEditar(svc);
@@ -287,8 +293,8 @@ export default function MyServicesScreen() {
       Alert.alert("Dados inválidos", "Informe um nome e um preco maior que zero.");
       return;
     }
-    const minutosEdit = lerMinutos(editMinutes);
-    if (minutosEdit == null) {
+    const lidos = lerTempos(editTempos);
+    if (lidos == null) {
       Alert.alert("Tempo inválido", "Informe o tempo do serviço entre 5 e 480 minutos.");
       return;
     }
@@ -296,11 +302,13 @@ export default function MyServicesScreen() {
     if (!(await confirmarValorMinimo(editPriceNum))) return;
     // Preco do cliente + a divisao gravada, sempre juntos: price sozinho
     // apagaria a divisao no backend.
+    const tinhaAplicacao = myServices.find((s) => s.id === itemId)?.application_minutes != null;
     setIsEditSaving(true);
     try {
       await updateMyServiceItem(itemId, {
         customName: trimmed,
-        estimatedMinutes: minutosEdit,
+        estimatedMinutes: lidos.total,
+        ...(podeDeixarAgindo ? corpoDaAplicacao(lidos.aplicacao, tinhaAplicacao) : {}),
         ...corpoDoSplit(editPriceNum, editAbsorption),
       });
       cancelEditItem();
@@ -349,8 +357,8 @@ export default function MyServicesScreen() {
     // tipo-uma-vez (PAR-15): o tipo nunca trava o cadastro — sem escolha, vale
     // o primeiro da especialidade.
     const tipo = tipoDoServico(filteredTypes, serviceItemType);
-    const minutos = lerMinutos(minutes);
-    if (minutos == null) {
+    const lidos = lerTempos(tempos);
+    if (lidos == null) {
       Alert.alert("Tempo inválido", "Informe o tempo do serviço entre 5 e 480 minutos.");
       return;
     }
@@ -365,13 +373,13 @@ export default function MyServicesScreen() {
     const finalPrice = split.price;
 
     try {
-      await addMyServiceItem(tipo, customName.trim(), split, minutos);
+      await addMyServiceItem(tipo, customName.trim(), split, lidos.total, lidos.aplicacao);
       Alert.alert("Serviço adicionado", `${customName.trim()} — ${formatarReais(finalPrice)}`);
       setShowForm(false);
       setServiceItemType("");
       setCustomName("");
       setPrice("");
-      setMinutes(String(MINUTOS_PADRAO));
+      setTempos(TEMPOS_VAZIOS);
       setAbsorption(0);
       await fetchMyServices();
     } catch (error: any) {
@@ -427,13 +435,11 @@ export default function MyServicesScreen() {
                       onChangeText={setEditName}
                       testID="edit-service-name"
                     />
-                    <NwInput
-                      label="Tempo do serviço (min)"
-                      placeholder="30"
-                      value={editMinutes}
-                      onChangeText={(t) => setEditMinutes(mascaraMinutos(t))}
-                      keyboardType="number-pad"
-                      testID="edit-service-minutes"
+                    <TemposDoServico
+                      tempos={editTempos}
+                      onMudar={setEditTempos}
+                      podeDeixarAgindo={podeDeixarAgindo}
+                      prefixo="edit-service"
                     />
                     <ValorAoVivo pricing={editPricing} taxasAtivas={taxasAtivas} testID="edit-valor-ao-vivo" />
                     <NwInput
@@ -467,6 +473,7 @@ export default function MyServicesScreen() {
                         title="Salvar"
                         onPress={() => handleSaveEdit(svc.id)}
                         isLoading={isEditSaving}
+                        disabled={podeDeixarAgindo && !!faltaNosTempos(editTempos)}
                         className="flex-1"
                       />
                     </View>
@@ -545,13 +552,11 @@ export default function MyServicesScreen() {
               />
 
               {/* O tempo entra na previsao da fila (backend); sem ele, 30 min. */}
-              <NwInput
-                label="Tempo do serviço (min)"
-                placeholder="30"
-                value={minutes}
-                onChangeText={(t) => setMinutes(mascaraMinutos(t))}
-                keyboardType="number-pad"
-                testID="service-minutes"
+              <TemposDoServico
+                tempos={tempos}
+                onMudar={setTempos}
+                podeDeixarAgindo={podeDeixarAgindo}
+                prefixo="service"
               />
 
               <ValorAoVivo pricing={pricing} taxasAtivas={taxasAtivas} />
@@ -583,6 +588,7 @@ export default function MyServicesScreen() {
                 title="Adicionar serviço"
                 onPress={handleSubmit}
                 isLoading={isLoading}
+                disabled={podeDeixarAgindo && !!faltaNosTempos(tempos)}
                 className="mt-5"
               />
               {/* Cancelar e a metade negativa de uma escolha: `secondary`, nao vermelho. */}

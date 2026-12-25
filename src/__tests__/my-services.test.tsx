@@ -6,6 +6,7 @@ import MyServicesScreen from "../../app/(professional)/my-services";
 import { api } from "@lib/api";
 import { confirmar } from "@lib/confirmar";
 import { formatarReais } from "@lib/dinheiro";
+import { useAuthStore } from "@store/auth.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { renderWithProvider } from "../test-utils/renderWithProvider";
 import { sumiu } from "../test-utils/sumiu";
@@ -38,6 +39,7 @@ const CORTE = {
 };
 const inicial = useProfessionalStore.getState();
 let minimo: number | null;
+let chaves: string[];
 let alerta: jest.SpyInstance;
 
 const abrir = () => {
@@ -60,9 +62,13 @@ const salvarNovo = () => fireEvent.press(screen.getByText("Adicionar serviço"))
 beforeEach(() => {
   jest.clearAllMocks();
   minimo = null;
+  chaves = [];
+  useAuthStore.setState({ isAuthenticated: true } as never);
   alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   rede.get.mockImplementation(async (url: string) =>
-    url === "/settings/service-min-price" ? { data: { min_price: minimo } } : { data: {} }
+    url === "/settings/service-min-price"
+      ? { data: { min_price: minimo } }
+      : { data: url === "/features/me" ? { enabled: chaves } : {} }
   );
   for (const m of ["post", "patch", "delete"] as const) rede[m].mockResolvedValue({ data: {} });
   useProfessionalStore.setState(
@@ -183,5 +189,56 @@ describe("Meus serviços: editar e remover", () => {
     fireEvent.press(screen.getByText("Remover"));
     await waitFor(() => expect(alerta).toHaveBeenCalledWith("Erro", "Não foi possível remover o serviço."));
     expect(screen.getByText("Corte da casa")).toBeTruthy();
+  });
+});
+
+describe("Meus serviços: deixar agindo (DEC-539, mockup aprovado)", () => {
+  const PINTURA = { ...CORTE, customName: "Pintura", estimatedMinutes: 60, application_minutes: 15 };
+
+  it("chave desligada: um tempo só, e nada do tempo agindo aparece nem é enviado", async () => {
+    useProfessionalStore.setState({ myServices: [PINTURA] as never });
+    abrir();
+    fireEvent.press(screen.getByText("Editar"));
+    expect(screen.queryByText("Tem tempo agindo")).toBeNull();
+    fireEvent.press(screen.getByText("Salvar"));
+    await waitFor(() => expect(rede.patch).toHaveBeenCalledTimes(1));
+    expect(rede.patch.mock.calls[0][1]).toMatchObject({ estimatedMinutes: 60 });
+    expect(Object.keys(rede.patch.mock.calls[0][1]).join()).not.toContain("application");
+  });
+
+  it("serviço novo: diz o que falta, mostra o total e envia os dois tempos", async () => {
+    chaves = ["deixar_agindo"];
+    abrir();
+    preencherNovo("Pintura", "12000");
+    fireEvent(await screen.findByTestId("service-tem-agindo"), "valueChange", true);
+    expect(screen.queryByTestId("service-minutes")).toBeNull();
+    expect(screen.getByText("Informe quantos minutos a aplicação ocupa você.")).toBeTruthy();
+    salvarNovo();
+    fireEvent.changeText(screen.getByTestId("service-aplicacao"), "15");
+    expect(screen.getByText("Informe quantos minutos o produto fica agindo.")).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId("service-agindo"), "45");
+    expect(screen.getByText("Total: 60 min. Ocupa você por 15 min.")).toBeTruthy();
+    expect(rede.post).not.toHaveBeenCalled();
+    salvarNovo();
+    await waitFor(() => expect(rede.post).toHaveBeenCalledTimes(1));
+    expect(rede.post.mock.calls[0][1]).toMatchObject({ estimatedMinutes: 60, application_minutes: 15 });
+  });
+
+  it("editar: abre com os dois tempos; desligado, volta a serviço comum", async () => {
+    chaves = ["deixar_agindo"];
+    useProfessionalStore.setState({ myServices: [PINTURA] as never });
+    abrir();
+    await waitFor(() => expect(rede.get).toHaveBeenCalledWith("/features/me"));
+    await waitFor(() => {
+      const cancelar = screen.queryByText("Cancelar");
+      if (cancelar) fireEvent.press(cancelar);
+      fireEvent.press(screen.getByText("Editar"));
+      expect(screen.getByTestId("edit-service-aplicacao").props.value).toBe("15");
+    });
+    expect(screen.getByTestId("edit-service-agindo").props.value).toBe("45");
+    fireEvent(screen.getByTestId("edit-service-tem-agindo"), "valueChange", false);
+    fireEvent.press(screen.getByText("Salvar"));
+    await waitFor(() => expect(rede.patch).toHaveBeenCalledTimes(1));
+    expect(rede.patch.mock.calls[0][1]).toMatchObject({ estimatedMinutes: 60, clear_application_minutes: true });
   });
 });
