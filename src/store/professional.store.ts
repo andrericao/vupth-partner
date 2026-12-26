@@ -279,8 +279,14 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
 
   leaveEstablishment: async () => {
     await api.delete("/professional/me/establishment");
-    set({ myServices: [] });
-    await get().fetchMe();
+    // O servidor ja tirou o vinculo: se a releitura falhar, a tela nao pode dizer que ele continua.
+    set((s) => ({
+      myServices: [],
+      professional: s.professional
+        ? { ...s.professional, establishment_id: null, establishment_name: null, establishment_status: null }
+        : null,
+    }));
+    await get().fetchMe().catch(() => {});
   },
 
   requestAffiliation: async (establishmentId) => {
@@ -301,7 +307,8 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
   acceptAffiliation: async (affiliationId) => {
     // Convite do owner (type INVITATION) — aceitar vincula o profissional.
     await api.patch(`/affiliations/${affiliationId}/accept`);
-    await get().fetchMe();
+    // Ja aceito: a releitura que falha nao vira "nao foi possivel aceitar".
+    await get().fetchMe().catch(() => {});
   },
 
   rejectAffiliation: async (affiliationId) => {

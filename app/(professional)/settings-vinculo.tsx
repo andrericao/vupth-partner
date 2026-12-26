@@ -33,13 +33,20 @@ export default function SettingsVinculoScreen() {
   const [resolvingInvite, setResolvingInvite] = useState<string | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
 
+  // Sem conseguir ler, a tela diz: calada, parecia que nao havia convite nenhum.
+  const [vinculosFalharam, setVinculosFalharam] = useState(false);
+  const [posseFalhou, setPosseFalhou] = useState(false);
+
   const loadInvites = useCallback(async () => {
     try {
       const all = await fetchMyAffiliations();
       setInvites(
         (all ?? []).filter((a: any) => a.status === "PENDING" && a.type === "INVITATION")
       );
-    } catch {}
+      setVinculosFalharam(false);
+    } catch {
+      setVinculosFalharam(true);
+    }
   }, [fetchMyAffiliations]);
 
   // Convites de POSSE (desativar-conta, S41): um dono quer passar a loja dele.
@@ -51,7 +58,10 @@ export default function SettingsVinculoScreen() {
     try {
       const todos = await listarConvitesDePosse();
       setConvitesDePosse(todos.filter((c) => c.status === "PENDING"));
-    } catch {}
+      setPosseFalhou(false);
+    } catch {
+      setPosseFalhou(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -71,6 +81,7 @@ export default function SettingsVinculoScreen() {
       }
     } catch (error: any) {
       Alert.alert("Erro", mensagemDaPosse(error));
+      void loadConvitesDePosse(); // cancelado por quem convidou: sai da tela
     } finally {
       setRespondendoPosse(null);
     }
@@ -90,6 +101,7 @@ export default function SettingsVinculoScreen() {
       Alert.alert("Vinculado", `Você agora está vinculado a ${inv.establishmentName ?? "este estabelecimento"}.`);
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível aceitar o convite."));
+      void loadInvites();
     } finally {
       setResolvingInvite(null);
     }
@@ -102,6 +114,7 @@ export default function SettingsVinculoScreen() {
       setInvites((prev) => prev.filter((i) => i.id !== inv.id));
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível recusar o convite."));
+      void loadInvites();
     } finally {
       setResolvingInvite(null);
     }
@@ -171,6 +184,22 @@ export default function SettingsVinculoScreen() {
             onRecusar={(id) => responderPosse(id, false)}
           />
         </View>
+
+        {(vinculosFalharam || posseFalhou) && (
+          <View testID="convites-nao-carregaram" className="items-center mt-6">
+            <Text className="font-body text-vupth-textSecondary text-center">
+              Não foi possível carregar os seus convites.
+            </Text>
+            <NwButton
+              title="Tentar de novo"
+              variant="vupthOutline"
+              onPress={() => {
+                void loadInvites();
+                void loadConvitesDePosse();
+              }}
+            />
+          </View>
+        )}
 
         {invites.length > 0 && (
           <View className="mt-6 bg-vupth-greenTint p-4 rounded-lg border border-vupth-onGreenTint gap-2">

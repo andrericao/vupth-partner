@@ -233,6 +233,14 @@ describe("professional.store", () => {
       expect(mock.history.patch[0].url).toBe("/affiliations/aff-1/accept");
       expect(useProfessionalStore.getState().professional?.establishment_id).toBe("estab-uuid-1");
     });
+
+    it("aceito e a releitura falhou: nao vira erro", async () => {
+      useProfessionalStore.setState({ professional: REGISTER_RESPONSE });
+      mock.onPatch("/affiliations/aff-1/accept").reply(200, {});
+      mock.onGet("/professional/me").reply(500);
+
+      await expect(useProfessionalStore.getState().acceptAffiliation("aff-1")).resolves.toBeUndefined();
+    });
   });
 
   describe("rejectAffiliation", () => {
@@ -299,6 +307,18 @@ describe("professional.store", () => {
       const state = useProfessionalStore.getState();
       expect(state.professional?.establishment_id).toBeNull();
       expect(state.myServices).toEqual([]);
+    });
+
+    it("saiu e a releitura falhou: sem erro, e a loja some do perfil", async () => {
+      useProfessionalStore.setState({ professional: AFFILIATE_RESPONSE });
+      mock.onDelete("/professional/me/establishment").reply(204);
+      mock.onGet("/professional/me").reply(500);
+
+      await useProfessionalStore.getState().leaveEstablishment();
+
+      const { professional } = useProfessionalStore.getState();
+      expect(professional?.establishment_id).toBeNull();
+      expect(professional?.establishment_name).toBeNull();
     });
 
     it("keeps professional state if DELETE fails", async () => {
