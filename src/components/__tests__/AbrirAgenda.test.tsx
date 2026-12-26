@@ -1,6 +1,10 @@
-import { render, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { configure, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AbrirAgenda } from "../AbrirAgenda";
 import type { DiaDaAgenda } from "@lib/agendaAberta";
+
+// Maquina carregada: a primeira montagem passa do 1 s padrao (25/12).
+jest.setTimeout(30000);
+configure({ asyncUtilTimeout: 8000 });
 
 // abertura-de-agenda-por-calendario (DEC-467): 1 de 2 Selecionar dias, 2 de 2 Definicao de horarios.
 const dia = (date: string, extra: Partial<DiaDaAgenda> = {}): DiaDaAgenda => ({
@@ -131,6 +135,7 @@ describe("AbrirAgenda — 2 de 2 · Definição de horários", () => {
     expect(screen.queryByTestId("agenda-card-do-dia")).toBeNull();
     fireEvent.press(screen.getByTestId("agenda-dot-2026-11-02"));
     expect(screen.getByText("Segunda, 02/11")).toBeTruthy();
+    expect(screen.getByText("Horário deste dia")).toBeTruthy();
     expect(screen.getByLabelText("Segunda, 02/11 abre").props.value).toBe("09:00");
     expect(screen.getByLabelText("Segunda, 02/11 fecha").props.value).toBe("18:00");
   });

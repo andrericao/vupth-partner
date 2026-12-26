@@ -39,9 +39,9 @@ describe("nomeDaData", () => {
 });
 
 describe("resumoDaLiberacao", () => {
-  it("um dia, horario de sempre", () => {
+  it("um dia, horario da semana", () => {
     expect(resumoDaLiberacao(["2026-12-25"], [])).toBe(
-      "1 dia fica aberto para os clientes marcarem: Sexta, 25/12. Todos com o horário de sempre."
+      "1 dia fica aberto para os clientes marcarem: Sexta, 25/12. Todos com o horário da semana."
     );
   });
   it("varios dias e os de horario proprio", () => {
