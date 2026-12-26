@@ -1,0 +1,30 @@
+# Etapa 13b AVULSA (passar-a-posse, DEC-592): o profissional aceita a posse e vira dono da loja.
+# Contas proprias: o 13 no fim da TAG separa das contas da etapa 13.
+# Sozinha: maestro test -e TAG=<hhmmss> .maestro/avulsas/13b.yaml
+appId: ${APP_ID}
+env:
+  APP_ID: com.vupth.partner.preview
+  API: https://vupth-backend-ia.onrender.com
+  SENHA: "Teste@123"
+---
+- evalScript:
+    script: "${output.TAG = (typeof TAG !== 'undefined' && TAG ? String(TAG) : String(Date.now()).slice(-6)) + '13'}"
+    label: "13b.A1 · etiqueta da rodada, com 13 no fim: contas so desta etapa"
+- runScript:
+    file: ../scripts/conta_para_desativar.js
+    env:
+      TAG: ${output.TAG}
+    label: "13b.A2 · contas proprias pela API (dono D com loja, herdeiro vinculado)"
+- runScript:
+    file: ../scripts/posse_pedida.js
+    env:
+      EMAIL_DONO_D: ${output.EMAIL_DONO_D}
+      LOJA_D: ${output.LOJA_D}
+      HERDEIRO: ${output.HERDEIRO}
+    label: "13b.A3 · o dono pede ao herdeiro para ficar com a loja"
+- runFlow:
+    file: ../apoio/abrir_com_ota.yaml
+    label: "13b.A4 · abre o app do zero, ja com o OTA"
+- runFlow:
+    file: ../etapas/13b_aceita_a_posse.yaml
+    label: "13b.00 · roda 13b_aceita_a_posse"

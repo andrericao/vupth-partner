@@ -1,0 +1,98 @@
+# passar-a-posse (S41, DEC-592): o profissional aceita o convite no Vinculo, entra de novo e tem os dois
+# perfis: a propria fila e a loja, no Inicio do dono. No fim, a API confere que o antigo dono ficou sem ela.
+appId: ${APP_ID}
+---
+- runFlow:
+    file: ../apoio/entrar.yaml
+    env:
+      EMAIL: ${output.EMAIL_HERDEIRO}
+    label: "13b.01 · entra como ${output.HERDEIRO}"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "13b.02 · fecha o aviso, se houver"
+- assertNotVisible:
+    id: "trocar-de-perfil"
+    label: "13b.03 · antes do aceite, so um perfil"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "13b.04 · toca em aba-perfil"
+- scrollUntilVisible:
+    element: "Vínculo"
+    direction: DOWN
+    label: "13b.05 · rola ate Vínculo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Vínculo"
+    label: "13b.06 · toca em Vínculo"
+- extendedWaitUntil:
+    visible: ".*quer passar a posse de ${output.LOJA_D} para você.*"
+    timeout: 20000
+    label: "13b.07 · o convite de posse aparece"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "13b-convite-de-posse"
+      O_QUE: "Vinculo: o convite de posse, com Recusar e Aceitar"
+    label: "13b.08 · print do convite"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Aceitar"
+    index: 0
+    label: "13b.09 · aceita"
+- extendedWaitUntil:
+    visible: "Posse aceita"
+    timeout: 20000
+    label: "13b.10 · Posse aceita"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "13b.11 · fecha o aviso"
+- extendedWaitUntil:
+    notVisible: ".*quer passar a posse de ${output.LOJA_D} para você.*"
+    timeout: 20000
+    label: "13b.12 · o convite saiu"
+- runScript:
+    file: ../scripts/posse_passou.js
+    env:
+      EMAIL_DONO_D: ${output.EMAIL_DONO_D}
+      EMAIL_HERDEIRO: ${output.EMAIL_HERDEIRO}
+      LOJA_D: ${output.LOJA_D}
+    label: "13b.13 · no servidor, a loja e so do herdeiro"
+- runFlow:
+    file: ../apoio/sair_profissional.yaml
+    label: "13b.14 · sai, como o aviso pede"
+- runFlow:
+    file: ../apoio/entrar.yaml
+    env:
+      EMAIL: ${output.EMAIL_HERDEIRO}
+    label: "13b.15 · entra de novo"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "13b.16 · fecha o aviso, se houver"
+- extendedWaitUntil:
+    visible:
+      id: "trocar-de-perfil"
+    timeout: 30000
+    label: "13b.17 · agora tem os dois perfis"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "trocar-de-perfil"
+    label: "13b.18 · toca em Trocar perfil"
+- extendedWaitUntil:
+    visible:
+      id: "perfil-atual-dono"
+    timeout: 30000
+    label: "13b.19 · abriu o Inicio do dono"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "13b.20 · fecha o aviso, se houver"
+- extendedWaitUntil:
+    visible: ".*${output.LOJA_D}.*"
+    timeout: 30000
+    label: "13b.21 · a loja e dele"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "13b-inicio-do-novo-dono"
+      O_QUE: "Inicio do dono: a loja recebida, no perfil de proprietario"
+    label: "13b.22 · print do Inicio"
