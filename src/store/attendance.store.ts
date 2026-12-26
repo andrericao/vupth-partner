@@ -62,6 +62,7 @@ type AttendanceState = {
   /** O servidor disse que este atendimento nao esta mais em curso: a rede local o esquece. */
   esquecerAtendimento: (attendanceId: string) => void;
   markLate: (attendanceId: string) => Promise<void>;
+  noShow: (attendanceId: string) => Promise<void>;
   undoLate: (attendanceId: string) => Promise<void>;
   removeFromQueue: (attendanceId: string) => Promise<void>;
   promoteAttendance: (attendanceId: string) => Promise<void>;
@@ -197,6 +198,11 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
   // continua na fila. Repetir derruba mais; undoLate volta a SCHEDULED.
   markLate: async (attendanceId) => {
     await api.patch(`/attendances/${attendanceId}/late`);
+  },
+
+  // "Nao chegou" depois da tolerancia: igual ao atraso no 1o e no 2o; no 3o, multa e sai da fila.
+  noShow: async (attendanceId) => {
+    await api.patch(`/attendances/${attendanceId}/no-show`);
   },
 
   undoLate: async (attendanceId) => {

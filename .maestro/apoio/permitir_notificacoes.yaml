@@ -1,0 +1,13 @@
+# Rodada 2026-12-25_053454 (00b.B2, Xiaomi): o app abriu na Fila, mas o pedido do Android para
+# enviar notificacoes cobriu a tela. O clearState zera as permissoes e o Maestro as devolve ao
+# abrir o app; quando isso falha, ele nao avisa. Sem o pedido na tela, isto nao faz nada.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible:
+        id: "com.android.permissioncontroller:id/permission_allow_button"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "com.android.permissioncontroller:id/permission_allow_button"

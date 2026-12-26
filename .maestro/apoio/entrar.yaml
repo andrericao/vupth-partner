@@ -40,6 +40,9 @@ appId: ${APP_ID}
       id: "portao-dos-termos"
     timeout: 10000
     optional: true
+# O pedido de notificacao do Android cobre tudo: antes dos termos e, se demorar, no fim.
+- runFlow:
+    file: permitir_notificacoes.yaml
 - runFlow:
     file: ler_os_termos.yaml
 # O aviso do CPF vem depois da leitura e do gateway: da ate 10 s para ele aparecer.
@@ -60,3 +63,5 @@ appId: ${APP_ID}
       - tapOn:
           waitToSettleTimeoutMs: 3000
           id: "dialogo-botao-0"
+- runFlow:
+    file: permitir_notificacoes.yaml
