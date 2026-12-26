@@ -134,7 +134,8 @@ function corDoSpinner(variant: Variant, cores: Cores): string {
 // BASE tem `min-h-[54px]`. O pai reservava 48, o botao desenhava 54 e invadia o padding de
 // baixo do cartao (Participar a 3,6 dp da borda, com py-4 = 16). Altura fixa num botao pilula
 // so produz esse conflito, entao ela sai aqui, na raiz; o botao fica com os 54 que ja mostrava.
-// O ghost nao tem min-h e segue aceitando altura.
+// Vale tambem para o ghost: com `h-9` (36) e o py-2.5 dele sobravam 16 para o texto, e o "Adicionar
+// cliente" da Fila saia cortado ja na fonte padrao do aparelho (Xiaomi, 26/12).
 const ALTURA_FIXA = /(^|\s)h-(\d+(\.\d+)?|\[[^\]]+\]|px|full|auto)(?=\s|$)/g;
 export function semAlturaFixa(classes: string): string {
   return classes.replace(ALTURA_FIXA, " ").replace(/\s+/g, " ").trim();
@@ -156,9 +157,7 @@ export function NwButton({
       accessibilityRole="button"
       accessibilityLabel={title}
       disabled={isLoading || disabled}
-      className={`${variant === "vupthGhost" ? BASE_GHOST : BASE} ${BOX[variant]} ${
-        variant === "vupthGhost" ? className ?? "" : semAlturaFixa(className ?? "")
-      }`}
+      className={`${variant === "vupthGhost" ? BASE_GHOST : BASE} ${BOX[variant]} ${semAlturaFixa(className ?? "")}`}
       {...rest}
     >
       {isLoading ? (

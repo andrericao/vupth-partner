@@ -73,8 +73,13 @@ describe("NwButton (primitiva NativeWind)", () => {
     it("renderiza com a altura fixa pedida sem quebrar", () => {
       const view = render(<NwButton title="Participar" className="h-12 mt-2" />);
       expect(view.getByText("Participar")).toBeTruthy();
-      const ghost = render(<NwButton title="Ver" variant="vupthGhost" className="h-9" />);
-      expect(ghost.getByText("Ver")).toBeTruthy();
+    });
+
+    it.each(["vupthGhost", "primary", "vupthOutline"] as const)("%s: a altura fixa pedida nao chega ao botao", (variant) => {
+      const view = render(<NwButton title="Ver" testID="b" variant={variant} className="h-9 px-3" />);
+      const classes = String(view.getByTestId("b").props.className);
+      expect(classes).toContain("px-3");
+      expect(classes).not.toMatch(/(^|\s)h-/);
     });
   });
 });
