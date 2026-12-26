@@ -60,6 +60,12 @@ describe("fonte grande do aparelho", () => {
     expect(erros).toEqual([]);
   });
 
+  it("Fila: titulo e Adicionar cliente quebram a linha quando nao cabem lado a lado", () => {
+    const fila = fs.readFileSync(path.join(RAIZ, "app/(professional)/queue.tsx"), "utf8");
+    const antes = fila.slice(0, fila.indexOf("`Lista de Espera ("));
+    expect(antes.slice(antes.lastIndexOf("<View"))).toContain("flex-row flex-wrap");
+  });
+
   it.each([
     ["altura cravada na classe", `<View className="px-2 h-6"><Text>1</Text></View>`, 1],
     ["altura cravada no estilo", `<View style={{ height: 24 }}><Text>1</Text></View>`, 1],

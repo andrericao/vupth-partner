@@ -1117,10 +1117,11 @@ export default function ProfessionalQueueScreen() {
           {/* fila-cabecalho-corrigido (Andre, 22/10, corrige o 6d6a20a): o titulo
               "Lista de Espera" a esquerda e "Adicionar cliente" (com icone) na
               mesma linha, a direita; a chave "Aceitando novos" logo abaixo do
-              titulo. A linha vale tambem com a fila vazia. */}
+              titulo. A linha vale tambem com a fila vazia. Com a fonte ampliada os dois
+              nao cabem lado a lado: o botao desce (flex-wrap), em vez de sair da tela. */}
           {!isLoading && myProfessional && (
             <View className="mt-6 mb-2">
-              <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-row flex-wrap items-center justify-between gap-2">
                 <Titulo nivel={2}>
                   {waitingList.length > 0 ? `Lista de Espera (${waitingList.length})` : "Lista de Espera"}
                 </Titulo>
@@ -1129,7 +1130,6 @@ export default function ProfessionalQueueScreen() {
                   title="Adicionar cliente"
                   variant="vupthGhost"
                   onPress={() => router.push("/(professional)/add-guest" as any)}
-                  className="h-9 px-3"
                   icon={<UserPlus size={16} color={cores.textPrimary} />}
                 />
               </View>
