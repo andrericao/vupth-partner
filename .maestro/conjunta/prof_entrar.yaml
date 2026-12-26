@@ -8,8 +8,8 @@ appId: ${APP_ID}
     env:
       EMAIL: ${EMAIL}
     label: "PJ1.01 · entra como ${EMAIL}"
-# Conta dono + profissional (loja solo) abre na visao de dono (Inicio, Filas,
-# Menu): troca pelo rodape, em Trocar perfil (DEC-516).
+# Conta dono + profissional abre na fila (DEC-526). Se estiver na visao de dono, troca
+# pelo rodape, em Trocar perfil (DEC-516).
 - extendedWaitUntil:
     visible:
       id: "(aba-fila|aba-menu)"
