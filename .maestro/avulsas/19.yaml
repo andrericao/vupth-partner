@@ -19,19 +19,7 @@ env:
       EMAIL: ${CONTA_TESTE_EMAIL}
       SENHA: ${CONTA_TESTE_SENHA}
     label: "19.A2 · entra com a conta de teste do Saldo"
-# A conta tem os dois papeis: cai no Inicio do dono.
-- extendedWaitUntil:
-    visible:
-      id: "aba-menu"
-    timeout: 30000
-    label: "19.A3 · espera a area do dono"
-- runFlow:
-    file: ../apoio/fechar_aviso.yaml
-    label: "19.A4 · fecha aviso, se houver"
-- tapOn:
-    waitToSettleTimeoutMs: 3000
-    id: "trocar-de-perfil"
-    label: "19.A7 · Trocar perfil, no rodape: vai para a area do profissional"
+# A conta tem os dois papeis: abre na fila (DEC-526).
 - extendedWaitUntil:
     visible:
       id: "aba-fila"
