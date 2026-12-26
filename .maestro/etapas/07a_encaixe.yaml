@@ -187,6 +187,20 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     text: "Aceitar"
     label: "07.11 · toca em Aceitar"
+# aceitar-exige-abrir-a-loja (DEC-587): Fora, em dia ainda nao liberado, pergunta antes de aceitar (a agenda
+# de hoje e lida em ate 3 s). Aqui o dia costuma estar liberado, porque ele ja trabalhou: a pergunta e do jest.
+- waitForAnimationToEnd:
+    timeout: 4000
+    label: "07.11a · espera a leitura da agenda de hoje"
+- runFlow:
+    when:
+      visible:
+        id: "confirmar-abertura"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "abertura-continuar"
+          label: "07.11b · Continuar"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "aba-fila"
