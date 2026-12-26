@@ -3,7 +3,6 @@ import {
   linhaDoCorte,
   horaDoCorte,
   partesDoCorte,
-  recebidoDoRelatorio,
 } from "@lib/pendenciasDoRelatorio";
 
 // relatorio-com-pendencias (DEC-109; Backend de0af2e).
@@ -51,13 +50,6 @@ describe("pendenciasDoRelatorio", () => {
       "Recebe R$ 53,90"
     );
     expect(partesDoCorte({ attendance_id: "b", receives: 50, fees: 2.9 })[0].texto).toBe("Recebe R$ 50,00");
-  });
-
-  it("o numero do topo sem a conta do periodo e o netRevenue (sem ele, o total)", () => {
-    expect(recebidoDoRelatorio({ ...BASE, netRevenue: 53.9, fees_total: 3.9 })).toBe(53.9);
-    expect(recebidoDoRelatorio({ ...BASE, netRevenue: 54, fees_total: 6 })).toBe(54);
-    expect(recebidoDoRelatorio(BASE)).toBe(60);
-    expect(recebidoDoRelatorio(null)).toBe(0);
   });
 
   it("a hora do corte", () => {

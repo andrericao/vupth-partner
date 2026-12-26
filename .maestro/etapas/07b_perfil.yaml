@@ -224,6 +224,38 @@ appId: ${APP_ID}
             NOME: 07.64r_agenda-2-de-2
             O_QUE: "Liberar agenda, 2 de 2 Definicao de horarios com o card do dia (DEC-467)"
           label: "07.64r · print 2 de 2"
+      # app-cumpre-o-mockup (DEC-533): a pergunta do Salvar, com o texto aprovado; "Revisar" nao libera nada.
+      - assertVisible:
+          text: "Horário deste dia"
+          label: "07.64r2 · agenda · o card diz Horário deste dia"
+      - scrollUntilVisible:
+          element:
+            id: "abrir-agenda-salvar"
+          direction: DOWN
+          visibilityPercentage: 100
+          timeout: 20000
+          label: "07.64r3 · agenda · rola ate Salvar"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "abrir-agenda-salvar"
+          label: "07.64r4 · agenda · Salvar"
+      - extendedWaitUntil:
+          visible: "Liberar a agenda?"
+          timeout: 10000
+          label: "07.64r5 · agenda · a pergunta aparece"
+      - assertVisible:
+          text: "(?s)1 dia fica aberto para os clientes marcarem: .*Todos com o horário da semana\\."
+          label: "07.64r6 · agenda · a pergunta diz o dia e o horário"
+      - runFlow:
+          file: ../apoio/para_o_andre.yaml
+          env:
+            NOME: 07.64r7_agenda-pergunta
+            O_QUE: "Liberar agenda: a pergunta do Salvar, para comparar com o mockup"
+          label: "07.64r7 · print da pergunta"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Revisar"
+          label: "07.64r8 · agenda · Revisar: nada é liberado"
       - tapOn:
           waitToSettleTimeoutMs: 3000
           id: "abrir-agenda-voltar"
