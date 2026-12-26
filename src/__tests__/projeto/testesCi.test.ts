@@ -14,7 +14,7 @@ describe("tools/testes-ci.sh", () => {
     const passos = [
       "npx eslint . --max-warnings 0",
       "npx tsc --noEmit",
-      "npx jest --ci --coverage --bail --passWithNoTests --cacheDirectory /tmp/jest-cache",
+      'npx jest --ci --coverage --bail --passWithNoTests --cacheDirectory "${TMPDIR:-/tmp}/jest-cache"',
       "npx expo-doctor",
     ];
     const pos = passos.map((p) => script.indexOf(p));
@@ -64,12 +64,19 @@ const noite = ler(".github/workflows/noite.yml");
 
 describe("testes-da-noite", () => {
   it("o modo afetados: jest --changedSince sem o piso; lint e typecheck completos", () => {
-    expect(script).toContain('npx jest --ci --bail --passWithNoTests --cacheDirectory /tmp/jest-cache --changedSince "$BASE"');
+    expect(script).toContain('npx jest --ci --bail --passWithNoTests --cacheDirectory "${TMPDIR:-/tmp}/jest-cache" --changedSince "$BASE"');
     const afetados = script.slice(script.indexOf("else\n  passo \"3/4  testes afetados"));
     expect(afetados).toContain("--changedSince");
     expect(afetados).not.toContain("--coverage");
     expect(script.indexOf("npx eslint . --max-warnings 0")).toBeLessThan(script.indexOf('if [[ -z "$BASE" ]]'));
     expect(script.indexOf("npx tsc --noEmit")).toBeLessThan(script.indexOf('if [[ -z "$BASE" ]]'));
+  });
+
+  // Noite vermelha de 26/12: o #269 mudou a Fila e passou, porque o teste que le a Fila nao rodou no PR.
+  it("o modo afetados roda sempre os testes que leem o codigo como texto, sem parar no primeiro erro", () => {
+    expect(script).toContain("grep -rlE 'readFileSync|readdirSync' src app --include='*.test.ts' --include='*.test.tsx'");
+    expect(script).toContain('npx jest --ci --cacheDirectory "${TMPDIR:-/tmp}/jest-cache" --runTestsByPath $LEITORES');
+    expect(script.indexOf("--runTestsByPath")).toBeGreaterThan(script.indexOf('--changedSince "$BASE"\n'));
   });
 
   it("base que nao existe cai no completo (nunca testa menos sem saber)", () => {

@@ -9,7 +9,9 @@
 # testes-da-noite (DEC-293, 02/12): dois modos.
 #   bash tools/testes-ci.sh                     completo (noite, dev -> main, push da main)
 #   bash tools/testes-ci.sh --afetados <base>   PR para a dev, pre-push e teste do PC:
-#     lint e typecheck completos; jest so dos testes afetados (--changedSince <base>),
+#     lint e typecheck completos; jest so dos testes afetados (--changedSince <base>)
+#     e os que leem o codigo como texto (nao ha import, e o jest nao os liga a mudanca:
+#     noite vermelha de 26/12);
 #     sem o piso de cobertura (o piso e global e nao fecha num recorte);
 #     expo-doctor so se mudou dependencia ou config do app.
 # Travado em src/__tests__/projeto/testesCi.test.ts.
@@ -50,6 +52,11 @@ if [[ -z "$BASE" ]]; then
 else
   passo "3/4  testes afetados desde $BASE (jest --changedSince)"
   npx jest --ci --bail --passWithNoTests --cacheDirectory "${TMPDIR:-/tmp}/jest-cache" --changedSince "$BASE"
+
+  LEITORES="$(grep -rlE 'readFileSync|readdirSync' src app --include='*.test.ts' --include='*.test.tsx')"
+  passo "3b/4 testes que leem o codigo como texto ($(wc -l <<<"$LEITORES"), sem parar no primeiro erro)"
+  # shellcheck disable=SC2086 # um caminho por palavra; nenhum tem espaco
+  npx jest --ci --cacheDirectory "${TMPDIR:-/tmp}/jest-cache" --runTestsByPath $LEITORES
 
   if git diff --name-only "$BASE"...HEAD | grep -qE '^(package(-lock)?\.json|app\.(json|config\.(js|ts))|eas\.json)$'; then
     passo "4/4  config (expo-doctor): dependencia ou config mudou"
