@@ -344,7 +344,10 @@ export function AbrirAgenda({
 
       {passo === 2 && diaAtual && atual && (
         <View testID="agenda-card-do-dia" className="bg-vupth-background rounded-card p-3 gap-2">
-          <Text className="font-heading text-base text-vupth-textPrimary">{nomeDaData(diaAtual)}</Text>
+          <View>
+            <Text className="font-heading text-base text-vupth-textPrimary">{nomeDaData(diaAtual)}</Text>
+            <Text className="font-body text-xs text-vupth-textSecondary">Horário deste dia</Text>
+          </View>
           <View className="flex-row gap-3">
             <View className="flex-1">
               <NwInput
