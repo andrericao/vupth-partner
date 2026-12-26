@@ -8,7 +8,7 @@ configure({ asyncUtilTimeout: 8000 });
 
 // abertura-de-agenda-por-calendario (DEC-467): 1 de 2 Selecionar dias, 2 de 2 Definicao de horarios.
 const dia = (date: string, extra: Partial<DiaDaAgenda> = {}): DiaDaAgenda => ({
-  date, closed: false, opens: "09:00:00", closes: "18:00:00", storeOpen: true, openedByMe: false, agendaReleased: true, ...extra,
+  date, closed: false, opens: "09:00:00", closes: "18:00:00", storeOpen: true, openedByMe: false, agendaReleased: false, ...extra,
 });
 const hoje = new Date(2026, 10, 1);
 
@@ -44,7 +44,7 @@ describe("AbrirAgenda — 1 de 2 · Selecionar dias", () => {
     expect(screen.getByText("Selecionado")).toBeTruthy();
   });
 
-  it("toque marca e desmarca; liberado, loja fechada e passado nao respondem", async () => {
+  it("toque marca e desmarca; loja fechada e passado nao respondem; liberado responde", async () => {
     montar({
       hoje: new Date(2026, 10, 3),
       buscar: jest.fn().mockResolvedValue([
@@ -58,7 +58,7 @@ describe("AbrirAgenda — 1 de 2 · Selecionar dias", () => {
     fireEvent.press(screen.getByTestId("agenda-dot-2026-11-03"));
     expect(screen.getByTestId("agenda-dot-2026-11-03").props.accessibilityLabel).toBe("Dia 3, não liberado");
     expect(screen.getByTestId("agenda-dot-2026-11-04").props.accessibilityLabel).toBe("Dia 4, liberado");
-    expect(screen.getByTestId("agenda-dot-2026-11-04").props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId("agenda-dot-2026-11-04").props.accessibilityState.disabled).toBe(false);
     expect(screen.getByTestId("agenda-dot-2026-11-05").props.accessibilityState.disabled).toBe(true);
     expect(screen.getByTestId("agenda-dot-2026-11-02").props.accessibilityLabel).toBe("Dia 2, indisponível");
   });
@@ -90,9 +90,33 @@ describe("AbrirAgenda — 1 de 2 · Selecionar dias", () => {
     expect(p.abrir.mock.calls[0][0].map((d: DiaDaAgenda) => d.date)).toEqual(["2026-11-02", "2026-12-01"]);
   });
 
-  it("dia aberto sem agenda disponivel avisa que so chegam solicitacoes", async () => {
-    montar({ buscar: jest.fn().mockResolvedValue([dia("2026-11-02", { openedByMe: true, agendaReleased: false })]) });
-    expect(await screen.findByTestId("agenda-so-solicitacoes")).toBeTruthy();
+  it("dia liberado pela semana diz Liberado e segue podendo ser tocado; hoje com a loja aberta tambem diz (DEC-456)", async () => {
+    montar({
+      buscar: jest.fn().mockResolvedValue([
+        dia("2026-11-01", { agendaReleased: true, closed: true, opens: null, closes: null }),
+        dia("2026-11-02", { agendaReleased: true }),
+      ]),
+    });
+    const d2 = await screen.findByTestId("agenda-dot-2026-11-02");
+    expect(d2.props.accessibilityLabel).toBe("Dia 2, liberado");
+    expect(screen.getByTestId("agenda-dot-2026-11-01").props.accessibilityLabel).toBe("Dia 1, liberado");
+    fireEvent.press(d2);
+    expect(screen.getByTestId("agenda-dot-2026-11-02").props.accessibilityLabel).toBe("Dia 2, selecionado");
+  });
+
+  it("dia ja liberado: o toque leva ao horario atual dele e Salvar muda (DEC-485)", async () => {
+    const p = montar({
+      buscar: jest.fn().mockResolvedValue([dia("2026-11-02", { openedByMe: true, opens: "10:00:00", closes: "16:00:00" })]),
+    });
+    expect(screen.queryByTestId("agenda-so-solicitacoes")).toBeNull();
+    await irAoPasso2(["2026-11-02"]);
+    fireEvent.press(screen.getByTestId("agenda-dot-2026-11-02"));
+    expect(screen.getByLabelText("Segunda, 02/11 abre").props.value).toBe("10:00");
+    fireEvent.changeText(screen.getByLabelText("Segunda, 02/11 fecha"), "1900");
+    fireEvent.press(screen.getByTestId("abrir-agenda-salvar"));
+    await waitFor(() =>
+      expect(p.abrir).toHaveBeenCalledWith([expect.objectContaining({ date: "2026-11-02", opens: "10:00", closes: "19:00" })])
+    );
   });
 
   it("repete a agenda padrao do mes", async () => {

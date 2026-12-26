@@ -184,11 +184,14 @@ appId: ${APP_ID}
     label: "07.64l · print 1 de 2"
 - runFlow:
     when:
-      visible: "Dia \\d+, não liberado"
+      visible:
+        text: "Dia \\d+, (não )?liberado"
+        enabled: true
     commands:
       - tapOn:
           waitToSettleTimeoutMs: 3000
-          text: "Dia \\d+, não liberado"
+          text: "Dia \\d+, (não )?liberado"
+          enabled: true
           index: 0
           label: "07.64e · agenda · marca um dia"
       - tapOn:
@@ -200,7 +203,8 @@ appId: ${APP_ID}
           label: "07.64h · agenda · nenhum dia marcado"
       - tapOn:
           waitToSettleTimeoutMs: 3000
-          text: "Dia \\d+, não liberado"
+          text: "Dia \\d+, (não )?liberado"
+          enabled: true
           index: 0
           label: "07.64m · agenda · marca o dia de novo"
       - tapOn:

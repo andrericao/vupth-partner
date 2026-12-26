@@ -83,9 +83,11 @@ tags:
 # abertura-de-agenda-por-calendario (DEC-467): 1 de 2 escolhe o dia, 2 de 2 confirma o horario.
 - tapOn:
     waitToSettleTimeoutMs: 3000
-    text: "Dia [0-9]+, não liberado"
+    # DEC-456: com a semana montada o dia ja nasce "liberado", e segue tocavel.
+    text: "Dia [0-9]+, (não )?liberado"
+    enabled: true
     index: 0
-    label: "00b.13 · 1 de 2 · marca o primeiro dia nao liberado"
+    label: "00b.13 · 1 de 2 · marca o primeiro dia que da para tocar"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "abrir-agenda-seguinte"

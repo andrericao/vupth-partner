@@ -2,7 +2,7 @@ import { estadoNaSelecao, estadoNosHorarios, nomeDaData, resumoDaLiberacao } fro
 import type { DiaDaAgenda } from "@lib/agendaAberta";
 
 const dia = (extra: Partial<DiaDaAgenda> = {}): DiaDaAgenda => ({
-  date: "2026-12-25", closed: false, opens: "09:00", closes: "18:00", storeOpen: true, openedByMe: false, agendaReleased: true, ...extra,
+  date: "2026-12-25", closed: false, opens: "09:00", closes: "18:00", storeOpen: true, openedByMe: false, agendaReleased: false, ...extra,
 });
 
 describe("estadoNaSelecao (1 de 2)", () => {
@@ -10,12 +10,22 @@ describe("estadoNaSelecao (1 de 2)", () => {
     expect(estadoNaSelecao("2026-12-20", "2026-12-22", dia(), false)).toBe("apagado");
     expect(estadoNaSelecao("2026-12-25", "2026-12-22", undefined, false)).toBe("apagado");
   });
-  it("liberado por mim: liberado, mesmo marcado", () => {
-    expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ openedByMe: true }), true)).toBe("liberado");
+  it("liberado por mim: liberado; tocado, selecionado para mudar o horario (DEC-485)", () => {
+    expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ openedByMe: true }), false)).toBe("liberado");
+    expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ openedByMe: true }), true)).toBe("selecionado");
   });
   it("loja fechada ou dia fechado: apagado", () => {
     expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ storeOpen: false }), false)).toBe("apagado");
     expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ closed: true }), false)).toBe("apagado");
+  });
+  it("semana montada: o dia em que o cliente agenda direto e liberado; marcado, selecionado (DEC-456)", () => {
+    expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ agendaReleased: true }), false)).toBe("liberado");
+    expect(estadoNaSelecao("2026-12-25", "2026-12-22", dia({ agendaReleased: true }), true)).toBe("selecionado");
+  });
+  it("loja aberta hoje num dia fechado: hoje e liberado; outro dia fechado segue apagado (DEC-456)", () => {
+    const aberto = dia({ agendaReleased: true, closed: true, storeOpen: false, opens: null, closes: null });
+    expect(estadoNaSelecao("2026-12-25", "2026-12-25", aberto, false)).toBe("liberado");
+    expect(estadoNaSelecao("2026-12-25", "2026-12-22", aberto, false)).toBe("apagado");
   });
   it("livre: nao liberado, ou selecionado se marcado; hoje conta", () => {
     expect(estadoNaSelecao("2026-12-22", "2026-12-22", dia(), false)).toBe("nao-liberado");
