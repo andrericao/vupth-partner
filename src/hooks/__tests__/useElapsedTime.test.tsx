@@ -1,7 +1,7 @@
 import { act, render, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 
-import { useElapsedTime, segundosDecorridos } from "../useElapsedTime";
+import { clearAttendanceStart, useElapsedTime, segundosDecorridos } from "../useElapsedTime";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(async () => null),
@@ -34,6 +34,7 @@ function Tela({ pausado, pausadoMinutos }: { pausado: boolean; pausadoMinutos?: 
 
 describe("useElapsedTime", () => {
   const agora = jest.spyOn(Date, "now");
+  beforeEach(() => clearAttendanceStart("a1"));
   afterEach(() => agora.mockReset());
 
   it("conta desde o inicio quando nao ha pausa", async () => {
@@ -85,5 +86,16 @@ describe("useElapsedTime", () => {
     agora.mockReturnValue(INICIO + 10 * MIN);
     const { getByTestId } = render(<Tela pausado={false} pausadoMinutos={4} />);
     await waitFor(() => expect(getByTestId("cron")).toHaveTextContent("06:00"));
+  });
+
+  // deixar-agindo: a revisao de outro cliente tira este do cartao e depois o devolve.
+  it("sai da tela pausado e volta: o tempo parado nao entra na conta", async () => {
+    agora.mockReturnValue(INICIO + 5 * MIN);
+    const parado = render(<Tela pausado />);
+    await waitFor(() => expect(parado.getByTestId("cron")).toHaveTextContent("05:00"));
+    agora.mockReturnValue(INICIO + 9 * MIN);
+    parado.unmount();
+    const { getByTestId } = render(<Tela pausado={false} />);
+    await waitFor(() => expect(getByTestId("cron")).toHaveTextContent("05:00"));
   });
 });
