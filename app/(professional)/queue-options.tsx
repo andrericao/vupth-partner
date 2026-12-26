@@ -9,6 +9,7 @@ import { useProfessionalStore } from "@store/professional.store";
 import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair, fechouALojaJunto } from "@lib/coerenciaFila";
 import { statusDoProfissional } from "@lib/workStatus";
 import { useIntervalStore, mealName } from "@store/interval.store";
+import { useConfirmarAbertura } from "@hooks/useConfirmarAbertura";
 import { useProfessionalsWithQueueQuery } from "@hooks/useQueuePolling";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
@@ -87,8 +88,12 @@ export default function QueueOptionsScreen() {
   // "Trabalhando" sendo o primeiro a abre; "Fora" sendo o ultimo a fecha. Aqui
   // so AVISAMOS, comparando o open_status antes/depois (o resultado real do
   // derivado, sem adivinhar quem e o ultimo).
+  const abertura = useConfirmarAbertura();
   const selectStatus = async (next: keyof typeof KEY_TO_WORK) => {
     const wasOpen = data?.open_status === "OPEN";
+    const abrindo = next === "trabalhando" && statusDoProfissional(professional) === "indisponivel";
+    const resposta = abrindo ? await abertura.perguntar(wasOpen, data?.time_zone) : "seguir";
+    if (resposta === "parar") return;
     try {
       await updateMyStatus(KEY_TO_WORK[next]);
       // "Fora" com fila aberta nao existe (regra do Andre, 09/09) — mesma
@@ -103,7 +108,7 @@ export default function QueueOptionsScreen() {
       }
       const fresh = await refetchQueue();
       const nowOpen = fresh.data?.open_status === "OPEN";
-      if (!wasOpen && nowOpen && next === "trabalhando") {
+      if (!wasOpen && nowOpen && next === "trabalhando" && resposta !== "confirmou") {
         Alert.alert(
           "Loja aberta",
           "Você abriu a fila. A loja já aparece para os clientes."
@@ -131,6 +136,7 @@ export default function QueueOptionsScreen() {
   const statusKey = statusDoProfissional(professional) ?? "indisponivel";
   const runToggleQueue = async (value: boolean) => {
     const antes = data?.open_status;
+    if (viraTrabalhandoAoAbrirFila(statusKey, value) && (await abertura.perguntar(antes === "OPEN", data?.time_zone)) === "parar") return;
     try {
       // Mesma regra da tela da Fila, no outro lugar que mexe no mesmo
       // interruptor: abrir a fila estando "Fora" recriaria o estado que nao
@@ -197,6 +203,7 @@ export default function QueueOptionsScreen() {
           onBack={() => router.navigate("/(professional)/queue" as any)}
         />
 
+        {abertura.modal}
         <QueueOptions
           mealSignal={currentMealSignal}
           mealLabel={mealLabel}

@@ -2,6 +2,7 @@ import { Alert } from "react-native";
 import { configure, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import QueueOptionsScreen from "../../app/(professional)/queue-options";
+import { buscarAgendaAberta } from "@lib/agendaAberta";
 import { avisar } from "@lib/confirmar";
 import { confirmarComArtigo } from "@lib/confirmarComArtigo";
 import { useIntervalStore } from "@store/interval.store";
@@ -20,6 +21,7 @@ jest.mock("@hooks/useQueuePolling", () => ({ useProfessionalsWithQueueQuery: () 
 jest.mock("@hooks/usePendingCutRequests", () => ({ usePendingCutRequests: () => ({ count: 0 }) }));
 jest.mock("@hooks/usePendingFitIns", () => ({ usePendingFitIns: () => ({ count: 0 }) }));
 jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn(), avisar: jest.fn(), confirmarComSaibaMais: jest.fn() }));
+jest.mock("@lib/agendaAberta", () => ({ ...jest.requireActual("@lib/agendaAberta"), buscarAgendaAberta: jest.fn() }));
 jest.mock("@lib/confirmarComArtigo", () => ({ confirmarComArtigo: jest.fn() }));
 jest.mock("@lib/api", () => ({ api: { get: jest.fn() }, getApiErrorMessage: (_e: unknown, m: string) => m, aoContaDesativada: jest.fn() }));
 jest.setTimeout(20000);
@@ -52,6 +54,7 @@ beforeEach(() => {
   alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   Object.values(acoes).forEach((a) => a.mockResolvedValue(undefined));
   (avisar as jest.Mock).mockResolvedValue(undefined);
+  (buscarAgendaAberta as jest.Mock).mockResolvedValue([]);
   useIntervalStore.setState({ intervals: [], fetchIntervals: jest.fn().mockResolvedValue(undefined) } as never);
   depois("OPEN");
 });
@@ -121,6 +124,30 @@ describe("Trocar o status", () => {
     expect(acoes.updateMyStatus).toHaveBeenCalledWith("OFF");
     expect(acoes.setAcceptingNew).toHaveBeenCalledWith(false);
     expect(avisar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Fila fechada junto" }));
+  });
+
+  describe("de Fora para Trabalhando, com o dia ainda não liberado (DEC-582)", () => {
+    const abrirFora = () => {
+      (buscarAgendaAberta as jest.Mock).mockImplementation(async (dia: string) => [{ date: dia, agendaReleased: false }]);
+      abrir({ work_status: "OFF" }, "CLOSED");
+      depois("OPEN");
+      fireEvent.press(screen.getByLabelText("Trabalhando"));
+    };
+
+    it("Agora não: continua Fora", async () => {
+      abrirFora();
+      fireEvent.press(await screen.findByTestId("abertura-agora-nao"));
+      await waitFor(() => expect(screen.queryByTestId("confirmar-abertura")).toBeNull());
+      expect(acoes.updateMyStatus).not.toHaveBeenCalled();
+    });
+
+    it("Continuar: começa, sem repetir “Loja aberta”", async () => {
+      abrirFora();
+      fireEvent.press(await screen.findByTestId("abertura-continuar"));
+      await waitFor(() => expect(mockFila.refetch).toHaveBeenCalled());
+      expect(acoes.updateMyStatus).toHaveBeenCalledWith("WORKING");
+      expect(alerta).not.toHaveBeenCalled();
+    });
   });
 
   it("Intervalo não fecha a fila", async () => {

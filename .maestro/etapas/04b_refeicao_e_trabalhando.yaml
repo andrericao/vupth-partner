@@ -109,6 +109,37 @@ appId: ${APP_ID}
     visible: "Você está: Fora.*"
     timeout: 20000
     label: "04.49b · confere Você está: Fora (nasce Fora)"
+# confirmacao-ao-abrir (DEC-582): sem semana montada, hoje nao esta liberado; o app pergunta antes de
+# abrir, e "Agora nao" deixa tudo como estava.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Você está: Fora.*"
+    label: "04.49c · toca no status"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "status-trabalhando"
+    label: "04.49d · escolhe Trabalhando"
+- extendedWaitUntil:
+    visible: "Ao abrir a loja, a agenda de hoje ficará liberada para os clientes. Deseja continuar?"
+    timeout: 20000
+    label: "04.49e · o app pergunta antes de abrir"
+- assertVisible:
+    text: "Não ver mais"
+    label: "04.49f · com Nao ver mais"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "confirmacao-ao-abrir"
+      O_QUE: "a pergunta antes de abrir a loja, com Nao ver mais (DEC-582)"
+    label: "04.49g · print da pergunta"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "abertura-agora-nao"
+    label: "04.49h · Agora nao"
+- extendedWaitUntil:
+    visible: "Você está: Fora.*"
+    timeout: 20000
+    label: "04.49i · continua Fora"
 # Trabalhando: a loja abre com a chegada do primeiro profissional
 - runFlow:
     file: ../apoio/status.yaml

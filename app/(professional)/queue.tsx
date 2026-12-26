@@ -1,4 +1,5 @@
 import { memo, useState, useCallback, useEffect, useRef } from "react";
+import { useConfirmarAbertura } from "@hooks/useConfirmarAbertura";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { Avatar } from "@components/Avatar";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
@@ -536,7 +537,15 @@ export default function ProfessionalQueueScreen() {
   const aceitandoNovos = professional?.accepting_new ?? true;
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
+  const abertura = useConfirmarAbertura();
   const aplicarAceitando = async (valor: boolean) => {
+    // Abrir a fila estando "Fora" tambem o poe para trabalhar: a mesma pergunta (DEC-582).
+    if (
+      viraTrabalhandoAoAbrirFila(statusAtual, valor) &&
+      (await abertura.perguntar(data?.open_status === "OPEN", data?.time_zone)) === "parar"
+    ) {
+      return;
+    }
     const antes = data?.open_status;
     try {
       // A porta de tras da mesma regra: abrir a fila estando "Fora" recriaria o
@@ -612,6 +621,9 @@ export default function ProfessionalQueueScreen() {
   // nao existirem duas versoes da mesma decisao.
   const selectStatus = async (next: StatusKey) => {
     const abertaAntes = data?.open_status === "OPEN";
+    const abrindo = next === "trabalhando" && statusAtual === "indisponivel";
+    const resposta = abrindo ? await abertura.perguntar(abertaAntes, data?.time_zone) : "seguir";
+    if (resposta === "parar") return;
     try {
       await updateMyStatus(KEY_TO_WORK[next]);
       // "Fora" com a fila aberta nao existe: e promessa falsa para o cliente,
@@ -626,7 +638,8 @@ export default function ProfessionalQueueScreen() {
         });
       }
       const fresh = await refetch();
-      const aviso = avisoDeLoja(next, abertaAntes, fresh.data?.open_status === "OPEN");
+      // Quem acabou de confirmar a abertura ja leu: nada de "Loja aberta" em seguida.
+      const aviso = resposta === "confirmou" ? null : avisoDeLoja(next, abertaAntes, fresh.data?.open_status === "OPEN");
       if (aviso) Alert.alert(aviso.titulo, aviso.texto);
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível mudar o status."));
@@ -951,6 +964,7 @@ export default function ProfessionalQueueScreen() {
           por cima da fila quando chega o WS CLOSING_PROMPT (Modal, só visivel se
           houver graceUntil na ui.store). */}
       <ClosingPrompt />
+      {abertura.modal}
       {/* flex-1 e obrigatorio aqui: como ScrollView virou FILHO (antes era a
           raiz da tela), sem ele a lista cresceria com o conteudo e empurraria a
           barra fixa do rodape para fora da tela. */}
