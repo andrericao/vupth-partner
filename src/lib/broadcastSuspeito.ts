@@ -42,7 +42,8 @@ export function broadcastApagaAtendimento(
 
     // O servidor DISSE algo sobre este atendimento — ele so mudou de lugar.
     // Silencio e o que nos interessa, nao mudanca.
-    const falouDele = (agora.waiting_list ?? []).some(
+    // deixar-agindo: "Deixar agindo" o leva para a processing_list.
+    const falouDele = [...(agora.waiting_list ?? []), ...(agora.processing_list ?? []), agora.paused_attendance].some(
       (a: any) => a?.id === emCurso.id
     );
     if (falouDele) continue;
