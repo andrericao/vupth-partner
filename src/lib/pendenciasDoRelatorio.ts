@@ -1,4 +1,5 @@
 import { formatarReais } from "@lib/dinheiro";
+import { horaComFuso } from "@lib/fusoDaLoja";
 import type { CorteDoRelatorio, ProfessionalReport } from "@store/professional.store";
 
 // relatorio-com-pendencias (DEC-109; Backend de0af2e): em Relatorios, o que o
@@ -43,16 +44,6 @@ export function resumoDePendencias(r: ProfessionalReport | null | undefined): Re
   };
 }
 
-/**
- * O numero do topo sem a conta do periodo; backend antigo, sem `netRevenue`, cai no total.
- * voce-recebe-com-a-chave-desligada (DEC-186): desde o Backend 1db8ba8 (no staging em f205b75),
- * `receives` e `netRevenue` ja seguem a chave de taxa (desligada: o total que o cliente pagou).
- * O app mostra o que o Backend manda, sem somar as taxas (antes somava, com o total como teto).
- */
-export function recebidoDoRelatorio(r: ProfessionalReport | null | undefined): number {
-  return numero(r?.netRevenue) ?? numero(r?.totalRevenue) ?? 0;
-}
-
 export type ParteDoCorte = { texto: string; taxa: boolean };
 
 /** "Recebe R$ 27,00 · Taxas R$ 3,00 · Dívida R$ 2,90"; so o que vier. */
@@ -75,10 +66,7 @@ export function partesDoCorte(c: CorteDoRelatorio): ParteDoCorte[] {
   return partes;
 }
 
-/** "14:30" do fim do corte, na hora do aparelho; sem data valida, "". */
-export function horaDoCorte(c: Pick<CorteDoRelatorio, "finished_at">): string {
-  if (!c.finished_at) return "";
-  const d = new Date(c.finished_at);
-  if (isNaN(d.getTime())) return "";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** "14:30" do fim do corte, na hora da loja (com a do celular quando difere, DEC-519); sem data valida, "". */
+export function horaDoCorte(c: Pick<CorteDoRelatorio, "finished_at">, fuso?: string | null): string {
+  return horaComFuso(c.finished_at, fuso) ?? "";
 }

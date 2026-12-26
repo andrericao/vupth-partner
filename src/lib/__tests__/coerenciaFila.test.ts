@@ -1,4 +1,4 @@
-import { fechaFilaAoSair, viraTrabalhandoAoAbrirFila } from "../coerenciaFila";
+import { fechaFilaAoSair, fechouALojaJunto, viraTrabalhandoAoAbrirFila } from "../coerenciaFila";
 
 // 🔴 Regra dele, 09/09: "não pode o profissional estar 'fora' com o status de
 // fila aberta, NÃO EXISTE".
@@ -48,5 +48,15 @@ describe("coerência entre status e fila", () => {
     it("abrir em intervalo NÃO força trabalhando — o intervalo acaba sozinho", () => {
       expect(viraTrabalhandoAoAbrirFila("intervalo", true)).toBe(false);
     });
+  });
+
+  it.each([
+    ["OPEN", "CLOSED", true],
+    ["OPEN", "OPEN", false],
+    ["CLOSED", "CLOSED", false],
+    ["OPEN", undefined, false],
+    [undefined, "CLOSED", false],
+  ])("fechar a fila com a loja %s e depois %s: fechou a loja junto = %s", (antes, depois, esperado) => {
+    expect(fechouALojaJunto(antes, depois)).toBe(esperado);
   });
 });

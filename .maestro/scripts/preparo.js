@@ -157,6 +157,18 @@ if (etapa >= 5 || so04b) {
 
 // ── 06 e 08: um atendimento Finalizado e um Retirado hoje (o que a 05 faz) ──
 // Clientes proprios do preparo (sufixo h): nao dependem de a 05 ter passado.
+// cpf-do-cliente (DEC-522): com o Asaas ligado, o cliente sem CPF nao entra na fila nem agenda (409
+// CPF_REQUIRED). O CPF e o de teste, o mesmo das outras equipes. A resposta nao para a etapa: a rota pode ainda nao
+// existir no servidor, e, se o CPF fizer falta de verdade, a entrada na fila logo abaixo falha com o motivo.
+function informarCpf(token) {
+  var r = http.request(API + "/clients/me/cpf", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+    body: JSON.stringify({ cpf: "52998224725" })
+  });
+  if (r.status >= 300) console.log("CPF do cliente nao guardado: " + r.status);
+}
+
 function clienteNaFila(n) {
   var nome = "Cliente" + n + "h" + TAG;
   // Bateria 2026-12-21_215323: a 21 e a 24 chamam o preparo como etapa 6 e pegavam o cliente
@@ -164,6 +176,7 @@ function clienteNaFila(n) {
   var quem = typeof QUEM !== "undefined" && QUEM ? String(QUEM) : String(etapa);
   var token = conta("client_" + TAG + "_h" + n + "_e" + quem + "@teste.com");
   pedir("PATCH", "/profile/general-infos", { first_name: nome }, token);
+  informarCpf(token);
   var at = pedir("POST", "/attendances", {
     professionalId: prof.id,
     establishmentId: prof.establishment_id,

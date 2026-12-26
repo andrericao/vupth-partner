@@ -8,6 +8,8 @@ import {
   liberacaoDoAtraso,
   atrasoTravado,
   avisoDoPrimeiroDoDia,
+  marcarNaoChegou,
+  recusaDoNaoChegou,
   type NoShowStatus,
 } from "../tolerancia";
 
@@ -76,5 +78,50 @@ describe("primeiro agendado do dia: atraso so depois de horario + 10", () => {
     expect(tela).toContain("liberacaoDoAtraso(error)");
     expect(tela).toContain("setAtrasoLiberaEm(");
     expect(tela).toMatch(/naoChegouDesativado = .*\|\| primeiroDoDiaTravado/);
+  });
+});
+
+describe("marcarNaoChegou (nao-chegou-tira-da-fila)", () => {
+  const rotas = () => ({ noShow: jest.fn(async () => undefined), late: jest.fn(async () => undefined) });
+
+  it("passada a tolerância: /no-show, que no 3º tira da fila", async () => {
+    const r = rotas();
+    await marcarNaoChegou("a", r, async () => s({ can_mark_no_show: true }));
+    expect(r.noShow).toHaveBeenCalledWith("a");
+    expect(r.late).not.toHaveBeenCalled();
+  });
+
+  it("ainda na tolerância, com outros na fila: /late, como hoje", async () => {
+    const r = rotas();
+    await marcarNaoChegou("a", r, async () => s({ reason: "TOO_EARLY", seconds_left: 60 }));
+    expect(r.late).toHaveBeenCalledWith("a");
+    expect(r.noShow).not.toHaveBeenCalled();
+  });
+
+  it("sem o status, nada é marcado e o erro sobe para a tela", async () => {
+    const r = rotas();
+    await expect(marcarNaoChegou("a", r, () => Promise.reject(new Error("rede")))).rejects.toThrow("rede");
+    expect(r.late).not.toHaveBeenCalled();
+    expect(r.noShow).not.toHaveBeenCalled();
+  });
+});
+
+describe("recusaDoNaoChegou", () => {
+  const recusa = (status: number, data: unknown) => recusaDoNaoChegou({ response: { status, data } });
+
+  it("fora da vez e cedo demais têm aviso próprio", () => {
+    expect(recusa(409, { code: "NO_SHOW_NOT_FIRST" })?.titulo).toBe("A fila mudou");
+    const quando = new Date(2026, 11, 23, 15, 10).toISOString();
+    expect(recusa(409, { code: "NO_SHOW_TOO_EARLY", available_at: quando })).toEqual({
+      titulo: "Tolerância",
+      mensagem: "Ainda na tolerância. Tente a partir das 15:10.",
+    });
+    expect(recusa(409, { code: "NO_SHOW_TOO_EARLY" })?.mensagem).toBe("Tem 10 minutos de tolerância.");
+  });
+
+  it("outro erro fica com a mensagem de sempre", () => {
+    expect(recusa(409, { code: "LATE_TOO_EARLY" })).toBeNull();
+    expect(recusa(500, { code: "NO_SHOW_NOT_FIRST" })).toBeNull();
+    expect(recusaDoNaoChegou(new Error("rede"))).toBeNull();
   });
 });

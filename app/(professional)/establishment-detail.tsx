@@ -15,7 +15,8 @@ import { NwButton } from "@components/nw/Button";
 import { api, getApiErrorMessage } from "@lib/api";
 import { serviceTypeLabel } from "@lib/serviceTypes";
 import { buscarHorarios } from "@lib/horariosApi";
-import { resumoDoDia, hojeIso } from "@lib/horarioSemanal";
+import { agoraNaLoja } from "@lib/fusoDaLoja";
+import { resumoDoDia } from "@lib/horarioSemanal";
 import {
   useEstablishmentStore,
   EstablishmentDetail,
@@ -94,7 +95,7 @@ export default function EstablishmentDetailScreen() {
     })();
     buscarHorarios(id)
       .then((h) => {
-        if (active && h) setResumo(resumoDoDia(h, hojeIso()));
+        if (active && h) setResumo(resumoDoDia(h, agoraNaLoja(h.fuso).dia));
       })
       .catch(() => {
         // backend sem a rota da semana: fica o par unico abaixo.

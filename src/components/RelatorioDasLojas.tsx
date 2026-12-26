@@ -5,6 +5,7 @@ import { useIsFocused } from "@react-navigation/native";
 import { api, getApiErrorMessage } from "@lib/api";
 import { StatCard } from "@components/brand/StatCard";
 import { NaoRealizadosCard } from "@components/NaoRealizadosCard";
+import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { abrirSuporte } from "@lib/suporte";
 import { AVISO_DO_TETO } from "@lib/tetoDeBusca";
@@ -45,7 +46,8 @@ export function RelatorioDasLojas() {
   const [custom, setCustom] = useState({ de: "", ate: "" });
   const focado = useIsFocused();
 
-  const intervalo = intervaloDasLojas(periodo, custom);
+  const hoje = useHojeDaLoja("dono");
+  const intervalo = intervaloDasLojas(periodo, custom, hoje());
   const longoDemais = personalizadoPassaDoTeto(periodo, custom);
   const q = useQuery({
     queryKey: ["relatorio", "dono-lojas", lojaId, intervalo?.dateFrom, intervalo?.dateTo],

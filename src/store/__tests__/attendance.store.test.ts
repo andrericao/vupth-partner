@@ -530,10 +530,11 @@ describe("attendance.store", () => {
     });
   });
 
-  // O "Nao compareceu" saiu no backend em 26/09 (e328629): a rota responde 410
-  // NO_SHOW_REMOVED. O profissional so marca "atrasado"; a store nao oferece mais.
-  it("nao existe mais noShow (regra dos 3 atrasos, 26/09)", () => {
-    expect((useAttendanceStore.getState() as any).noShow).toBeUndefined();
+  // A rota voltou em 17/10 (DEC-83) e e a do "Nao chegou" depois da tolerancia (regra de 24/10).
+  it("noShow chama PATCH /attendances/{id}/no-show", async () => {
+    mock.onPatch("/attendances/att-uuid-1/no-show").reply(200);
+    await useAttendanceStore.getState().noShow("att-uuid-1");
+    expect(mock.history.patch.map((r) => r.url)).toEqual(["/attendances/att-uuid-1/no-show"]);
   });
 
   describe("promoteAttendance", () => {

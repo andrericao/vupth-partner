@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { LinksLegais } from "@components/LinksLegais";
+import { MedicaoDeUso } from "@components/MedicaoDeUso";
 import { ModalDosTermos, type Aba } from "@components/TermosEPrivacidade";
 import { DicasDoVupth } from "@components/DicasDoVupth";
 import { View, Text, Pressable, ScrollView } from "react-native";
@@ -344,6 +345,8 @@ export default function OwnerMenuScreen() {
               )}
             </Grupo>
   
+            <MedicaoDeUso />
+
             {/* Sair da conta fica solto e em vermelho: e a unica acao aqui que
                 tira a pessoa do app. */}
             <Pressable

@@ -61,12 +61,23 @@ export function formatServices(services: { customName: string }[]): string {
 /**
  * O que acontece ao marcar "Nao chegou" — regra do backend de 26/09
  * (e328629): atraso 1 e 2 trocam de lugar com o proximo; no 3o o cliente leva
- * multa e vai para o fim da fila. O valor nao aparece: a multa e do app (DEC-83).
- * O app nao sabe em qual atraso o cliente esta, e a caixa diz so o que vale
- * sempre — a troca de lugar. O 3o atraso, a multa e o fim da fila moram no
- * "Saiba mais" (artigo de atrasos), em vez de entupir a linha (guia de texto,
- * regras 3 e 4). O nome do cliente fica no titulo.
+ * multa e sai da fila (24/10, /no-show). O valor nao aparece: a multa e do app (DEC-83).
+ * Texto do Andre (DEC-500): a troca de lugar so e dita quando ha alguem depois.
+ * Sozinho na fila, ele continua na vez. O servidor diz se este toque conta e se
+ * e o 3o; sem os campos (servidor antigo), vale o texto que serve para todos.
+ * A multa mora no "Saiba mais" (artigo de atrasos). O nome fica no titulo.
  */
-export function mensagemDoAtraso(): string {
-  return "Troca de lugar com o próximo.";
+export function mensagemDoAtraso(
+  temAlguemDepois: boolean,
+  proximo?: { next_counts?: boolean | null; next_removes_from_queue?: boolean | null } | null
+): string {
+  if (proximo?.next_removes_from_queue === true) {
+    return temAlguemDepois ? "É o 3º atraso: ele sai da fila." : "É o 3º atraso: ele sai da fila e surge uma vaga.";
+  }
+  if (proximo?.next_counts === false) {
+    return temAlguemDepois ? "Troca de lugar com o próximo, sem contar atraso." : "Não conta atraso, e ele continua na vez.";
+  }
+  return temAlguemDepois
+    ? "Troca de lugar com o próximo. No 3º atraso, sai da fila."
+    : "Conta um atraso, e ele continua na vez. No 3º, sai da fila.";
 }

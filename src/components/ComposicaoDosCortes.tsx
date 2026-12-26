@@ -11,7 +11,14 @@ import type { ProfessionalReport } from "@store/professional.store";
  * composicao do que o cliente pagou. Taxas riscadas ("Nao cobrada no teste") enquanto o gateway nao
  * esta ligado; a multa diz para quem vai. Sem composicao no periodo, a secao nem aparece.
  */
-export function ComposicaoDosCortes({ report }: { report: ProfessionalReport | null | undefined }) {
+export function ComposicaoDosCortes({
+  report,
+  fuso,
+}: {
+  report: ProfessionalReport | null | undefined;
+  /** O fuso da loja (DEC-519); ausente = Brasilia. */
+  fuso?: string | null;
+}) {
   const cortes = report?.cuts ?? [];
   if (!temComposicao(cortes)) return null;
 
@@ -22,8 +29,8 @@ export function ComposicaoDosCortes({ report }: { report: ProfessionalReport | n
           .filter(corteTemConteudo)
           .map((c) => (
             <View key={c.attendance_id} testID="composicao-do-corte" className="gap-0.5">
-              {horaDoCorte(c) !== "" && (
-                <Text className="font-heading text-f11 text-vupth-textSecondary">{horaDoCorte(c)}</Text>
+              {horaDoCorte(c, fuso) !== "" && (
+                <Text className="font-heading text-f11 text-vupth-textSecondary">{horaDoCorte(c, fuso)}</Text>
               )}
               {marcaDoPagamento(c) && (
                 <Text

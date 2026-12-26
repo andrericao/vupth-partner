@@ -20,7 +20,7 @@ appId: ${APP_ID}
 - runFlow:
     when:
       true: "${output.CODIGO_LIGADO != '1'}"
-    label: "22.04 · codigo desligado: inicia antes da hora"
+    label: "22.04 · codigo desligado: inicia antes da hora (prova)"
     commands:
       - tapOn:
           waitToSettleTimeoutMs: 3000

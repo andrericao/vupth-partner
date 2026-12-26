@@ -53,7 +53,10 @@ import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { useQuery } from "@tanstack/react-query";
 import {
   buscarNoShowStatus,
+  type NoShowStatus,
   dentroDaTolerancia,
+  marcarNaoChegou,
+  recusaDoNaoChegou,
   avisoDaTolerancia,
   faixaDaTolerancia,
   liberacaoDoAtraso,
@@ -68,7 +71,7 @@ import { escolherAtendimentoAtual } from "@lib/atendimentoAtual";
 import { finalizarAtendimento } from "@lib/finalizar";
 import { motivoDoBloqueio, type AcaoDoAtendimento } from "@lib/motivoDoBloqueio";
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
-import { fechaFilaAoSair, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
+import { fechaFilaAoSair, fechouALojaJunto, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
@@ -342,7 +345,7 @@ export default function ProfessionalQueueScreen() {
   const { data, isLoading, refetch } = useQueuePolling(establishmentId ?? null);
   const {
     startAttendance, finishAttendance, pauseAttendance, resumeAttendance,
-    markLate, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
+    markLate, noShow: marcarFalta, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
   } = useAttendanceStore();
 
   const intervals = useIntervalStore((s) => s.intervals);
@@ -534,6 +537,7 @@ export default function ProfessionalQueueScreen() {
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const aplicarAceitando = async (valor: boolean) => {
+    const antes = data?.open_status;
     try {
       // A porta de tras da mesma regra: abrir a fila estando "Fora" recriaria o
       // estado proibido. Abrir a fila implica estar em cena.
@@ -548,7 +552,7 @@ export default function ProfessionalQueueScreen() {
       const fresh = await refetch();
       // Fechar a fila sendo o ultimo dispara auto-OFF no backend => a loja
       // fecha (derivada). So da pra saber DEPOIS, comparando.
-      if (!valor && fresh.data?.open_status !== "OPEN") {
+      if (!valor && fechouALojaJunto(antes, fresh.data?.open_status)) {
         Alert.alert(
           "Loja fechada",
           "Você era o último — a fila e a loja foram fechadas para os clientes."
@@ -794,15 +798,15 @@ export default function ProfessionalQueueScreen() {
 
   // "Nao chegou": o cliente da vez cai uma posicao e vira ATRASADO (repetivel,
   // sem teto). O proximo passa a ser o 1o.
-  const confirmLate = async (att: AttendanceInQueue) => {
+  const confirmLate = async (att: AttendanceInQueue, status?: NoShowStatus | null) => {
     const ok = await confirmarComArtigo({
       titulo: `${att.clientName} não chegou`,
-      mensagem: mensagemDoAtraso(),
+      mensagem: mensagemDoAtraso(waitingList.length > 1, status?.attendance_id === att.id ? status : null),
       artigo: "atraso",
     });
     if (!ok) return;
     try {
-      await markLate(att.id);
+      await marcarNaoChegou(att.id, { noShow: marcarFalta, late: markLate });
       await refetch();
     } catch (error: any) {
       // DEC-185: o primeiro agendado do dia so vira atrasado depois de horario + 10.
@@ -810,6 +814,12 @@ export default function ProfessionalQueueScreen() {
       if (liberaEm) {
         setAtrasoLiberaEm((m) => ({ ...m, [att.id]: liberaEm }));
         Alert.alert("Tolerância", avisoDoPrimeiroDoDia(liberaEm));
+        return;
+      }
+      const recusa = recusaDoNaoChegou(error);
+      if (recusa) {
+        Alert.alert(recusa.titulo, recusa.mensagem);
+        void refetch();
         return;
       }
       Alert.alert("Erro", getApiErrorMessage(error, "Erro ao executar ação."));
@@ -886,7 +896,7 @@ export default function ProfessionalQueueScreen() {
     if (action === "iniciar") startClient(att, false);
     else if (action === "adiantar") startClient(att, true);
     else if (action === "promover") confirmPromote(att);
-    else if (action === "nao-chegou") confirmLate(att);
+    else if (action === "nao-chegou") confirmLate(att, noShow);
     else if (action === "remover") confirmRemove(att);
     // As tres de quem JA esta na cadeira. Elas nao existiam: o menu era por
     // posicao, e quem esta sendo atendido nao tem posicao na espera.
@@ -1167,6 +1177,7 @@ export default function ProfessionalQueueScreen() {
               de espera, so com pedido para responder (e a chave "encaixe" ligada). */}
           <AvisoDeEncaixe
             pedidos={encaixesParaResponder}
+            fuso={data?.time_zone}
             onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
           />
 

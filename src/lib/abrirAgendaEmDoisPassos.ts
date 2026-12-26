@@ -45,7 +45,7 @@ export function resumoDaLiberacao(
   const cabeca = `${n === 1 ? "1 dia fica aberto" : `${n} dias ficam abertos`} para os clientes marcarem: ${datas
     .map(nomeDaData)
     .join(" · ")}.`;
-  if (proprios.length === 0) return `${cabeca} Todos com o horário de sempre.`;
+  if (proprios.length === 0) return `${cabeca} Todos com o horário da semana.`;
   return `${cabeca} Horário próprio: ${proprios
     .map((p) => `${nomeDaData(p.date)} (${p.opens} às ${p.closes})`)
     .join(" · ")}.`;

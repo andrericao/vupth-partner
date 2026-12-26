@@ -1,4 +1,5 @@
 import { api } from "@lib/api";
+import { medir } from "@lib/medicao";
 import { acaoDoPush } from "@lib/push";
 
 // push-acoes-por-pergunta: o que "Aceitar" e "Recusar" no push chamam. Sao os
@@ -13,10 +14,12 @@ export async function decidirPeloPush(data: any, decisao: "aceitar" | "recusar")
   try {
     if (type === "CUT_REQUESTED" && typeof data?.cutRequestId === "string" && data.cutRequestId) {
       await api.patch(`/attendances/cut-requests/${data.cutRequestId}/${verbo}`);
+      void medir("respondeu_solicitacao", { resposta: decisao === "aceitar" ? "aceitou" : "recusou" });
       return true;
     }
     if (type === "PAYMENT_CLAIMED" && typeof data?.attendanceId === "string" && data.attendanceId) {
       await api.post(`/attendances/${data.attendanceId}/payment/${decisao === "aceitar" ? "confirm" : "refuse"}`);
+      if (decisao === "aceitar") void medir("confirmou_pagamento", {});
       return true;
     }
     if (type === "OWNERSHIP_TRANSFER_REQUESTED" && typeof data?.transferId === "string" && data.transferId) {

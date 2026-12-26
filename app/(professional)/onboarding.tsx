@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -78,9 +78,9 @@ export default function ProfessionalOnboardingScreen() {
       if (code === "USER_ALREADY_PROFESSIONAL") {
         setStep("path");
       } else if (code === "VALIDATION_ERROR") {
-        const fieldErrors = error.response.data.fieldErrors;
-        const msg = Object.values(fieldErrors).join("\n");
-        Alert.alert("Erro de validacao", msg);
+        // Sem os campos, a mensagem do servidor: antes o app quebrava aqui e nada aparecia.
+        const campos = Object.values(error.response.data.fieldErrors ?? {}).join("\n");
+        Alert.alert("Confira os dados", campos || getApiErrorMessage(error, "Não foi possível criar o perfil. Tente novamente."));
       } else {
         Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível criar o perfil. Tente novamente."));
       }
@@ -92,18 +92,23 @@ export default function ProfessionalOnboardingScreen() {
   // `automatica`: a carga ao entrar no passo. Se ela falha, o aviso fica na
   // tela, sem a caixa de erro: a caixa abria por cima do campo enquanto a
   // pessoa digitava e engolia o texto (bateria do Andre, 03/10, 02.13).
+  // So a ultima busca vale: a carga da entrada, se demora, apagava o resultado da busca pelo nome.
+  const ultimaBusca = useRef(0);
   const handleSearch = async (automatica = false) => {
+    const esta = ++ultimaBusca.current;
     setIsSearching(true);
     setListaFalhou(false);
     try {
       const results = await searchByName(automatica ? "" : searchQuery.trim());
-      setSearchResults(results);
+      if (esta === ultimaBusca.current) setSearchResults(results);
     } catch (error: any) {
+      if (esta !== ultimaBusca.current) return;
       setSearchResults([]);
-      if (automatica) setListaFalhou(true);
-      else Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível buscar estabelecimentos."));
+      // Falhou nao e "nenhum encontrado": o aviso na tela vale para as duas buscas.
+      setListaFalhou(true);
+      if (!automatica) Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível buscar estabelecimentos."));
     } finally {
-      setIsSearching(false);
+      if (esta === ultimaBusca.current) setIsSearching(false);
     }
   };
 
@@ -273,6 +278,8 @@ export default function ProfessionalOnboardingScreen() {
               onChangeText={setSearchQuery}
               onBuscar={() => handleSearch()}
               onLimpar={() => {
+                ultimaBusca.current++;
+                setIsSearching(false);
                 setSearchQuery("");
                 setSearchResults([]);
               }}

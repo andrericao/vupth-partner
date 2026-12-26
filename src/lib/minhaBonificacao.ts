@@ -219,9 +219,9 @@ export function bonificacaoDoServidor(b: BonusDoServidor, agora: Date = new Date
 }
 
 /** A conta pronta do servidor; sem a rota no ar, a montada aqui com os premios. */
-export async function buscarBonificacao(comBalanco: boolean, periodo: Periodo): Promise<Bonificacao> {
+export async function buscarBonificacao(comBalanco: boolean, periodo: Periodo, hoje?: Date): Promise<Bonificacao> {
   const pronta = await api
-    .get<BonusDoServidor>("/referrals/me/bonus", { params: datasDoPeriodo(periodo) })
+    .get<BonusDoServidor>("/referrals/me/bonus", { params: datasDoPeriodo(periodo, hoje) })
     .then((r) => (r.data?.open == null ? null : bonificacaoDoServidor(r.data)))
     .catch(() => null);
   return pronta ?? montarDosPremios(comBalanco);

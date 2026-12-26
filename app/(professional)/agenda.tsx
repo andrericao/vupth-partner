@@ -3,6 +3,8 @@ import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { EditorDeHorarios } from "@components/EditorDeHorarios";
 import { AbrirAgenda } from "@components/AbrirAgenda";
+import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
+import { hojeDaLoja } from "@lib/fusoDaLoja";
 import { useProfessionalStore } from "@store/professional.store";
 import {
   buscarAgenda,
@@ -20,6 +22,7 @@ import { semanaDosProximosDias } from "@lib/horarioSemanal";
 export default function AgendaScreen() {
   const professional = useProfessionalStore((s) => s.professional);
   const id = professional?.id ?? null;
+  const { fuso } = useFusoDaLoja();
 
   return (
     <KeyboardAvoidingView
@@ -39,7 +42,7 @@ export default function AgendaScreen() {
             onBack={() => router.navigate("/(professional)/settings" as any)}
           />
           <View className="mt-4 mb-6">
-            <AbrirAgenda />
+            <AbrirAgenda hoje={hojeDaLoja(fuso)} />
           </View>
           <EditorDeHorarios
             chave={id}

@@ -21,7 +21,7 @@ import { QuantoCobrarCard, MOSTRAR_QUANTO_COBRAR } from "@components/QuantoCobra
 import { PendenciasDoRelatorio } from "@components/PendenciasDoRelatorio";
 import { CartaoDoSaldo } from "@components/CartaoDoSaldo";
 import { CHAVE_SALDO } from "@lib/saldo";
-import { dataEHoraComFuso } from "@lib/fusoDaLoja";
+import { dataEHoraComFuso, hojeDaLoja } from "@lib/fusoDaLoja";
 import { ComposicaoDosCortes } from "@components/ComposicaoDosCortes";
 import { PagamentosPendentes } from "@components/PagamentosPendentes";
 import { PremiosPendentes } from "@components/PremiosPendentes";
@@ -68,7 +68,15 @@ import {
   voceRecebeDaConta,
   type Composicao,
 } from "@lib/composicao";
-import { recebidoDoRelatorio } from "@lib/pendenciasDoRelatorio";
+import {
+  aReceberDoPeriodo,
+  clientesPagaram,
+  foiRecebido,
+  fraseAReceber,
+  parcelasRecebidas,
+  recebidoDoRelatorio,
+} from "@lib/recebidoDoPeriodo";
+import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { paramsDoHistorico, rotuloDoFiltroSemStatus, pertoDoFim } from "@lib/historicoDoPeriodo";
 
 // "MEU DIA" (2026-07-22) — unifica as antigas telas Relatorios + Atendimentos,
@@ -233,18 +241,32 @@ function Numero({
   valor,
   tamanho = "text-xxl",
   destaque = false,
+  testID,
 }: {
   rotulo: string;
   valor: string | number;
   tamanho?: string;
   destaque?: boolean;
+  testID?: string;
 }) {
   return (
-    <View className={`flex-1 p-4 rounded-card ${destaque ? "bg-vupth-green" : "bg-vupth-surface"}`}>
+    <View testID={testID} className={`flex-1 p-4 rounded-card ${destaque ? "bg-vupth-green" : "bg-vupth-surface"}`}>
       <Text className={`font-body text-sm ${destaque ? "text-vupth-onGreen" : "text-vupth-textSecondary"}`}>
         {rotulo}
       </Text>
       <Text className={`font-heading ${tamanho} ${destaque ? "text-vupth-onGreen" : "text-vupth-textPrimary"}`}>{valor}</Text>
+    </View>
+  );
+}
+
+/** O que nao carregou, com o caminho para tentar de novo. */
+function AvisoDeFalha({ texto, onTentar }: { texto: string; onTentar: () => void }) {
+  return (
+    <View className="bg-vupth-warning p-4 rounded-card mt-2">
+      <Text className="font-body text-vupth-onAccentPeach text-center">{texto}</Text>
+      <Pressable onPress={onTentar} accessibilityRole="button" className="mt-2 active:opacity-70">
+        <Text className="font-body text-sm text-vupth-onAccentPeach text-center">Tentar novamente</Text>
+      </Pressable>
     </View>
   );
 }
@@ -256,7 +278,10 @@ export default function MyDayScreen() {
 
   const professional = useProfessionalStore((s) => s.professional);
   const queryClient = useQueryClient();
-  const { itens: pagamentos, aguardando } = usePagamentosPendentes(!!professional?.id);
+  const { data } = useQueuePolling(professional?.establishment_id ?? null);
+  // fuso-da-loja (DEC-519): Hoje, Semana e Mês contam do dia da loja.
+  const hoje = useHojeDaLoja("profissional");
+  const { itens: pagamentos, aguardando, lido: pagamentosLidos, erro: erroDosPagamentos } = usePagamentosPendentes(!!professional?.id);
   // dividas-e-pendentes-no-relatorio: as abas do topo; a divida com o app fica no Balanco (DEC-410).
   const [aba, setAba] = useState<AbaDoRelatorio>("historico");
   // PAR-6: na duvida, vale como desligado (Recursos do app): as taxas aparecem riscadas.
@@ -276,33 +301,7 @@ export default function MyDayScreen() {
   // Pendentes com filtros (opcao a do Andre): por tipo e por periodo do corte.
   const [tipoPend, setTipoPend] = useState<TipoDePendente>("TODOS");
   const [periodoPend, setPeriodoPend] = useState<PeriodoDePendente>("TUDO");
-  const pendFiltrados = filtrarPendentes({ pagamentos, premios: premiosAbertos }, tipoPend, periodoPend);
-  const recebi = async (attendanceId: string, jaConfirmou = false) => {
-    const p = pagamentos.find((x) => x.attendance_id === attendanceId);
-    const ok =
-      jaConfirmou ||
-      (await confirmar({
-        titulo: "Recebeu o pagamento?",
-        mensagem: `Confirme que ${p?.client_name ?? "o cliente"} pagou ${formatarReais(p?.amount ?? 0)}.`,
-        confirmar: "Recebi",
-      }));
-    if (!ok) return;
-    const valorRecebido = await perguntarValorRecebido(attendanceId);
-    try {
-      await confirmarRecebimento(attendanceId, valorRecebido);
-      await queryClient.invalidateQueries({ queryKey: ["pending-payments"] });
-    } catch (error: any) {
-      Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível confirmar o pagamento."));
-    }
-  };
-  const recusar = async (attendanceId: string) => {
-    try {
-      await recusarRecebimento(attendanceId);
-      await queryClient.invalidateQueries({ queryKey: ["pending-payments"] });
-    } catch (error: any) {
-      Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível recusar o pagamento."));
-    }
-  };
+  const pendFiltrados = filtrarPendentes({ pagamentos, premios: premiosAbertos }, tipoPend, periodoPend, hoje(), data?.time_zone);
   const isFocused = useIsFocused();
   const fetchMyReport = useProfessionalStore((s) => s.fetchMyReport);
   // explicar-o-relatorio (PAR-18): a divisao de cada atendimento vem do servico cadastrado.
@@ -315,22 +314,23 @@ export default function MyDayScreen() {
   }, []);
   const history = useAttendanceStore((s) => s.history);
   const fetchHistoryPage = useAttendanceStore((s) => s.fetchHistoryPage);
-  const { data } = useQueuePolling(professional?.establishment_id ?? null);
 
   const [period, setPeriod] = useState<Period>("day");
   // "Ver o dia" do premio: o Historico de um dia escolhido (null = os periodos de sempre).
   const [diaEscolhido, setDiaEscolhido] = useState<Date | null>(null);
+  const diaDoPeriodo = diaEscolhido ?? hoje();
   // O resumo de cada periodo fica guardado: voltar a aba pinta o numero na
   // hora e atualiza por tras (fila do partner, 25/09).
   const {
     dados: report,
     carregando: reportLoading,
+    erro: reportError,
     recarregar: loadReport,
-  } = useRelatorioDoPeriodo("profissional", professional?.id, period, fetchMyReport, diaEscolhido);
+  } = useRelatorioDoPeriodo("profissional", professional?.id, period, fetchMyReport, diaDoPeriodo);
   // dados-da-fila-no-relatorio (DEC-310): rota separada, mesmo periodo.
-  const { dados: dadosDaFila } = useRelatorioDoPeriodo("fila", professional?.id, period, buscarDadosDaFila, diaEscolhido);
+  const { dados: dadosDaFila } = useRelatorioDoPeriodo("fila", professional?.id, period, buscarDadosDaFila, diaDoPeriodo);
   // historico-de-dividas (DEC-348): as dividas e abatimentos do mesmo periodo.
-  const { dados: historicoDaDivida } = useRelatorioDoPeriodo("dividas", professional?.id, period, buscarHistoricoDaDivida, diaEscolhido);
+  const { dados: historicoDaDivida } = useRelatorioDoPeriodo("dividas", professional?.id, period, buscarHistoricoDaDivida, diaDoPeriodo);
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -352,23 +352,25 @@ export default function MyDayScreen() {
     return comTaxasRiscadas(doServidor, doApp, taxasAtivas) ?? doApp;
   };
   const contaDoPeriodo = comTaxasRiscadas(
-    contaDoServidor(report?.parcels_total),
+    contaDoServidor(parcelasRecebidas(report)),
     historyLoaded && !temMais && (filter === "ALL" || filter === "FINISHED")
       ? somaDasContas(
           history
-            .filter((h) => h.status === "FINISHED")
+            .filter((h) => h.status === "FINISHED" && foiRecebido(report, h.id))
             .map(contaDoItem)
         )
       : null,
     taxasAtivas
   );
+  const aReceber = aReceberDoPeriodo(report);
   const precoAntigo =
     contaDoPeriodo?.estimados ??
     (report?.attendancesWithoutSplit ? servicosComPrecoAntigo(myServices) : []);
 
   const myProfessional = data?.professionals?.find((p) => p.id === professional?.id);
-  const queueCount = myProfessional?.queue_count ?? 0;
-  const waitMinutes = myProfessional?.estimated_wait_minutes ?? 0;
+  // Fila ainda nao lida nao e fila vazia.
+  const queueCount = data ? (myProfessional?.queue_count ?? 0) : "—";
+  const espera = data ? `${myProfessional?.estimated_wait_minutes ?? 0} min` : "—";
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const loadHistory = useCallback(async () => {
@@ -378,7 +380,7 @@ export default function MyDayScreen() {
     let velha = false;
     try {
       const r = await fetchHistoryPage(
-        paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
+        paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? hoje()),
         0
       );
       velha = !!r.velha;
@@ -391,7 +393,7 @@ export default function MyDayScreen() {
     } finally {
       if (!velha) setHistoryLoading(false);
     }
-  }, [professional?.id, filter, period, diaEscolhido, fetchHistoryPage]);
+  }, [professional?.id, filter, period, diaEscolhido, fetchHistoryPage, hoje]);
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const carregarMais = useCallback(async () => {
@@ -400,7 +402,7 @@ export default function MyDayScreen() {
     try {
       const proxima = pagina + 1;
       const { hasNext, velha } = await fetchHistoryPage(
-        paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? undefined),
+        paramsDoHistorico(professional.id, filter, period, diaEscolhido ?? hoje()),
         proxima
       );
       if (velha) return;
@@ -411,8 +413,41 @@ export default function MyDayScreen() {
     } finally {
       setCarregandoMais(false);
     }
-  }, [professional?.id, temMais, carregandoMais, historyLoading, pagina, filter, period, diaEscolhido, fetchHistoryPage]);
+  }, [professional?.id, temMais, carregandoMais, historyLoading, pagina, filter, period, diaEscolhido, fetchHistoryPage, hoje]);
 
+  // O pagamento muda o que foi recebido: relatorio, saldo e historico releem junto (DEC-531).
+  const relerPagamentos = async () => {
+    void queryClient.invalidateQueries({ queryKey: ["relatorio"] });
+    void queryClient.invalidateQueries({ queryKey: [CHAVE_SALDO] });
+    void loadHistory();
+    await queryClient.invalidateQueries({ queryKey: ["pending-payments"] });
+  };
+  const recebi = async (attendanceId: string, jaConfirmou = false) => {
+    const p = pagamentos.find((x) => x.attendance_id === attendanceId);
+    const ok =
+      jaConfirmou ||
+      (await confirmar({
+        titulo: "Recebeu o pagamento?",
+        mensagem: `Confirme que ${p?.client_name ?? "o cliente"} pagou ${formatarReais(p?.amount ?? 0)}.`,
+        confirmar: "Recebi",
+      }));
+    if (!ok) return;
+    const valorRecebido = await perguntarValorRecebido(attendanceId);
+    try {
+      await confirmarRecebimento(attendanceId, valorRecebido);
+      await relerPagamentos();
+    } catch (error: any) {
+      Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível confirmar o pagamento."));
+    }
+  };
+  const recusar = async (attendanceId: string) => {
+    try {
+      await recusarRecebimento(attendanceId);
+      await relerPagamentos();
+    } catch (error: any) {
+      Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível recusar o pagamento."));
+    }
+  };
   const aoRolar = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     pilula.onScroll(e);
     if (pertoDoFim(e.nativeEvent)) carregarMais();
@@ -432,7 +467,12 @@ export default function MyDayScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([loadReport(), loadHistory(), queryClient.invalidateQueries({ queryKey: [CHAVE_SALDO] })]);
+    await Promise.all([
+      loadReport(),
+      loadHistory(),
+      queryClient.invalidateQueries({ queryKey: [CHAVE_SALDO] }),
+      queryClient.invalidateQueries({ queryKey: ["pending-payments"] }),
+    ]);
     setRefreshing(false);
   }, [loadReport, loadHistory, queryClient]);
 
@@ -508,7 +548,13 @@ export default function MyDayScreen() {
                 </View>
               </View>
               <PagamentosPendentes itens={pendFiltrados.pagamentos} onRecebi={recebi} onRecusar={recusar} gateway={gateway} />
-              {pendFiltrados.pagamentos.length === 0 && pendFiltrados.premios.length === 0 && (
+              {erroDosPagamentos && (
+                <AvisoDeFalha
+                  texto={erroDosPagamentos}
+                  onTentar={() => void queryClient.invalidateQueries({ queryKey: ["pending-payments"] })}
+                />
+              )}
+              {pagamentosLidos && pendFiltrados.pagamentos.length === 0 && pendFiltrados.premios.length === 0 && (
                 <Text testID="pendentes-vazio" className="font-body text-sm text-vupth-textSecondary mt-4">
                   {tipoPend === "TODOS" && periodoPend === "TUDO" ? "Nenhum pagamento pendente." : "Nada pendente neste filtro."}
                 </Text>
@@ -516,7 +562,7 @@ export default function MyDayScreen() {
               <PremiosPendentes
                 itens={pendFiltrados.premios}
                 onVerDia={(iso) => {
-                  setDiaEscolhido(new Date(iso));
+                  setDiaEscolhido(hojeDaLoja(data?.time_zone, new Date(iso)));
                   setPeriod("day");
                   setAba("historico");
                 }}
@@ -549,7 +595,7 @@ export default function MyDayScreen() {
               ) : null}
             </View>
 
-            <ExpedienteCard periodo={period} workdays={report?.workdays} />
+            <ExpedienteCard periodo={period} workdays={report?.workdays} fuso={data?.time_zone} />
             {/* ocultar-quanto-cobrar-relatorios (Andre, 24/10): so esconder; o codigo fica. */}
             {MOSTRAR_QUANTO_COBRAR && <QuantoCobrarCard />}
 
@@ -558,7 +604,7 @@ export default function MyDayScreen() {
             {period === "day" && !diaEscolhido && (
               <View className="flex-row gap-3 mb-4">
                 <Numero rotulo="Na fila agora" valor={queueCount} />
-                <Numero rotulo="Espera estimada" valor={`${waitMinutes} min`} />
+                <Numero rotulo="Espera estimada" valor={espera} />
               </View>
             )}
 
@@ -566,6 +612,9 @@ export default function MyDayScreen() {
               <View className="mt-2">
                 <SkeletonList count={2} />
               </View>
+            ) : reportError ? (
+              // Sem o relatorio, zero nao e resposta: diz que nao carregou.
+              <AvisoDeFalha texto={reportError} onTentar={() => void loadReport()} />
             ) : (
               <View className="gap-3">
                 {/* [marca-vupth] Receita e o card-heroi (brandGreen, primeira
@@ -576,14 +625,30 @@ export default function MyDayScreen() {
                     total, como antes. Rotulos a validar com o Design. */}
                 <View className="flex-row gap-3">
                   <Numero
-                    rotulo={contaDoPeriodo || report?.netRevenue != null ? "Você recebeu" : "Receita"}
+                    testID={aReceber?.nadaRecebido ? "relatorio-a-receber" : "relatorio-voce-recebeu"}
+                    rotulo={
+                      aReceber?.nadaRecebido
+                        ? "A receber"
+                        : contaDoPeriodo || report?.netRevenue != null
+                          ? "Você recebeu"
+                          : "Receita"
+                    }
                     valor={formatarReais(
-                      contaDoPeriodo ? voceRecebeDaConta(contaDoPeriodo, taxasAtivas) : recebidoDoRelatorio(report)
+                      aReceber?.nadaRecebido
+                        ? aReceber.valor
+                        : contaDoPeriodo
+                          ? voceRecebeDaConta(contaDoPeriodo, taxasAtivas)
+                          : recebidoDoRelatorio(report)
                     )}
                     destaque
                   />
                   <Numero rotulo="Atendimentos" valor={report?.totalAttendances ?? 0} />
                 </View>
+                {aReceber && !aReceber.nadaRecebido && (
+                  <Text testID="relatorio-a-receber" className="font-body text-sm text-vupth-textSecondary">
+                    {fraseAReceber(formatarReais(aReceber.valor), aReceber.quantos)}
+                  </Text>
+                )}
 
                 <View className="flex-row gap-3">
                   <Numero
@@ -598,19 +663,19 @@ export default function MyDayScreen() {
                   />
                 </View>
 
-                {contaDoPeriodo ? (
+                {aReceber?.nadaRecebido ? null : contaDoPeriodo ? (
                   <SecaoRecolhivel testID="conta-do-periodo-secao" titulo="A conta do período">
                     <ContaDoAtendimento conta={contaDoPeriodo} taxasAtivas={taxasAtivas} testID="conta-do-periodo" />
                   </SecaoRecolhivel>
                 ) : (
                   report?.netRevenue != null && (
                     <Text className="font-body text-xs text-vupth-textSecondary">
-                      {`Clientes pagaram ${formatarReais(Number(report?.totalRevenue ?? 0))}. A conta linha a linha está no fim do histórico.`}
+                      {`Clientes pagaram ${formatarReais(clientesPagaram(report))}. A conta linha a linha está no fim do histórico.`}
                     </Text>
                   )
                 )}
-                <PendenciasDoRelatorio report={report} taxasAtivas={taxasAtivas} />
-                <ComposicaoDosCortes report={report} />
+                <PendenciasDoRelatorio report={report} taxasAtivas={taxasAtivas} fuso={data?.time_zone} />
+                <ComposicaoDosCortes report={report} fuso={data?.time_zone} />
                 <NaoRealizadosCard naoRealizados={report?.notRealized} concluidosComAtraso={report?.finishedLate} />
                 <DadosDaFilaCard dados={dadosDaFila} />
                 <HistoricoDeDividas historico={historicoDaDivida} />
@@ -650,14 +715,7 @@ export default function MyDayScreen() {
               </View>
             )}
 
-            {historyError && (
-              <View className="bg-vupth-warning p-4 rounded-card mt-2">
-                <Text className="font-body text-vupth-onAccentPeach text-center">{historyError}</Text>
-                <Pressable onPress={loadHistory} accessibilityRole="button" className="mt-2 active:opacity-70">
-                  <Text className="font-body text-sm text-vupth-onAccentPeach text-center">Tentar novamente</Text>
-                </Pressable>
-              </View>
-            )}
+            {historyError && <AvisoDeFalha texto={historyError} onTentar={() => void loadHistory()} />}
 
             {!historyLoading && historyLoaded && !historyError && history.length === 0 && (
               <Text className="font-body text-vupth-textSecondary text-center mt-6">

@@ -5,6 +5,7 @@ import { SaldoDoProfissional } from "../SaldoDoProfissional";
 import { buscarExtrato, buscarSaldo } from "@lib/saldo";
 import { useReceitaStore } from "@store/receita.store";
 import { buscarDivida } from "@lib/dividaPorFora";
+import { hojeDaLoja } from "@lib/fusoDaLoja";
 
 jest.mock("@lib/saldo", () => ({
   ...jest.requireActual("@lib/saldo"),
@@ -59,10 +60,10 @@ describe("SaldoDoProfissional (DEC-399)", () => {
     expect(getByText("− R$ 5,00")).toBeTruthy();
     expect(getByText("Extrato")).toBeTruthy();
     expect(getByText("Balanço")).toBeTruthy();
-    expect(buscarSaldo).toHaveBeenCalledWith("30dias", null);
+    expect(buscarSaldo).toHaveBeenCalledWith("30dias", null, hojeDaLoja(null));
     fireEvent.press(getByTestId("saldo-origem-BONUS"));
-    await waitFor(() => expect(buscarSaldo).toHaveBeenLastCalledWith("30dias", "BONUS"));
-    await waitFor(() => expect(buscarExtrato).toHaveBeenLastCalledWith("30dias", "BONUS", 0));
+    await waitFor(() => expect(buscarSaldo).toHaveBeenLastCalledWith("30dias", "BONUS", hojeDaLoja(null)));
+    await waitFor(() => expect(buscarExtrato).toHaveBeenLastCalledWith("30dias", "BONUS", 0, hojeDaLoja(null)));
   });
 
   it("DEC-478: os quatro periodos a vista; tocar troca", async () => {
@@ -70,8 +71,8 @@ describe("SaldoDoProfissional (DEC-399)", () => {
     await findByText("R$ 1.280,00");
     for (const texto of ["Hoje", "7 dias", "30 dias", "60 dias"]) expect(getByText(texto)).toBeTruthy();
     fireEvent.press(getByTestId("periodo-aba-60dias"));
-    await waitFor(() => expect(buscarSaldo).toHaveBeenLastCalledWith("60dias", null));
-    await waitFor(() => expect(buscarExtrato).toHaveBeenLastCalledWith("60dias", null, 0));
+    await waitFor(() => expect(buscarSaldo).toHaveBeenLastCalledWith("60dias", null, hojeDaLoja(null)));
+    await waitFor(() => expect(buscarExtrato).toHaveBeenLastCalledWith("60dias", null, 0, hojeDaLoja(null)));
   });
 
   it("a linha com as partes abre o detalhe; a que nao tem partes nao abre", async () => {
@@ -155,7 +156,7 @@ describe("SaldoDoProfissional (DEC-399)", () => {
     const { findByTestId, findByText } = comQuery(<SaldoDoProfissional />);
     fireEvent.press(await findByTestId("saldo-ver-mais"));
     expect(await findByText("Corte · Pedro")).toBeTruthy();
-    expect(buscarExtrato).toHaveBeenLastCalledWith("30dias", null, 1);
+    expect(buscarExtrato).toHaveBeenLastCalledWith("30dias", null, 1, hojeDaLoja(null));
   });
 
   it("erro do servidor: avisa", async () => {
