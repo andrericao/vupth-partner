@@ -206,7 +206,7 @@ describe("Fila: deixar agindo", () => {
     await abrir();
     fireEvent.press(screen.getByTestId("cadeira-a1"));
     expect(screen.queryByLabelText("Opções de Caio")).toBeNull();
-    expect(screen.getByText("0 min")).toBeTruthy();
+    expect(screen.getByTestId("trilha-falta")).toHaveTextContent("0 min"); // a cadeira mostra o mesmo tempo
     depoisDoPatch({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 1), paused_attendance: { ...caio, status: "PAUSED" }, processing_list: [] });
     fireEvent.press(screen.getByTestId("trilha-pausar"));
     expect(await screen.findByText("O tempo de Caio parou.")).toBeTruthy();
