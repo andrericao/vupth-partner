@@ -7,11 +7,14 @@ import path from "path";
 // num repositorio de mentira, com um EAS de mentira (nada vai ao Expo).
 const SCRIPT = path.resolve(__dirname, "../../../tools/ota-teste.sh");
 
+// Sem GIT_DIR e afins (o pre-push os exporta): o git daqui so pode mexer no repositorio de mentira.
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) as NodeJS.ProcessEnv;
+
 type Cena = { raiz: string; eas: string; marcas: string };
 
 function montar(): Cena {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "ota-teste-"));
-  const sh = (c: string, cwd = base) => execSync(c, { cwd, stdio: "pipe" });
+  const sh = (c: string, cwd = base) => execSync(c, { cwd, env, stdio: "pipe" });
   const git = "git -c user.email=t@t -c user.name=t";
   sh("git init -q --bare -b dev origem.git");
   sh("git clone -q origem.git repo");
@@ -26,7 +29,7 @@ function montar(): Cena {
 }
 
 const rodar = (c: Cena, args: string[] = []) =>
-  spawnSync("bash", [SCRIPT, ...args], { encoding: "utf8", env: { ...process.env, RAIZ: c.raiz, EAS: c.eas } });
+  spawnSync("bash", [SCRIPT, ...args], { encoding: "utf8", env: { ...env, RAIZ: c.raiz, EAS: c.eas } });
 const marcas = (c: Cena) => (fs.existsSync(c.marcas) ? fs.readFileSync(c.marcas, "utf8") : "");
 
 describe("tools/ota-teste.sh", () => {
@@ -38,7 +41,7 @@ describe("tools/ota-teste.sh", () => {
 
   it("recusa fora de uma branch de item", () => {
     const c = montar();
-    execSync("git switch -q dev", { cwd: c.raiz });
+    execSync("git switch -q dev", { cwd: c.raiz, env });
     const r = rodar(c);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("branch de um item");
@@ -57,6 +60,7 @@ describe("tools/ota-teste.sh", () => {
     const git = "git -c user.email=t@t -c user.name=t";
     execSync(`git switch -q dev && ${git} commit -q --allow-empty -m nova && git push -q origin dev && git switch -q feat/item`, {
       cwd: c.raiz,
+      env,
       stdio: "pipe",
     });
     const r = rodar(c);
