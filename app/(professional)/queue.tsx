@@ -69,7 +69,7 @@ import { finalizarAtendimento } from "@lib/finalizar";
 import { motivoDoBloqueio, type AcaoDoAtendimento } from "@lib/motivoDoBloqueio";
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
 import { useDiaFechado } from "@hooks/useDiaFechado";
-import { useLiberarAgenda } from "@hooks/useLiberarAgenda";
+import { useAgendaLiberada } from "@hooks/useAgendaLiberada";
 import { fechaFilaAoSair, fechouALojaJunto, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
@@ -534,7 +534,7 @@ export default function ProfessionalQueueScreen() {
   // DS3 (c) — a fila aceita gente nova? Ausente => aceitando.
   const aceitandoNovos = professional?.accepting_new ?? true;
   const podeTrabalhar = useDiaFechado("queue");
-  const agenda = useLiberarAgenda();
+  const agenda = useAgendaLiberada();
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const aplicarAceitando = async (valor: boolean) => {
@@ -1140,11 +1140,13 @@ export default function ProfessionalQueueScreen() {
                   icon={<UserPlus size={16} color={cores.textPrimary} />}
                 />
               </View>
-              <AceitandoNovos
-                aceitando={agenda ? agenda.liberada : aceitandoNovos}
-                soAgenda={!!agenda}
-                onToggle={agenda ? agenda.alternar : alternarAceitando}
-              />
+              {agenda?.liberada !== null && (
+                <AceitandoNovos
+                  aceitando={agenda?.liberada ?? aceitandoNovos}
+                  soAgenda={!!agenda}
+                  onToggle={agenda ? agenda.alternar : alternarAceitando}
+                />
+              )}
             </View>
           )}
 
