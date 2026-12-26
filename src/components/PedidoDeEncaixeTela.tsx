@@ -169,13 +169,20 @@ export function ModalDeContraproposta({
 export function PedidoDeEncaixeTela({
   pedido,
   aoResponder,
+  antesDeAceitar,
   aceitar = aceitarEncaixe,
   recusar = recusarEncaixe,
   contrapor = contraporEncaixe,
   apoio = apoioDoEncaixe,
   confirmarImpl = confirmar,
   fuso,
-}: { pedido: PedidoDeEncaixe; aoResponder: (p: PedidoDeEncaixe) => void; fuso?: string | null } & Acoes) {
+}: {
+  pedido: PedidoDeEncaixe;
+  aoResponder: (p: PedidoDeEncaixe) => void;
+  /** Falso = ele desistiu na confirmacao de abrir a loja (DEC-587). */
+  antesDeAceitar?: () => Promise<boolean>;
+  fuso?: string | null;
+} & Acoes) {
   const [ajuda, setAjuda] = useState<ApoioDoEncaixe | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -214,6 +221,7 @@ export function PedidoDeEncaixeTela({
       });
       if (!ok) return;
     }
+    if (antesDeAceitar && !(await antesDeAceitar())) return;
     await rodar(() => aceitar(pedido.id));
   };
 

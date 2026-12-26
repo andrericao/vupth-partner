@@ -1,5 +1,5 @@
 import { memo, useState, useCallback, useEffect, useRef } from "react";
-import { aberturaEscondida, useConfirmarAbertura } from "@hooks/useConfirmarAbertura";
+import { useConfirmarAbertura, type RespostaDaAbertura } from "@hooks/useConfirmarAbertura";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { Avatar } from "@components/Avatar";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
@@ -602,13 +602,13 @@ export default function ProfessionalQueueScreen() {
   // ⚠️ Isto e regra de PRODUTO resolvida no cliente. O certo e o backend
   // derivar "atendendo => trabalhando", porque o app nao e o unico caminho ate
   // um atendimento. Registrado pro Andre; ate la fica aqui.
-  const garantirTrabalhando = async () => {
+  const garantirTrabalhando = async (resposta: RespostaDaAbertura) => {
     if (professional?.work_status === "WORKING") return;
     const abertaAntes = data?.open_status === "OPEN";
     try {
       await updateMyStatus("WORKING");
       const fresh = await refetch();
-      const aviso = (await aberturaEscondida()) ? null : avisoDeLoja("trabalhando", abertaAntes, fresh.data?.open_status === "OPEN");
+      const aviso = resposta !== "seguir" ? null : avisoDeLoja("trabalhando", abertaAntes, fresh.data?.open_status === "OPEN");
       if (aviso) Alert.alert(aviso.titulo, aviso.texto);
     } catch {
       // O atendimento ja comecou; o status se resolve no proximo toque da
@@ -748,8 +748,12 @@ export default function ProfessionalQueueScreen() {
   // alguem fora de ordem). `advance` = o escolhido nao e o 1o da fila.
   const startClient = async (att: AttendanceInQueue, advance: boolean) => {
     const runningName = currentAttendance?.clientName;
-    const doStart = () =>
-      handleAction(async () => {
+    const doStart = async () => {
+      // Comecar estando "Fora" abre a loja: a mesma pergunta, antes de mexer em qualquer atendimento (DEC-587).
+      const resposta =
+        statusAtual === "indisponivel" ? await abertura.perguntar(data?.open_status === "OPEN", data?.time_zone) : "seguir";
+      if (resposta === "parar") return;
+      await handleAction(async () => {
         if (currentAttendance) {
           const atual = currentAttendance.id;
           if (!(await agirNoAtendimento("finalizar", atual, () => finalizarComPagamento(atual)))) return;
@@ -771,8 +775,9 @@ export default function ProfessionalQueueScreen() {
         // Silencioso de proposito, menos quando muda a loja: quem tocou em
         // "Iniciar" pediu pra atender, nao pra ver um aviso de status. Falhar
         // aqui nao derruba o atendimento, que ja comecou.
-        await garantirTrabalhando();
+        await garantirTrabalhando(resposta);
       });
+    };
 
     // Inicio direto (sem confirmacao) so quando e o 1o da fila E ninguem esta em
     // atendimento. Nos demais casos confirma (vai finalizar o atual e/ou furar a fila).

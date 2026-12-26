@@ -15,7 +15,7 @@ const OCULTO = "confirmar_abertura_oculto";
 const ESPERA_MS = 3000;
 
 /** "Nao ver mais" vale tambem para o "Loja aberta" de quem comeca primeiro (DEC-584). */
-export async function aberturaEscondida(): Promise<boolean> {
+async function aberturaEscondida(): Promise<boolean> {
   try {
     return (await SecureStore.getItemAsync(OCULTO)) === "1";
   } catch {

@@ -92,6 +92,18 @@ describe("PedidoDeEncaixeTela (telas 2 e 3)", () => {
     expect(r.queryByTestId("encaixe-passa-do-fechamento")).toBeNull();
   });
 
+  it("antes de aceitar: \"Agora não\" na abertura da loja deixa o pedido como está (DEC-587)", async () => {
+    const antesDeAceitar = jest.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const { r, aceitar, aoResponder } = montar({ antesDeAceitar });
+    await r.findByTestId("encaixe-apoio");
+    fireEvent.press(r.getByTestId("encaixe-aceitar"));
+    await waitFor(() => expect(antesDeAceitar).toHaveBeenCalledTimes(1));
+    expect(aceitar).not.toHaveBeenCalled();
+    fireEvent.press(r.getByTestId("encaixe-aceitar"));
+    await waitFor(() => expect(aoResponder).toHaveBeenCalledTimes(1));
+    expect(aceitar).toHaveBeenCalledWith("f1");
+  });
+
   it("Aceitar responde e devolve o pedido aceito", async () => {
     const { r, aceitar, aoResponder, confirmarImpl } = montar();
     await r.findByTestId("encaixe-apoio");

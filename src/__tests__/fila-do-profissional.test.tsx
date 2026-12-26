@@ -5,6 +5,7 @@ import { router } from "expo-router";
 
 import ProfessionalQueueScreen from "../../app/(professional)/queue";
 import { api } from "@lib/api";
+import { buscarAgendaAberta } from "@lib/agendaAberta";
 import { avisar, confirmar } from "@lib/confirmar";
 import { confirmarComArtigo } from "@lib/confirmarComArtigo";
 import { confirmarRecebimento, perguntarPagamento } from "@lib/pagamento";
@@ -41,6 +42,7 @@ jest.mock("@hooks/useQueuePolling", () => ({
 }));
 jest.mock("@hooks/useLembreteDaAgenda", () => ({ useLembreteDaAgenda: jest.fn() }));
 jest.mock("@lib/confirmar", () => ({ ...jest.requireActual("@lib/confirmar"), confirmar: jest.fn(), avisar: jest.fn() }));
+jest.mock("@lib/agendaAberta", () => ({ ...jest.requireActual("@lib/agendaAberta"), buscarAgendaAberta: jest.fn() }));
 jest.mock("@lib/confirmarComArtigo", () => ({ confirmarComArtigo: jest.fn() }));
 jest.mock("@lib/pagamento", () => ({ perguntarPagamento: jest.fn(), confirmarRecebimento: jest.fn() }));
 jest.mock("@lib/bonificacao", () => ({
@@ -137,6 +139,7 @@ beforeEach(() => {
   });
   rede.patch.mockResolvedValue({ data: {} });
   rede.delete.mockResolvedValue({ data: {} });
+  (buscarAgendaAberta as jest.Mock).mockResolvedValue([]);
   perguntar.mockResolvedValue(true);
   perguntarComArtigo.mockResolvedValue(true);
   pagamento.mockResolvedValue(undefined);
@@ -222,6 +225,28 @@ describe("Fila: iniciar e adiantar", () => {
     fireEvent.press(screen.getByText("Iniciar próximo"));
     await waitFor(() => expect(alerta).toHaveBeenCalledWith("Loja aberta", expect.any(String)));
     expect(mudarStatus).toHaveBeenCalledWith("WORKING");
+  });
+
+  it("Fora, em dia ainda não liberado: pergunta antes; “Agora não” não mexe em ninguém, e Continuar inicia sem “Loja aberta” (DEC-587)", async () => {
+    mockLoja = "CLOSED";
+    profissional({ work_status: "OFF" });
+    servidor({ waiting_list: [cliente("a1", "Bia")] });
+    (buscarAgendaAberta as jest.Mock).mockResolvedValue([{ date: "2026-12-26", closed: false, agendaReleased: false }]);
+    mudarStatus.mockImplementation(async () => {
+      mockLoja = "OPEN";
+    });
+    await abrir();
+    fireEvent.press(screen.getByText("Iniciar próximo"));
+    fireEvent.press(await screen.findByTestId("abertura-agora-nao"));
+    await act(async () => undefined);
+    expect(chamadas()).toEqual([]);
+    expect(mudarStatus).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByText("Iniciar próximo"));
+    fireEvent.press(await screen.findByTestId("abertura-continuar"));
+    await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith("WORKING"));
+    expect(chamadas()).toEqual(["/attendances/a1/start"]);
+    expect(alerta).not.toHaveBeenCalled();
   });
 
   it("o servidor recusou o início: mostra o erro e não muda o status", async () => {
