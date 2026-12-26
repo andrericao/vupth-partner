@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useProfessionalStore } from "@store/professional.store";
 import { useAttendanceStore } from "@store/attendance.store";
-import { activeCutRequests } from "@lib/cutRequests";
+import { usePedidosValidos } from "@hooks/usePedidosValidos";
 import type { CutRequestResponse } from "@lib/types";
 
 /**
@@ -35,22 +34,13 @@ export function usePendingCutRequests(): {
   const profId = professional?.id;
   const establishmentId = professional?.establishment_id ?? null;
 
-  // Relogio ancorado em estado: `Date.now()` no render e impuro
-  // (react-hooks/purity). Atualiza no callback do fetch — granularidade de
-  // sobra p/ um TTL de 5min.
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  const { data } = useQuery({
+  const { data, dataUpdatedAt } = useQuery({
     queryKey: ["cut-requests", profId],
-    queryFn: async () => {
-      const list = await fetchCutRequests();
-      setNowMs(Date.now()); // callback de sistema externo: permitido
-      return list;
-    },
+    queryFn: () => fetchCutRequests(),
     enabled: !!profId && !!establishmentId,
     refetchInterval: 30000,
   });
 
-  const pending = activeCutRequests(data, nowMs);
+  const { pending, nowMs } = usePedidosValidos(data, dataUpdatedAt);
   return { count: pending.length, pending, nowMs };
 }

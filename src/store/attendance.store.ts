@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { CorpoDoInicio } from "@lib/codigoDeInicio";
 import { PAGINA_DO_HISTORICO } from "@lib/tetoDeBusca";
 import { api } from "@lib/api";
+import { medir } from "@lib/medicao";
 import { atendimentoDaResposta } from "@lib/atendimentoAtual";
 import type {
   AttendanceInProgress,
@@ -61,6 +62,7 @@ type AttendanceState = {
   /** O servidor disse que este atendimento nao esta mais em curso: a rede local o esquece. */
   esquecerAtendimento: (attendanceId: string) => void;
   markLate: (attendanceId: string) => Promise<void>;
+  noShow: (attendanceId: string) => Promise<void>;
   undoLate: (attendanceId: string) => Promise<void>;
   removeFromQueue: (attendanceId: string) => Promise<void>;
   promoteAttendance: (attendanceId: string) => Promise<void>;
@@ -155,6 +157,7 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
         ? undefined
         : { payment_received: pagamentoRecebido }
     );
+    void medir("finalizou_atendimento", {});
     // Limpa SEMPRE, nao so quando o id casa. Comparar ids dependia de o payload
     // trazer `id` no formato esperado — e quando nao trazia, sobrava um card
     // fantasma na tela depois de finalizar. Terminou um atendimento: a rede
@@ -197,6 +200,11 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
     await api.patch(`/attendances/${attendanceId}/late`);
   },
 
+  // "Nao chegou" depois da tolerancia: igual ao atraso no 1o e no 2o; no 3o, multa e sai da fila.
+  noShow: async (attendanceId) => {
+    await api.patch(`/attendances/${attendanceId}/no-show`);
+  },
+
   undoLate: async (attendanceId) => {
     await api.patch(`/attendances/${attendanceId}/undo-late`);
   },
@@ -219,11 +227,13 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
   // UI ligada em 2026-07-22 (modal na fila), apos o desbloqueio do GET.
   acceptCutRequest: async (cutRequestId) => {
     const { data } = await api.patch(`/attendances/cut-requests/${cutRequestId}/accept`);
+    void medir("respondeu_solicitacao", { resposta: "aceitou" });
     return data;
   },
 
   refuseCutRequest: async (cutRequestId) => {
     const { data } = await api.patch(`/attendances/cut-requests/${cutRequestId}/refuse`);
+    void medir("respondeu_solicitacao", { resposta: "recusou" });
     return data;
   },
 

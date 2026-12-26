@@ -1,4 +1,5 @@
 import {
+  getEntryRoute,
   getPostLoginRoute,
   getRoleCardRoute,
   getPrimeiroCaminhoDoDono,
@@ -28,10 +29,12 @@ describe("getPostLoginRoute", () => {
     );
   });
 
-  it("routes CLIENT+OWNER+PROFESSIONAL to owner dashboard (owner takes priority)", () => {
-    expect(
-      getPostLoginRoute(["CLIENT", "OWNER", "PROFESSIONAL"])
-    ).toBe("/(owner)/dashboard");
+  it("DEC-526: quem e proprietario e profissional abre na fila, no login e ao reabrir o app", () => {
+    const papeis = ["CLIENT", "OWNER", "PROFESSIONAL"];
+    for (const intent of [undefined, "owner", "professional"] as const) {
+      expect(getPostLoginRoute(papeis, intent)).toBe("/(professional)/queue");
+    }
+    expect(getEntryRoute({ isAuthenticated: true, roles: papeis, apresentacaoVista: true })).toBe("/(professional)/queue");
   });
 
   it("routes plain CLIENT without intent to role choice screen", () => {

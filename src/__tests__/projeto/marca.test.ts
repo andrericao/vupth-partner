@@ -40,6 +40,14 @@ describe("marca — V estilizado", () => {
     expect(svg).toContain(`viewBox="0 0 ${LARGURA} ${ALTURA}"`);
   });
 
+  // DEC-546: o desenho original tem os riscos à direita; o espelho (matrix(-1 …)) os leva à esquerda.
+  it.each(["assets/marca/v.svg", "assets/marca/favicon.svg", "public/favicon.svg", "public/apresentacao/parceiros/v.svg", "public/apresentacao/parceiros/favicon.svg"])(
+    "riscos do V à esquerda: %s",
+    (f) => {
+      expect(fs.readFileSync(arq(f), "utf8")).toContain('transform="matrix(-1 0 -0.176327 1');
+    }
+  );
+
   it("o app.json poe o icone e a cor no plugin do expo-notifications", () => {
     const plugins = JSON.parse(fs.readFileSync(arq("app.json"), "utf8")).expo.plugins;
     const par = plugins.find((p: unknown) => Array.isArray(p) && p[0] === "expo-notifications");

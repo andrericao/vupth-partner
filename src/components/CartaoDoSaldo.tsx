@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { LinhaDoRelatorio } from "@components/LinhaDoRelatorio";
 import { SeletorDePeriodo } from "@components/SeletorDePeriodo";
+import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { formatarReais } from "@lib/dinheiro";
 import { CHAVE_SALDO, PERIODO_PADRAO, buscarSaldo } from "@lib/saldo";
 import { useReceitaStore } from "@store/receita.store";
@@ -15,9 +16,10 @@ import { useReceitaStore } from "@store/receita.store";
  */
 export function CartaoDoSaldo() {
   const periodo = useReceitaStore((s) => s.periodo);
+  const hoje = useHojeDaLoja("profissional");
   const { data } = useQuery({
     queryKey: [CHAVE_SALDO, "balance", periodo, null],
-    queryFn: () => buscarSaldo(periodo, null),
+    queryFn: () => buscarSaldo(periodo, null, hoje()),
     staleTime: 60_000,
     retry: false,
   });

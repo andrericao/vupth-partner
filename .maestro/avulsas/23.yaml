@@ -36,7 +36,7 @@ env:
     env:
       EMAIL_PROF: ${output.EMAIL_PROF}
       TAG: ${output.TAG}
-    label: "23.A6b · o profissional cria uma loja (vira dono tambem) e fica Fora"
+    label: "23.A6b · o profissional sai da loja, cria a dele e atende nela, Fora"
 - runFlow:
     file: ../apoio/abrir_com_ota.yaml
     label: "23.A7 · abre o app do zero, ja com o OTA"
@@ -47,12 +47,24 @@ env:
     label: "23.B3 · entra como dono e profissional"
 - extendedWaitUntil:
     visible:
-      id: "aba-menu"
+      id: "aba-fila"
     timeout: 30000
-    label: "23.B4 · espera aba-menu (quem tem os dois perfis abre como dono)"
+    label: "23.B4 · quem tem os dois perfis abre na fila (DEC-526)"
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "23.B5 · roda fechar_aviso"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "trocar-de-perfil"
+    label: "23.B6 · Trocar perfil: vai para a area do dono"
+- extendedWaitUntil:
+    visible:
+      id: "aba-menu"
+    timeout: 30000
+    label: "23.B7 · espera aba-menu"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "23.B8 · fecha o aviso, se houver"
 - runFlow:
     file: ../etapas/23_troca_de_perfil.yaml
     label: "23.00 · roda 23_troca_de_perfil"
