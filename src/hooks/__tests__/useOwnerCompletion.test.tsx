@@ -11,9 +11,9 @@ import { useEstablishmentStore } from "@store/establishment.store";
 jest.mock("expo-router", () => ({ router: { navigate: jest.fn(), push: jest.fn() } }));
 jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
 jest.mock("@lib/api", () => ({ api: { get: jest.fn() } }));
-let mockEquipe: unknown[];
+let mockEquipe: unknown[] | null;
 jest.mock("@hooks/useQueuePolling", () => ({
-  useProfessionalsWithQueueQuery: () => ({ data: { professionals: mockEquipe } }),
+  useProfessionalsWithQueueQuery: () => ({ data: mockEquipe ? { professionals: mockEquipe } : undefined }),
 }));
 
 const get = api.get as jest.Mock;
@@ -108,6 +108,13 @@ describe("useOwnerCompletion", () => {
       instagram: "/(owner)/establishment-registration",
     });
     expect(r.current.routeFor("outra")).toBeUndefined();
+  });
+
+  it("a equipe ainda não lida não vira zero", () => {
+    mockEquipe = null;
+    expect(abrir().current.professionalsCount).toBeNull();
+    mockEquipe = [];
+    expect(abrir().current.professionalsCount).toBe(0);
   });
 
   it("sem loja, nada é buscado", () => {

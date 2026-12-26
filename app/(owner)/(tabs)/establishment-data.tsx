@@ -93,10 +93,10 @@ export default function EstablishmentDataScreen() {
       setApagando(false);
     }
   };
+  const mudarFotoDaLoja = useEstablishmentStore((s) => s.mudarFotoDaLoja);
   const aoMudarFoto = (uri: string | null) => {
     setFotoDaLoja(uri);
-    const atual = useEstablishmentStore.getState().establishment;
-    if (atual) useEstablishmentStore.setState({ establishment: { ...atual, url_image: uri } });
+    mudarFotoDaLoja(uri);
   };
   useAnuncioPronto(
     "dono",
@@ -185,7 +185,7 @@ export default function EstablishmentDataScreen() {
             Profissionais vinculados
           </Text>
           <Text className="font-heading text-lg text-vupth-textPrimary">
-            {professionalsCount}
+            {professionalsCount ?? "—"}
           </Text>
         </View>
 
