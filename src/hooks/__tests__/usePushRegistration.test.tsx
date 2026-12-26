@@ -110,6 +110,15 @@ describe("O toque nos botões", () => {
     expect(ir).not.toHaveBeenCalled();
   });
 
+  it("Aceitar estando Fora: aceita sem abrir o app nem a loja; ele abre depois (DEC-594)", async () => {
+    useProfessionalStore.setState({ professional: { id: "p1", work_status: "OFF" } as never });
+    await tocar("ACEITAR", { type: "CUT_REQUESTED", cutRequestId: "c1" });
+    expect(rede.patch).toHaveBeenCalledTimes(1);
+    expect(rede.patch).toHaveBeenCalledWith("/attendances/cut-requests/c1/accept");
+    expect(mudarStatus).not.toHaveBeenCalled();
+    expect(ir).not.toHaveBeenCalled();
+  });
+
   it("a resposta não chegou ao servidor: abre a tela em que ele decide", async () => {
     rede.patch.mockRejectedValue(new Error("rede"));
     await tocar("ACEITAR", { type: "CUT_REQUESTED", cutRequestId: "c1" });
