@@ -66,7 +66,11 @@ export default function NovaLojaScreen() {
               maxLength={NOME_MAX}
               error={isInvalid && !name.trim() ? "Nome obrigatório" : ""}
             />
-            <SelectService value={serviceType} onValueChange={setServiceType} />
+            <SelectService
+              value={serviceType}
+              onValueChange={setServiceType}
+              error={isInvalid && !serviceType ? "Escolha o tipo de loja" : ""}
+            />
             <NwButton title="Criar loja" onPress={handleSubmit} isLoading={isLoading} />
           </View>
         </View>
