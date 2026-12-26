@@ -1,0 +1,112 @@
+# qr-do-pix-no-profissional (DEC-525, 531 e 537): cliente sem app e profissional com chave Pix. O
+# Finalizar abre o QR no lugar da pergunta. Na 05a a conta nao tem chave: la aparece a pergunta, e o
+# QR nunca foi visto (rodada 2026-12-26_052126).
+appId: ${APP_ID}
+---
+- runScript:
+    file: ../scripts/chave_pix.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      TAG: ${output.TAG}
+    label: "26.01 · cadastra a chave Pix pela API"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "26.02 · toca em aba-fila"
+- runFlow:
+    file: ../apoio/avulso_ate_finalizar.yaml
+    env:
+      NOME: Pagador${output.TAG}
+    label: "26.03 · cliente sem app: adiciona, inicia e finaliza"
+- extendedWaitUntil:
+    visible: "Mostre o QR code para o cliente pagar."
+    timeout: 30000
+    label: "26.04 · o QR abre no lugar da pergunta"
+- assertVisible:
+    text: "Pix de Pagador${output.TAG}"
+    label: "26.05 · o titulo diz de quem e"
+- assertVisible:
+    id: "qr-do-pix-codigo"
+    label: "26.06 · o QR aparece"
+- assertVisible:
+    text: "R\\$ [1-9].*"
+    label: "26.07 · o valor aparece, e nao e zero"
+- assertVisible:
+    id: "qr-do-pix-chave"
+    text: ${output.CHAVE_PIX}
+    label: "26.08 · a chave por extenso e a do profissional"
+- assertNotVisible:
+    text: "Não recebi"
+    label: "26.09 · sem Não recebi (DEC-537)"
+- assertVisible:
+    text: "Fechar"
+    label: "26.10 · tem Fechar"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: qr-do-pix
+      O_QUE: "o QR do Pix com o V no centro, valor e chave; comparar com o mockup (DEC-525 e 537)"
+    label: "26.11 · print do QR"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "qr-do-pix-recebi"
+    label: "26.12 · toca em Recebi"
+- extendedWaitUntil:
+    notVisible: "Mostre o QR code para o cliente pagar."
+    timeout: 20000
+    label: "26.13 · o QR fecha"
+- extendedWaitUntil:
+    visible: "Ajude a melhorar o app"
+    timeout: 5000
+    optional: true
+    label: "26.13a · espera o pedido de feedback, se vier"
+- runFlow:
+    when:
+      visible: "Ajude a melhorar o app"
+    commands:
+      - tapOn: "Agora não"
+    label: "26.13b · dispensa o pedido de feedback"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "26.14 · fecha o aviso, se houver"
+- extendedWaitUntil:
+    notVisible: "Finalizar"
+    timeout: 20000
+    label: "26.15 · volta a fila, sem o cliente"
+# Fechar: volta a fila e conta como recebido (DEC-531).
+- runFlow:
+    file: ../apoio/avulso_ate_finalizar.yaml
+    env:
+      NOME: Fechador${output.TAG}
+    label: "26.16 · segundo cliente sem app"
+- extendedWaitUntil:
+    visible:
+      id: "qr-do-pix-fechar"
+    timeout: 30000
+    label: "26.17 · o QR abre de novo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "qr-do-pix-fechar"
+    label: "26.18 · toca em Fechar"
+- extendedWaitUntil:
+    notVisible: "Mostre o QR code para o cliente pagar."
+    timeout: 20000
+    label: "26.19 · o QR fecha"
+- assertNotVisible:
+    text: "Recebeu o pagamento.*"
+    label: "26.20 · Fechar nao faz outra pergunta"
+- extendedWaitUntil:
+    visible: "Ajude a melhorar o app"
+    timeout: 5000
+    optional: true
+    label: "26.20a · espera o pedido de feedback, se vier"
+- runFlow:
+    when:
+      visible: "Ajude a melhorar o app"
+    commands:
+      - tapOn: "Agora não"
+    label: "26.20b · dispensa o pedido de feedback"
+- extendedWaitUntil:
+    notVisible: "Finalizar"
+    timeout: 20000
+    label: "26.21 · volta a fila"
