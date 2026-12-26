@@ -1,0 +1,37 @@
+# Cliente sem app: Adicionar cliente (nome + servico), Iniciar e Finalizar. Comeca na Fila, sem ninguem nela.
+# Entrada: NOME
+appId: ${APP_ID}
+---
+- scrollUntilVisible:
+    element: "Adicionar cliente"
+    direction: DOWN
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Adicionar cliente"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "guest-name"
+- inputText: ${NOME}
+- hideKeyboard
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Manicure.*"
+- scrollUntilVisible:
+    element: "Adicionar na Fila"
+    direction: DOWN
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Adicionar na Fila"
+- runFlow: fechar_aviso.yaml
+- extendedWaitUntil:
+    visible: ${NOME}
+    timeout: 30000
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+- extendedWaitUntil:
+    visible: "Finalizar"
+    timeout: 30000
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Finalizar"

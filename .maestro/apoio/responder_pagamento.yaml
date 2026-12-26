@@ -7,10 +7,21 @@
 # tocar em nada.
 appId: ${APP_ID}
 ---
+# qr-do-pix-no-profissional (DEC-525): cliente sem app, com a chave Pix cadastrada, abre o QR no lugar
+# da pergunta; ali nao ha "Não recebi": a RESPOSTA "Não recebi" toca em "Fechar" (conta como recebido, DEC-531).
 - extendedWaitUntil:
-    visible: "Recebeu o pagamento?"
+    visible: "Recebeu o pagamento.*|Mostre o QR code para o cliente pagar.*"
     timeout: 15000
     optional: true
+- runFlow:
+    when:
+      visible: "Mostre o QR code para o cliente pagar.*"
+    commands:
+      - tapOn:
+          id: "${RESPOSTA == 'Não recebi' ? 'qr-do-pix-fechar' : 'qr-do-pix-recebi'}"
+      - extendedWaitUntil:
+          notVisible: "Mostre o QR code para o cliente pagar.*"
+          timeout: 20000
 - runFlow:
     when:
       visible: "Recebeu o pagamento?"
