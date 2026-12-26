@@ -31,7 +31,7 @@ describe("ci-mais-rapido", () => {
   });
 
   it("o cache do jest passa de um run para o outro", () => {
-    expect(fs.readFileSync(path.resolve(__dirname, "../../../tools/testes-ci.sh"), "utf8")).toContain("--cacheDirectory /tmp/jest-cache");
+    expect(fs.readFileSync(path.resolve(__dirname, "../../../tools/testes-ci.sh"), "utf8")).toContain('--cacheDirectory "${TMPDIR:-/tmp}/jest-cache"');
     expect(ci).toMatch(/uses: actions\/cache@v\d+\n\s+with:\n\s+path: \/tmp\/jest-cache/);
   });
 

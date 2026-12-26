@@ -17,7 +17,7 @@ const OPCOES = ler("app/(professional)/queue-options.tsx");
 
 describe("não chegou: o nome no título, uma linha de corpo e o Saiba mais do atraso", () => {
   it("usa confirmarComArtigo com o artigo de atrasos", () => {
-    expect(FILA).toMatch(/confirmarComArtigo\(\{\s*titulo: `\$\{att\.clientName\} não chegou`,\s*mensagem: mensagemDoAtraso\(\),\s*artigo: "atraso",/);
+    expect(FILA).toMatch(/confirmarComArtigo\(\{\s*titulo: `\$\{att\.clientName\} não chegou`,\s*mensagem: mensagemDoAtraso\([^\n]*\),\s*artigo: "atraso",/);
     expect(FILA).not.toContain("Cliente não chegou");
   });
 });
