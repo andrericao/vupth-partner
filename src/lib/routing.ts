@@ -52,13 +52,10 @@ export function getPostLoginRoute(
   const hasOwner = roles.includes("OWNER");
   const hasProfessional = roles.includes("PROFESSIONAL");
 
-  if (hasOwner && hasProfessional) {
-    if (intent === "professional") return "/(professional)/queue";
-    return "/(owner)/dashboard";
-  }
-
-  if (hasOwner) return "/(owner)/dashboard";
+  // ambos-abrem-na-fila (DEC-526): quem atende abre na fila, tambem quando e o proprietario.
+  // A area do proprietario fica em "Trocar perfil", no rodape.
   if (hasProfessional) return "/(professional)/queue";
+  if (hasOwner) return "/(owner)/dashboard";
 
   if (intent === "owner") return "/(owner)/onboarding/establishment";
   if (intent === "professional") return "/(professional)/onboarding";
