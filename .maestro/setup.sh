@@ -501,6 +501,20 @@ touch "$APROVADOS"
 aprovada() { grep -q "^$1 " "$APROVADOS"; }
 aprovar() { grep -vE "^$1 " "$APROVADOS" > "$APROVADOS.tmp"; echo "$1 $MARCA" >> "$APROVADOS.tmp"; mv "$APROVADOS.tmp" "$APROVADOS"; }
 
+# maestro-travado-no-inicio (26/12, rodada 024615): o Maestro escolheu o celular e ficou mudo ate o
+# limite de 40 min, sem dar um passo. Normal: o 1o passo vem em ate 22 s. Sem nenhum em INICIO_MAX,
+# encerra so o Maestro desta etapa e deixa a marca, para o rodar() repetir uma vez.
+INICIO_MAX="${INICIO_MAX:-240}"
+vigiar_inicio() { # $1 = pasta de depuracao da etapa
+  sleep "$INICIO_MAX"
+  grep -qE 'RUNNING|COMPLETED' "$1/maestro.log" 2>/dev/null && return 0
+  touch "$1.sem-inicio"
+  pkill -f -- "--debug-output $1 " 2>/dev/null
+  sleep 10
+  pkill -KILL -f -- "--debug-output $1 " 2>/dev/null
+  return 0
+}
+
 rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   local saida="$RODADA/$1.txt"
   if ! celular_ok; then
@@ -520,10 +534,17 @@ rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   # maestro-trava-na-atualizacao (Andre, 28/10): etapa que passa do limite REPROVA
   # (rc 124), em vez de ficar parada sem contar como erro. Quem fecha e o timeout;
   # o pkill tira o Maestro que sobrar, para a proxima etapa nao brigar com ele.
-  local limite="${3:-$ETAPA_MAX}"
+  local limite="${3:-$ETAPA_MAX}" vigia
+  rm -f "$RODADA/$1.sem-inicio"
+  vigiar_inicio "$RODADA/$1" & vigia=$!
   timeout -k 30 "$limite" "${CMD[@]}" "${EXTRAS[@]}" -e "TAG=$TAG" --debug-output "$RODADA/$1" --flatten-debug-output \
     --test-output-dir "$RODADA/$1" "$2" 2>&1 | tee "$saida"
   local rc="${PIPESTATUS[0]}"
+  pkill -P "$vigia" 2>/dev/null; kill "$vigia" 2>/dev/null; wait "$vigia" 2>/dev/null
+  if [ -e "$RODADA/$1.sem-inicio" ]; then
+    rm -f "$RODADA/$1.sem-inicio"; rc=125
+    echo "SEM INICIO: o Maestro nao deu nenhum passo em ${INICIO_MAX}s" | tee -a "$saida"
+  fi
   if [ "$rc" = "124" ] || [ "$rc" = "137" ]; then
     pkill -f "maestro.cli.AppKt test" 2>/dev/null
     local parado
@@ -533,7 +554,7 @@ rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   # conexao-do-maestro (13/11, rodadas 140117/150337/151228): o driver do Maestro no
   # celular perde a porta (UNAVAILABLE, "tcp:7001): closed") e a etapa trava ate o
   # limite, sem ser o app nem o fluxo. Repete a etapa UMA vez, com o adb refeito.
-  if [ "$rc" != "0" ] && [ -z "$REPETINDO" ] && grep -qE 'tcp:7001\): closed|StatusRuntimeException: UNAVAILABLE' "$saida"; then
+  if [ "$rc" != "0" ] && [ -z "$REPETINDO" ] && grep -qE 'tcp:7001\): closed|StatusRuntimeException: UNAVAILABLE|^SEM INICIO' "$saida"; then
     echo "⚠️  $1 — o Maestro perdeu a conexao com o celular; repetindo a etapa uma vez" | tee -a "$RELATORIO"
     pkill -f "maestro.cli.AppKt test" 2>/dev/null
     adb -s "$SERIAL" forward --remove-all >/dev/null 2>&1 || true
@@ -551,7 +572,7 @@ rodar() { # $1 = nome no relatorio, $2 = arquivo da etapa
   fi
   local motivo=""
   grep -q "device '.*' not found" "$saida" && motivo=" — o celular saiu do adb (nao e o app)"
-  grep -qE 'tcp:7001\): closed|StatusRuntimeException: UNAVAILABLE' "$saida" && motivo=" — o Maestro perdeu a conexao com o celular de novo (nao e o app)"
+  grep -qE 'tcp:7001\): closed|StatusRuntimeException: UNAVAILABLE|^SEM INICIO' "$saida" && motivo=" — o Maestro perdeu a conexao com o celular de novo (nao e o app)"
   local passo
   passo=$(onde_parou "$saida")
   if [ "$rc" = "124" ] || [ "$rc" = "137" ]; then
