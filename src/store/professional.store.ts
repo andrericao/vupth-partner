@@ -91,6 +91,10 @@ export type ProfessionalReport = {
   cuts?: CorteDoRelatorio[] | null;
   /** valor-mostrado-e-o-da-rota (DEC-479): a conta de todos os concluidos do periodo, pronta. */
   parcels_total?: ParcelasDoServidor | null;
+  /** DEC-531: a mesma conta, so dos recebidos; e quantos o cliente ainda deve, com o valor. */
+  parcels_paid_total?: ParcelasDoServidor | null;
+  paymentPendingCount?: number | null;
+  paymentPendingValue?: number | null;
   /** DEC-127: os saldos compensados do periodo (a receber do app, a pagar ao app, o liquido). */
   to_receive_total?: number | null;
   to_pay_total?: number | null;
@@ -155,6 +159,8 @@ export type CorteDoRelatorio = {
   composition?: ComposicaoDoCorte | null;
   /** BAK b4be2cb: o profissional declarou o recebimento e o cliente ainda nao confirmou. */
   payment_declared?: boolean | null;
+  /** DEC-531: false = o cliente ainda deve ("Nao recebi" ou Pix do app nao pago). Ausente em backend antigo. */
+  received?: boolean | null;
   /** O cliente contestou o pagamento declarado. */
   payment_contested?: boolean | null;
 };

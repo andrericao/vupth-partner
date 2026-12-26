@@ -68,7 +68,14 @@ import {
   voceRecebeDaConta,
   type Composicao,
 } from "@lib/composicao";
-import { recebidoDoRelatorio } from "@lib/pendenciasDoRelatorio";
+import {
+  aReceberDoPeriodo,
+  clientesPagaram,
+  foiRecebido,
+  fraseAReceber,
+  parcelasRecebidas,
+  recebidoDoRelatorio,
+} from "@lib/recebidoDoPeriodo";
 import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { paramsDoHistorico, rotuloDoFiltroSemStatus, pertoDoFim } from "@lib/historicoDoPeriodo";
 
@@ -234,14 +241,16 @@ function Numero({
   valor,
   tamanho = "text-xxl",
   destaque = false,
+  testID,
 }: {
   rotulo: string;
   valor: string | number;
   tamanho?: string;
   destaque?: boolean;
+  testID?: string;
 }) {
   return (
-    <View className={`flex-1 p-4 rounded-card ${destaque ? "bg-vupth-green" : "bg-vupth-surface"}`}>
+    <View testID={testID} className={`flex-1 p-4 rounded-card ${destaque ? "bg-vupth-green" : "bg-vupth-surface"}`}>
       <Text className={`font-body text-sm ${destaque ? "text-vupth-onGreen" : "text-vupth-textSecondary"}`}>
         {rotulo}
       </Text>
@@ -356,16 +365,17 @@ export default function MyDayScreen() {
     return comTaxasRiscadas(doServidor, doApp, taxasAtivas) ?? doApp;
   };
   const contaDoPeriodo = comTaxasRiscadas(
-    contaDoServidor(report?.parcels_total),
+    contaDoServidor(parcelasRecebidas(report)),
     historyLoaded && !temMais && (filter === "ALL" || filter === "FINISHED")
       ? somaDasContas(
           history
-            .filter((h) => h.status === "FINISHED")
+            .filter((h) => h.status === "FINISHED" && foiRecebido(report, h.id))
             .map(contaDoItem)
         )
       : null,
     taxasAtivas
   );
+  const aReceber = aReceberDoPeriodo(report);
   const precoAntigo =
     contaDoPeriodo?.estimados ??
     (report?.attendancesWithoutSplit ? servicosComPrecoAntigo(myServices) : []);
@@ -580,14 +590,30 @@ export default function MyDayScreen() {
                     total, como antes. Rotulos a validar com o Design. */}
                 <View className="flex-row gap-3">
                   <Numero
-                    rotulo={contaDoPeriodo || report?.netRevenue != null ? "Você recebeu" : "Receita"}
+                    testID={aReceber?.nadaRecebido ? "relatorio-a-receber" : "relatorio-voce-recebeu"}
+                    rotulo={
+                      aReceber?.nadaRecebido
+                        ? "A receber"
+                        : contaDoPeriodo || report?.netRevenue != null
+                          ? "Você recebeu"
+                          : "Receita"
+                    }
                     valor={formatarReais(
-                      contaDoPeriodo ? voceRecebeDaConta(contaDoPeriodo, taxasAtivas) : recebidoDoRelatorio(report)
+                      aReceber?.nadaRecebido
+                        ? aReceber.valor
+                        : contaDoPeriodo
+                          ? voceRecebeDaConta(contaDoPeriodo, taxasAtivas)
+                          : recebidoDoRelatorio(report)
                     )}
                     destaque
                   />
                   <Numero rotulo="Atendimentos" valor={report?.totalAttendances ?? 0} />
                 </View>
+                {aReceber && !aReceber.nadaRecebido && (
+                  <Text testID="relatorio-a-receber" className="font-body text-sm text-vupth-textSecondary">
+                    {fraseAReceber(formatarReais(aReceber.valor), aReceber.quantos)}
+                  </Text>
+                )}
 
                 <View className="flex-row gap-3">
                   <Numero
@@ -602,14 +628,14 @@ export default function MyDayScreen() {
                   />
                 </View>
 
-                {contaDoPeriodo ? (
+                {aReceber?.nadaRecebido ? null : contaDoPeriodo ? (
                   <SecaoRecolhivel testID="conta-do-periodo-secao" titulo="A conta do período">
                     <ContaDoAtendimento conta={contaDoPeriodo} taxasAtivas={taxasAtivas} testID="conta-do-periodo" />
                   </SecaoRecolhivel>
                 ) : (
                   report?.netRevenue != null && (
                     <Text className="font-body text-xs text-vupth-textSecondary">
-                      {`Clientes pagaram ${formatarReais(Number(report?.totalRevenue ?? 0))}. A conta linha a linha está no fim do histórico.`}
+                      {`Clientes pagaram ${formatarReais(clientesPagaram(report))}. A conta linha a linha está no fim do histórico.`}
                     </Text>
                   )
                 )}
