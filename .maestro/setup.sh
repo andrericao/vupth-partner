@@ -8,6 +8,7 @@
 #       bash .maestro/setup.sh --publicar-ota  # publica o OTA da dev antes (publicar-ota.sh)
 #       bash .maestro/setup.sh --device emulator-5554  # num aparelho escolhido
 #                                       (o emulador do PC, comandos.html#emulador)
+#       bash .maestro/setup.sh --fonte 1.3  # com a fonte do celular ampliada (DEC-568)
 #
 # Um comando so (Andre, 03/10): o setup acha o commit esperado sozinho e roda
 # as etapas avulsas, uma a uma, sem parar na primeira falha (relatorio.txt).
@@ -48,6 +49,7 @@ APP="com.vupth.partner.preview"
 CANAL="preview"
 COMMIT_TESTE=""
 SO_ETAPAS=""
+FONTE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --publicar-ota) PUBLICAR_OTA=1 ;;
@@ -64,6 +66,7 @@ while [ $# -gt 0 ]; do
       COMMIT_TESTE="${COMMIT_TESTE:0:7}"
       APP="com.vupth.partner.teste"; CANAL="teste"; COMPLETA="${COMPLETA:-0}" ;;
     --etapas) SO_ETAPAS=" ${2:-} "; COMPLETA=0; shift ;;
+    --fonte) FONTE="${2:-invalida}"; shift ;;
   esac
   shift
 done
@@ -113,6 +116,15 @@ if ! adb shell pm list packages | tr -d '\r' | grep -qx "package:$APP"; then
   exit 1
 fi
 echo "APK $CANAL ($APP): OK"
+
+# 2b. A fonte (DEC-568): devolve a que sobrou de uma bateria morta no meio; com --fonte,
+#     aumenta agora e devolve na saida, com falha ou interrupcao tambem.
+bash "$(dirname "$0")/fonte.sh" devolver || exit 1
+if [ -n "$FONTE" ]; then
+  trap 'bash "$(dirname "$0")/fonte.sh" devolver' EXIT
+  trap 'exit 130' INT TERM HUP
+  bash "$(dirname "$0")/fonte.sh" aumentar "$FONTE" || exit 1
+fi
 
 # 3. Teclado sem corretor (o Maestro digita pelo teclado do aparelho)
 adb shell settings put secure spell_checker_enabled 0
@@ -339,7 +351,7 @@ VIGIA=$!
 # etapa a etapa, o que passou e onde parou (NN.MM).
 TAG=$(date +%H%M%S)
 RELATORIO="$RODADA/relatorio.txt"
-echo "Rodada $(basename "$RODADA") · TAG $TAG · commit esperado $COMMIT" > "$RELATORIO"
+echo "Rodada $(basename "$RODADA") · TAG $TAG · commit esperado $COMMIT${FONTE:+ · fonte $FONTE}" > "$RELATORIO"
 
 # Passo NN.MM em que a etapa parou: o PRIMEIRO rotulo que falhou e o mais de
 # dentro (o "NN.00 · roda ..." que o chamou falha depois, na linha de baixo).
@@ -499,7 +511,8 @@ else
 fi
 touch "$APROVADOS"
 aprovada() { grep -q "^$1 " "$APROVADOS"; }
-aprovar() { grep -vE "^$1 " "$APROVADOS" > "$APROVADOS.tmp"; echo "$1 $MARCA" >> "$APROVADOS.tmp"; mv "$APROVADOS.tmp" "$APROVADOS"; }
+# Verde com a fonte ampliada nao vale pela rodada comum.
+aprovar() { [ -z "$FONTE" ] || return 0; grep -vE "^$1 " "$APROVADOS" > "$APROVADOS.tmp"; echo "$1 $MARCA" >> "$APROVADOS.tmp"; mv "$APROVADOS.tmp" "$APROVADOS"; }
 
 # maestro-travado-no-inicio (26/12, rodada 024615): o Maestro escolheu o celular e ficou mudo ate o
 # limite de 40 min, sem dar um passo. Normal: o 1o passo vem em ate 22 s. Sem nenhum em INICIO_MAX,
