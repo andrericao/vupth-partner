@@ -30,6 +30,14 @@ async function resolveStartMs(id: string, backendStartIso: string | null): Promi
   return ms;
 }
 
+/** Empurra o inicio guardado; quem ja foi limpo (finalizado) nao volta. */
+function adiarInicio(id: string, ms: number) {
+  const inicio = mem.get(id);
+  if (inicio === undefined || !(ms > 0)) return;
+  mem.set(id, inicio + ms);
+  SecureStore.setItemAsync(keyFor(id), String(inicio + ms)).catch(() => {});
+}
+
 /** Limpa o inicio cacheado de um atendimento (chamar ao finalizar). */
 export function clearAttendanceStart(id: string) {
   mem.delete(id);
@@ -68,10 +76,21 @@ export function useElapsedTime(
   const pausaAtualRef = useRef<number | null>(null);
 
   // Escrita de ref fora do render (regra do react-hooks/refs).
+  // deixar-agindo: a revisao troca o cliente do cartao e depois o devolve. O que ja foi pausado
+  // entra no inicio guardado, senao o tempo parado voltava para a conta. Com o total do backend
+  // (`pausedTimeMinutes`), ele e quem desconta.
+  const temTotalDoBackend = pausedTimeMinutes != null;
   useEffect(() => {
     pausadoRef.current = 0;
     pausaAtualRef.current = null;
-  }, [attendanceId]);
+    return () => {
+      if (!attendanceId || temTotalDoBackend) return;
+      const emCurso = pausaAtualRef.current === null ? 0 : Date.now() - pausaAtualRef.current;
+      adiarInicio(attendanceId, pausadoRef.current + emCurso);
+      pausadoRef.current = 0;
+      pausaAtualRef.current = null;
+    };
+  }, [attendanceId, temTotalDoBackend]);
 
   useEffect(() => {
     if (isPaused) {
@@ -80,7 +99,7 @@ export function useElapsedTime(
       pausadoRef.current += Date.now() - pausaAtualRef.current;
       pausaAtualRef.current = null;
     }
-  }, [isPaused]);
+  }, [isPaused, attendanceId, temTotalDoBackend]);
 
   useEffect(() => {
     if (intervalRef.current) {

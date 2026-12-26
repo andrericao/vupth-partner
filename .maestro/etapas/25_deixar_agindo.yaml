@@ -1,0 +1,314 @@
+# deixar-agindo (DEC-539 a 561, mockup aprovado): o servico com tres tempos e o ciclo na fila —
+# aplicar, deixar agindo, alterar o tempo, segunda demao, acabamento e pagamento — com outro
+# cliente em paralelo. Precisa da chave deixar_agindo ligada para a conta.
+appId: ${APP_ID}
+---
+
+# O servico ganha os tres tempos (mockup aprovado, DEC-555, 556 e 561)
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-perfil"
+    label: "25.01 · toca em aba-perfil"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Meus serviços"
+    label: "25.02 · toca em Meus serviços"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Editar"
+    label: "25.03 · toca em Editar"
+- scrollUntilVisible:
+    element:
+      id: "edit-service-info-do-tempo"
+    direction: DOWN
+    label: "25.04 · a pergunta do tempo para acao aparece"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "edit-service-info-do-tempo"
+    label: "25.05 · toca no i"
+- extendedWaitUntil:
+    visible: "(?s)Tempo para ação é o período em que o produto age sozinho no cliente.*Exemplos: pintura, relaxamento, luzes\\."
+    timeout: 20000
+    label: "25.06 · o i explica"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: tempo-para-acao
+      O_QUE: "O i do tempo para acao, igual ao mockup"
+    label: "25.07 · print: tempo-para-acao"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Entendi"
+    label: "25.08 · fecha a explicacao"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "edit-service-tem-agindo"
+    label: "25.09 · liga o tempo para acao"
+- extendedWaitUntil:
+    visible: "Informe quantos minutos leva a aplicação\\."
+    timeout: 20000
+    label: "25.10 · diz o que falta"
+- scrollUntilVisible:
+    element:
+      id: "edit-service-aplicacao"
+    direction: DOWN
+    label: "25.11 · rola ate edit-service-aplicacao"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "edit-service-aplicacao"
+    label: "25.12 · toca em edit-service-aplicacao"
+- eraseText:
+    charactersToErase: 5
+    label: "25.13 · apaga edit-service-aplicacao"
+- inputText:
+    text: "15"
+    label: "25.14 · digita 15"
+- hideKeyboard:
+    label: "25.15 · fecha o teclado"
+- scrollUntilVisible:
+    element:
+      id: "edit-service-agindo"
+    direction: DOWN
+    label: "25.16 · rola ate edit-service-agindo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "edit-service-agindo"
+    label: "25.17 · toca em edit-service-agindo"
+- eraseText:
+    charactersToErase: 5
+    label: "25.18 · apaga edit-service-agindo"
+- inputText:
+    text: "30"
+    label: "25.19 · digita 30"
+- hideKeyboard:
+    label: "25.20 · fecha o teclado"
+- scrollUntilVisible:
+    element:
+      id: "edit-service-acabamento"
+    direction: DOWN
+    label: "25.21 · rola ate edit-service-acabamento"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "edit-service-acabamento"
+    label: "25.22 · toca em edit-service-acabamento"
+- eraseText:
+    charactersToErase: 5
+    label: "25.23 · apaga edit-service-acabamento"
+- inputText:
+    text: "15"
+    label: "25.24 · digita 15"
+- hideKeyboard:
+    label: "25.25 · fecha o teclado"
+- extendedWaitUntil:
+    visible: "Total: 60 min\\. Ocupa você por 30 min\\."
+    timeout: 20000
+    label: "25.26 · soma os tres tempos"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: servico-com-tres-tempos
+      O_QUE: "Os tres campos na mesma linha, e a soma embaixo"
+    label: "25.27 · print: servico-com-tres-tempos"
+- scrollUntilVisible:
+    element: "Salvar"
+    direction: DOWN
+    label: "25.28 · rola ate Salvar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Salvar"
+    label: "25.29 · toca em Salvar"
+- extendedWaitUntil:
+    visible: ".*60min.*"
+    timeout: 20000
+    label: "25.30 · salvou com 60 min"
+
+# Dois clientes; o primeiro fica agindo e o segundo entra na cadeira
+- runScript:
+    file: ../scripts/clientes_na_fila.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      TAG: ${output.TAG}
+      QTD: "2"
+    label: "25.31 · dois clientes na fila"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "25.32 · toca em aba-fila"
+- extendedWaitUntil:
+    visible: "${output.CLIENTE1}"
+    timeout: 60000
+    label: "25.33 · espera o primeiro cliente"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "25.34 · inicia o primeiro"
+- runFlow:
+    when:
+      true: "${output.CODIGO_LIGADO == '1' && output.CODIGO1 != ''}"
+    file: ../apoio/codigo_de_inicio_certo.yaml
+    env:
+      CERTO: ${output.CODIGO1}
+      ERRADO: ${output.ERRADO1}
+    label: "25.35 · codigo de inicio, com a chave ligada"
+- extendedWaitUntil:
+    visible:
+      id: "deixar-agindo"
+    timeout: 20000
+    label: "25.36 · Deixar agindo no cartao"
+- extendedWaitUntil:
+    visible: "Deixe agindo para iniciar o próximo"
+    timeout: 20000
+    label: "25.37 · o rodape diz o que falta"
+- assertNotVisible:
+    text: "Finalizar"
+    label: "25.38 · aplicando, Finalizar so no menu"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: agindo-aplicando
+      O_QUE: "Cartao verde com Deixar agindo cheio e Pausar vazado"
+    label: "25.39 · print: agindo-aplicando"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "deixar-agindo"
+    label: "25.40 · toca em Deixar agindo"
+- assertNotVisible:
+    id: "tempo-agindo-salvar"
+    label: "25.42 · começa direto com o tempo do cadastro, sem caixa (DEC-565)"
+- extendedWaitUntil:
+    visible: "Agindo \\(1\\)"
+    timeout: 20000
+    label: "25.43 · a secao Agindo aparece"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "25.44 · inicia o segundo, com o primeiro agindo"
+- runFlow:
+    when:
+      true: "${output.CODIGO_LIGADO == '1' && output.CODIGO2 != ''}"
+    file: ../apoio/codigo_de_inicio_certo.yaml
+    env:
+      CERTO: ${output.CODIGO2}
+      ERRADO: ${output.ERRADO2}
+    label: "25.45 · codigo de inicio, com a chave ligada"
+- extendedWaitUntil:
+    visible:
+      id: "cadeira-atual"
+    timeout: 20000
+    label: "25.46 · a cadeira do atendimento aparece"
+
+# Alterar o tempo (DEC-548)
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "${output.CLIENTE1}, Faltam.*"
+    label: "25.47 · abre a cadeira do primeiro"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: agindo-cadeiras
+      O_QUE: "Aneis no alto, nome sublinhado, cartao claro com o tempo sublinhado"
+    label: "25.48 · print: agindo-cadeiras"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "agindo-tempo"
+    label: "25.49 · toca no tempo"
+- extendedWaitUntil:
+    visible: "Alterar o tempo"
+    timeout: 20000
+    label: "25.50 · abre Alterar o tempo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Mais 5 minutos"
+    label: "25.51 · mais 5"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "tempo-agindo-salvar"
+    label: "25.52 · salva"
+- extendedWaitUntil:
+    visible: "Faltam 3[2-5] min"
+    timeout: 20000
+    label: "25.53 · o tempo mudou"
+
+# Segunda demao: um para, o outro volta
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "agindo-pausar"
+    label: "25.54 · toca em Pausar"
+- extendedWaitUntil:
+    visible: "Revisando"
+    timeout: 20000
+    label: "25.55 · esta revisando"
+- extendedWaitUntil:
+    visible: "(?s).*pausado durante a revisão, volta sozinho.*"
+    timeout: 20000
+    label: "25.56 · o segundo parou"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: agindo-revisando
+      O_QUE: "Revisando, com Deixar agindo mais e Finalizar na mesma linha, sem cortar"
+    label: "25.57 · print: agindo-revisando"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "deixar-agindo"
+    label: "25.58 · deixa agindo mais"
+- extendedWaitUntil:
+    visible: "10 min"
+    timeout: 20000
+    label: "25.59 · sugere 10"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "tempo-agindo-salvar"
+    label: "25.60 · começa"
+- extendedWaitUntil:
+    visible: "Atendendo"
+    timeout: 20000
+    label: "25.61 · o segundo voltou sozinho"
+
+# Acabamento, e so entao o pagamento
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "${output.CLIENTE1}, Faltam.*"
+    label: "25.62 · abre a cadeira do primeiro"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "agindo-finalizar"
+    label: "25.63 · toca em Finalizar"
+- extendedWaitUntil:
+    visible: "Iniciar acabamento"
+    timeout: 20000
+    label: "25.64 · pergunta se começa o acabamento"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: agindo-pergunta-acabamento
+      O_QUE: "As tres opcoes: Iniciar acabamento, Finalizar e Cancelar"
+    label: "25.65 · print: agindo-pergunta-acabamento"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "finalizar-comecar"
+    label: "25.66 · começa o acabamento"
+- extendedWaitUntil:
+    visible: "No acabamento"
+    timeout: 20000
+    label: "25.67 · esta finalizando"
+- assertNotVisible:
+    text: "Pausar"
+    label: "25.68 · no acabamento nao ha Pausar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Finalizar"
+    label: "25.69 · termina"
+- runFlow:
+    file: ../apoio/responder_pagamento.yaml
+    env:
+      RESPOSTA: "Recebi"
+    label: "25.70 · so agora pergunta o pagamento: Recebi"
+- extendedWaitUntil:
+    notVisible: "${output.CLIENTE1}.*"
+    timeout: 20000
+    label: "25.71 · o primeiro saiu da fila"
+- extendedWaitUntil:
+    visible: "Atendendo"
+    timeout: 20000
+    label: "25.72 · o segundo voltou ao atendimento"

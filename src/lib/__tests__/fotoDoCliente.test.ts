@@ -33,4 +33,14 @@ describe("fotoDoCliente", () => {
     expect(precisaDoGet).toBe(false);
     expect(snapshot.professionals).toEqual([]);
   });
+
+  it("quem esta agindo e quem a revisao pausou tambem recuperam a foto", () => {
+    const p = (foto?: string) => ({
+      professionals: [{ id: "p1", current_attendance: null, waiting_list: [], processing_list: [att("7", foto)], paused_attendance: att("8", foto) }],
+    }) as never;
+    const { snapshot, precisaDoGet } = comAsFotosDoCache(p(), p("u"));
+    expect(precisaDoGet).toBe(false);
+    expect(snapshot.professionals[0].processing_list?.[0].client_photo_url).toBe("u");
+    expect(snapshot.professionals[0].paused_attendance?.client_photo_url).toBe("u");
+  });
 });
