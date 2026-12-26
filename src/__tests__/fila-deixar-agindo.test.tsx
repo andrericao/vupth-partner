@@ -43,6 +43,7 @@ jest.mock("@lib/api", () => ({
   API_ENV: "test",
   api: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), delete: jest.fn() },
   getApiErrorMessage: (_e: unknown, m: string) => m,
+  aoContaDesativada: jest.fn(),
 }));
 jest.setTimeout(30000);
 configure({ asyncUtilTimeout: 8000 });
