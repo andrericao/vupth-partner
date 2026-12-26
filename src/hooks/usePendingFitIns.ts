@@ -19,12 +19,15 @@ export function usePendingFitIns(forcar?: boolean): {
   esperandoOCliente: PedidoDeEncaixe[];
   refetch: () => Promise<unknown>;
   isFetching: boolean;
+  /** A lista nao veio: nao afirmar que nao ha pedido. */
+  falhou: boolean;
+  carregando: boolean;
 } {
   const chave = useRecurso(CHAVE_DO_ENCAIXE);
   const ligado = forcar ?? chave;
   const professional = useProfessionalStore((s) => s.professional);
   const profId = professional?.id;
-  const { data, refetch, isFetching } = useQuery({
+  const { data, refetch, isFetching, isError, isLoading } = useQuery({
     queryKey: ["fit-in-requests", profId],
     queryFn: listarEncaixes,
     enabled: ligado && !!profId && !!professional?.establishment_id,
@@ -39,5 +42,7 @@ export function usePendingFitIns(forcar?: boolean): {
     esperandoOCliente: ligado ? encaixesEsperandoOCliente(data) : [],
     refetch,
     isFetching,
+    falhou: isError && !data,
+    carregando: isLoading,
   };
 }
