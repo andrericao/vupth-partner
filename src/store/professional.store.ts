@@ -33,7 +33,6 @@ type Professional = {
    */
   accepting_new?: boolean | null;
   /** "Liberar agenda" (DEC-458 e 473). null = Backend sem o campo: vale o `accepting_new`. */
-  accepting_appointments?: boolean | null;
   /** Fila ou so agenda (backend 8e6c00f). Ausente = fila. */
   operation_mode?: "QUEUE" | "AGENDA_ONLY";
   /** O cliente ve a posicao dele na fila (Backend 35d57c0). Ausente = true. */
@@ -188,7 +187,6 @@ type ProfessionalState = {
   updateMyStatus: (status: "WORKING" | "ON_BREAK" | "OFF") => Promise<void>;
   setOperationMode: (mode: "QUEUE" | "AGENDA_ONLY") => Promise<void>;
   setAcceptingNew: (value: boolean) => Promise<void>;
-  setAcceptingAppointments: (value: boolean) => Promise<void>;
   /** Abrir hoje num dia fechado (DEC-476): horario, refeicoes e "Trabalhando" numa chamada so. */
   abrirHoje: (corpo: ReturnType<typeof corpoDeHoje>) => Promise<void>;
   setShowPosition: (value: boolean) => Promise<void>;
@@ -221,7 +219,6 @@ export function normalizeProfessional(data: any): Professional {
     is_available: data.is_available ?? data.isAvailable ?? true,
     work_status: data.work_status ?? data.workStatus ?? null,
     accepting_new: data.accepting_new ?? data.acceptingNew ?? null,
-    accepting_appointments: data.accepting_appointments ?? null,
     operation_mode: data.operation_mode ?? data.operationMode ?? "QUEUE",
     show_position: data.show_position ?? data.showPosition ?? true,
     contact_phone: data.contact_phone ?? data.contactPhone ?? null,
@@ -358,12 +355,6 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
 
   setAcceptingNew: async (value) => {
     await api.patch("/professional/me/accepting-new", { value });
-    await get().fetchMe();
-  },
-
-  // Fecha so para clientes novos; quem ja agendou continua (DEC-458).
-  setAcceptingAppointments: async (value) => {
-    await api.patch("/professional/me/accepting-appointments", { value });
     await get().fetchMe();
   },
 

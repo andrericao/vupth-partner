@@ -14,7 +14,7 @@ import { useTema } from "@hooks/useTema";
 // derivada do status de quem trabalha nela, ninguem abre na mao.
 type Props = {
   aceitando: boolean;
-  /** Quem trabalha só com agenda fecha a agenda, e não a fila (DEC-458 e 473). */
+  /** Quem trabalha só com agenda fecha a agenda de hoje, e não a fila (DEC-583). */
   soAgenda?: boolean;
   onToggle: () => void;
 };
@@ -24,7 +24,7 @@ type Props = {
 // acessibilidade (o que acontece com quem ja esta na fila continua dito).
 export function AceitandoNovos({ aceitando, soAgenda = false, onToggle }: Props) {
   const { interruptor } = useTema();
-  const rotulo = soAgenda ? "Liberar agenda" : "Libera a fila";
+  const rotulo = soAgenda ? "Agenda liberada" : "Libera a fila";
   const [aberta, fechada] = soAgenda ? [AGENDA_ABERTA, AGENDA_FECHADA] : [LEGENDA_ABERTA, LEGENDA_FECHADA];
   return (
     <View className="flex-row items-center gap-2 self-start">
@@ -43,5 +43,5 @@ export function AceitandoNovos({ aceitando, soAgenda = false, onToggle }: Props)
 
 export const LEGENDA_ABERTA = "Clientes novos podem entrar na fila.";
 export const LEGENDA_FECHADA = "Fechada para clientes novos. Quem já está na fila continua.";
-export const AGENDA_ABERTA = "Clientes novos podem agendar.";
-export const AGENDA_FECHADA = "Fechada para clientes novos. Quem já agendou continua.";
+export const AGENDA_ABERTA = "Clientes novos podem agendar para hoje.";
+export const AGENDA_FECHADA = "Hoje está fechado para clientes novos. Quem já agendou continua.";

@@ -7,7 +7,7 @@ import { ModoDeFuncionamento, type Modo } from "@components/ModoDeFuncionamento"
 import { ExporPosicao } from "@components/ExporPosicao";
 import { useProfessionalStore } from "@store/professional.store";
 import { useDiaFechado } from "@hooks/useDiaFechado";
-import { useLiberarAgenda } from "@hooks/useLiberarAgenda";
+import { useAgendaLiberada } from "@hooks/useAgendaLiberada";
 import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair, fechouALojaJunto } from "@lib/coerenciaFila";
 import { statusDoProfissional } from "@lib/workStatus";
 import { useIntervalStore, mealName } from "@store/interval.store";
@@ -30,7 +30,7 @@ export default function QueueOptionsScreen() {
   const setAcceptingNew = useProfessionalStore((s) => s.setAcceptingNew);
   const setOperationMode = useProfessionalStore((s) => s.setOperationMode);
   const podeTrabalhar = useDiaFechado("queue-options");
-  const agenda = useLiberarAgenda();
+  const agenda = useAgendaLiberada();
   const [trocandoModo, setTrocandoModo] = useState(false);
   // Fila e agenda x so agenda (D9; 8e6c00f), decidido antes de atender (Andre,
   // 26/09). Depois do 1o cliente do dia o backend responde 409 e a frase explica.
@@ -210,7 +210,9 @@ export default function QueueOptionsScreen() {
           status={statusControl}
           closeQueue={
             agenda
-              ? { acceptingNew: agenda.liberada, onToggle: agenda.alternar, soAgenda: true }
+              ? agenda.liberada === null
+                ? null
+                : { acceptingNew: agenda.liberada, onToggle: agenda.alternar, soAgenda: true }
               : { acceptingNew, onToggle: toggleQueue }
           }
           pendingRequests={pendingCutRequests}
