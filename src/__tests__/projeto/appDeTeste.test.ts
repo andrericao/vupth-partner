@@ -7,11 +7,14 @@ import path from "path";
 // num repositorio de mentira, com EAS e adb de mentira (nada vai ao Expo).
 const SCRIPT = path.resolve(__dirname, "../../../tools/app-de-teste.sh");
 
+// Sem GIT_DIR e afins (o pre-push os exporta): o git daqui so pode mexer no repositorio de mentira.
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))) as NodeJS.ProcessEnv;
+
 type Cena = { raiz: string; eas: string; adb: string; marcas: string; apk: string };
 
 function montar(aparelhos = 1): Cena {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "app-de-teste-"));
-  const sh = (c: string, cwd = base) => execSync(c, { cwd, stdio: "pipe" });
+  const sh = (c: string, cwd = base) => execSync(c, { cwd, env, stdio: "pipe" });
   sh("git init -q --bare -b dev origem.git");
   sh("git clone -q origem.git repo");
   const raiz = path.join(base, "repo");
@@ -39,7 +42,7 @@ function rodar(c: Cena, args: string[] = [], entrada = "") {
   return spawnSync("bash", [SCRIPT, ...args], {
     input: entrada,
     encoding: "utf8",
-    env: { ...process.env, RAIZ: c.raiz, EAS: c.eas, ADB: c.adb },
+    env: { ...env, RAIZ: c.raiz, EAS: c.eas, ADB: c.adb },
   });
 }
 const marcas = (c: Cena) => (fs.existsSync(c.marcas) ? fs.readFileSync(c.marcas, "utf8") : "");
@@ -53,7 +56,7 @@ describe("tools/app-de-teste.sh", () => {
 
   it("recusa fora da dev", () => {
     const c = montar();
-    execSync("git switch -q -c feat/x", { cwd: c.raiz });
+    execSync("git switch -q -c feat/x", { cwd: c.raiz, env });
     const r = rodar(c, ["--simular"]);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("sai da dev");
@@ -69,7 +72,7 @@ describe("tools/app-de-teste.sh", () => {
 
   it("recusa a dev diferente da do GitHub", () => {
     const c = montar();
-    execSync("git -c user.email=t@t -c user.name=t commit -q --allow-empty -m local", { cwd: c.raiz });
+    execSync("git -c user.email=t@t -c user.name=t commit -q --allow-empty -m local", { cwd: c.raiz, env });
     const r = rodar(c, ["--simular"]);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("git pull");
@@ -124,7 +127,7 @@ describe("tools/app-de-teste.sh", () => {
     const r = spawnSync("bash", [SCRIPT], {
       input: "sim\n",
       encoding: "utf8",
-      env: { ...process.env, RAIZ: c.raiz, EAS: c.eas, ADB: `env ${c.adb}` },
+      env: { ...env, RAIZ: c.raiz, EAS: c.eas, ADB: `env ${c.adb}` },
     });
     expect(r.status).toBe(0);
     expect(marcas(c)).toMatch(/adb install -r .+\.apk/);
