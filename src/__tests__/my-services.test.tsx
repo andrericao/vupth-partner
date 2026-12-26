@@ -21,6 +21,7 @@ jest.mock("expo-router", () => ({
 jest.mock("@lib/api", () => ({
   api: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), delete: jest.fn() },
   getApiErrorMessage: (_e: unknown, m: string) => m,
+  aoContaDesativada: jest.fn(),
 }));
 jest.mock("@lib/confirmar", () => ({ confirmar: jest.fn(), avisar: jest.fn() }));
 jest.mock("@hooks/useLimparAoSair", () => ({ useLimparAoSair: jest.fn() }));
