@@ -108,7 +108,7 @@ export default function QueueOptionsScreen() {
       }
       const fresh = await refetchQueue();
       const nowOpen = fresh.data?.open_status === "OPEN";
-      if (!wasOpen && nowOpen && next === "trabalhando" && resposta !== "confirmou") {
+      if (!wasOpen && nowOpen && next === "trabalhando" && resposta === "seguir") {
         Alert.alert(
           "Loja aberta",
           "Você abriu a fila. A loja já aparece para os clientes."

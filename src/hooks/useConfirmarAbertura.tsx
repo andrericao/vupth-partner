@@ -5,6 +5,7 @@ import { Check } from "lucide-react-native";
 import { ModalBase } from "@components/ModalBase";
 import { NwButton } from "@components/nw/Button";
 import { useTema } from "@hooks/useTema";
+import { api } from "@lib/api";
 import { buscarAgendaAberta } from "@lib/agendaAberta";
 import { agoraNaLoja } from "@lib/fusoDaLoja";
 
@@ -13,7 +14,8 @@ import { agoraNaLoja } from "@lib/fusoDaLoja";
 const OCULTO = "confirmar_abertura_oculto";
 const ESPERA_MS = 3000;
 
-async function escondida(): Promise<boolean> {
+/** "Nao ver mais" vale tambem para o "Loja aberta" de quem comeca primeiro (DEC-584). */
+export async function aberturaEscondida(): Promise<boolean> {
   try {
     return (await SecureStore.getItemAsync(OCULTO)) === "1";
   } catch {
@@ -29,16 +31,31 @@ async function esconder(): Promise<void> {
   }
 }
 
-/** Hoje ja esta liberado? Sem resposta (rede, demora) vale `true`: sem saber, nao anuncia. */
-async function hojeJaLiberado(fuso: string | null | undefined): Promise<boolean> {
+/** Ele fechou a agenda hoje, no interruptor? Entao abrir nao a libera de novo (DEC-583). Rota nova: sem ela, nao. */
+async function fechouHoje(): Promise<boolean> {
+  try {
+    return (await api.get("/professional/me/hours/today")).data?.agenda_closed_today === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Comecar agora vai liberar a agenda de hoje? So assim ha o que perguntar. Dia fechado tem aviso proprio
+ * (DEC-473). Sem resposta (rede, demora) vale `false`: sem saber, nao promete.
+ */
+async function vaiLiberarHoje(fuso: string | null | undefined): Promise<boolean> {
   const hoje = agoraNaLoja(fuso).dia;
   let relogio: ReturnType<typeof setTimeout> | undefined;
-  const demorou = new Promise<true>((ok) => {
-    relogio = setTimeout(() => ok(true), ESPERA_MS);
+  const demorou = new Promise<false>((ok) => {
+    relogio = setTimeout(() => ok(false), ESPERA_MS);
   });
-  const lido = buscarAgendaAberta(hoje, hoje).then(
-    (dias) => dias.find((d) => d.date === hoje)?.agendaReleased ?? true,
-    () => true
+  const lido = Promise.all([buscarAgendaAberta(hoje, hoje), fechouHoje()]).then(
+    ([dias, fechou]) => {
+      const dia = dias.find((d) => d.date === hoje);
+      return !!dia && !dia.closed && !dia.agendaReleased && !fechou;
+    },
+    () => false
   );
   return Promise.race([lido, demorou]).finally(() => clearTimeout(relogio));
 }
@@ -48,8 +65,11 @@ export const textoDaAbertura = (lojaAberta: boolean) => ({
   mensagem: `${lojaAberta ? "Ao começar" : "Ao abrir a loja"}, a agenda de hoje ficará liberada para os clientes. Deseja continuar?`,
 });
 
-/** `seguir`: nada a perguntar; `confirmou`: leu e continuou; `parar`: "Agora não", e ele fica Fora. */
-export type RespostaDaAbertura = "seguir" | "confirmou" | "parar";
+/**
+ * `seguir`: nada a perguntar, e o primeiro ainda ve "Loja aberta"; `calado`: escolheu "Nao ver mais", nem isso;
+ * `confirmou`: acabou de ler e continuou; `parar`: "Agora não", e ele fica Fora.
+ */
+export type RespostaDaAbertura = "seguir" | "calado" | "confirmou" | "parar";
 
 export function useConfirmarAbertura() {
   const { cores } = useTema();
@@ -59,8 +79,8 @@ export function useConfirmarAbertura() {
 
   const perguntar = useCallback(
     async (abertaAgora: boolean, fuso: string | null | undefined): Promise<RespostaDaAbertura> => {
-      if (await escondida()) return "seguir";
-      if (await hojeJaLiberado(fuso)) return "seguir";
+      if (await aberturaEscondida()) return "calado";
+      if (!(await vaiLiberarHoje(fuso))) return "seguir";
       setNaoVerMais(false);
       setLojaAberta(abertaAgora);
       return new Promise((ok) => {

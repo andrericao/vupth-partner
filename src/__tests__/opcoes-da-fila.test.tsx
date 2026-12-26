@@ -1,4 +1,5 @@
 import { Alert } from "react-native";
+import * as SecureStore from "expo-secure-store";
 import { configure, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import QueueOptionsScreen from "../../app/(professional)/queue-options";
@@ -139,6 +140,21 @@ describe("Trocar o status", () => {
       fireEvent.press(await screen.findByTestId("abertura-agora-nao"));
       await waitFor(() => expect(screen.queryByTestId("confirmar-abertura")).toBeNull());
       expect(acoes.updateMyStatus).not.toHaveBeenCalled();
+    });
+
+    it("“Não ver mais” esconde também o “Loja aberta”; dia já liberado só mostra ele (DEC-584)", async () => {
+      (SecureStore.getItemAsync as jest.Mock).mockResolvedValue("1");
+      abrirFora();
+      await waitFor(() => expect(mockFila.refetch).toHaveBeenCalled());
+      expect(acoes.updateMyStatus).toHaveBeenCalledWith("WORKING");
+      expect(alerta).not.toHaveBeenCalled();
+      screen.unmount();
+
+      (SecureStore.getItemAsync as jest.Mock).mockResolvedValue(null);
+      (buscarAgendaAberta as jest.Mock).mockResolvedValue([]);
+      abrir({ work_status: "OFF" }, "CLOSED");
+      fireEvent.press(screen.getByLabelText("Trabalhando"));
+      await waitFor(() => expect(titulos()).toEqual(["Loja aberta"]));
     });
 
     it("Continuar: começa, sem repetir “Loja aberta”", async () => {

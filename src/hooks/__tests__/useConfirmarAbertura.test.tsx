@@ -1,6 +1,7 @@
 import { Pressable } from "react-native";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
+import { api } from "@lib/api";
 import { buscarAgendaAberta } from "@lib/agendaAberta";
 import { useConfirmarAbertura, type RespostaDaAbertura } from "../useConfirmarAbertura";
 import { renderWithProvider } from "../../test-utils/renderWithProvider";
@@ -8,6 +9,7 @@ import { renderWithProvider } from "../../test-utils/renderWithProvider";
 // confirmacao-ao-abrir (DEC-582), como no mockup.
 jest.mock("expo-secure-store", () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn() }));
 jest.mock("@lib/agendaAberta", () => ({ buscarAgendaAberta: jest.fn() }));
+jest.mock("@lib/api", () => ({ api: { get: jest.fn() } }));
 jest.setTimeout(20000);
 
 const agenda = buscarAgendaAberta as jest.Mock;
@@ -40,6 +42,7 @@ beforeEach(() => {
   // 03:30 UTC: em Manaus ainda e o dia 26; em Brasilia ja e 27.
   jest.useFakeTimers({ now: new Date("2026-12-27T03:30:00Z") });
   guardado.mockResolvedValue(null);
+  (api.get as jest.Mock).mockRejectedValue({ response: { status: 404 } });
   agenda.mockResolvedValue([{ date: "2026-12-26", agendaReleased: false }]);
   renderWithProvider(<Tela />);
 });
@@ -78,10 +81,19 @@ it("Agora não para, e “Não ver mais” só vale junto de Continuar", async (
   expect(SecureStore.setItemAsync).toHaveBeenCalledWith("confirmar_abertura_oculto", "1");
 });
 
+it("ele fechou a agenda hoje, ou é dia fechado: não promete liberar", async () => {
+  (api.get as jest.Mock).mockResolvedValueOnce({ data: { agenda_released: false, agenda_closed_today: true } });
+  await pedir();
+  expect(resposta).toBe("seguir");
+  agenda.mockResolvedValueOnce([{ date: "2026-12-26", closed: true, agendaReleased: false }]);
+  await pedir();
+  expect(resposta).toBe("seguir");
+});
+
 it("escondida, dia já liberado ou sem resposta do servidor: segue sem perguntar", async () => {
   guardado.mockResolvedValueOnce("1");
   await pedir();
-  expect(resposta).toBe("seguir");
+  expect(resposta).toBe("calado");
   expect(agenda).not.toHaveBeenCalled();
   agenda.mockResolvedValueOnce([{ date: "2026-12-26", agendaReleased: true }]);
   await pedir();

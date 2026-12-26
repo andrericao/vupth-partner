@@ -1,5 +1,5 @@
 import { memo, useState, useCallback, useEffect, useRef } from "react";
-import { useConfirmarAbertura } from "@hooks/useConfirmarAbertura";
+import { aberturaEscondida, useConfirmarAbertura } from "@hooks/useConfirmarAbertura";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { Avatar } from "@components/Avatar";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
@@ -608,7 +608,7 @@ export default function ProfessionalQueueScreen() {
     try {
       await updateMyStatus("WORKING");
       const fresh = await refetch();
-      const aviso = avisoDeLoja("trabalhando", abertaAntes, fresh.data?.open_status === "OPEN");
+      const aviso = (await aberturaEscondida()) ? null : avisoDeLoja("trabalhando", abertaAntes, fresh.data?.open_status === "OPEN");
       if (aviso) Alert.alert(aviso.titulo, aviso.texto);
     } catch {
       // O atendimento ja comecou; o status se resolve no proximo toque da
@@ -639,7 +639,7 @@ export default function ProfessionalQueueScreen() {
       }
       const fresh = await refetch();
       // Quem acabou de confirmar a abertura ja leu: nada de "Loja aberta" em seguida.
-      const aviso = resposta === "confirmou" ? null : avisoDeLoja(next, abertaAntes, fresh.data?.open_status === "OPEN");
+      const aviso = resposta === "confirmou" || resposta === "calado" ? null : avisoDeLoja(next, abertaAntes, fresh.data?.open_status === "OPEN");
       if (aviso) Alert.alert(aviso.titulo, aviso.texto);
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível mudar o status."));
