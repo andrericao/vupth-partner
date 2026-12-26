@@ -9,7 +9,9 @@ import { useHojeDaLoja } from "@hooks/useHojeDaLoja";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { abrirSuporte } from "@lib/suporte";
 import { AVISO_DO_TETO } from "@lib/tetoDeBusca";
+import { SkeletonList } from "@components/Skeleton";
 import {
+  CHAVE_DAS_LOJAS,
   PERIODOS_DAS_LOJAS,
   caminhoDoRelatorio,
   diaMes,
@@ -50,7 +52,7 @@ export function RelatorioDasLojas() {
   const intervalo = intervaloDasLojas(periodo, custom, hoje());
   const longoDemais = personalizadoPassaDoTeto(periodo, custom);
   const q = useQuery({
-    queryKey: ["relatorio", "dono-lojas", lojaId, intervalo?.dateFrom, intervalo?.dateTo],
+    queryKey: [...CHAVE_DAS_LOJAS, lojaId, intervalo?.dateFrom, intervalo?.dateTo],
     queryFn: async () =>
       (await api.get<DadosDasLojas>(caminhoDoRelatorio(intervalo!.dateFrom, intervalo!.dateTo, lojaId)))
         .data,
@@ -114,6 +116,12 @@ export function RelatorioDasLojas() {
       {erro && (
         <View className="bg-vupth-surface p-4 rounded-card mt-4">
           <Text className="font-body text-vupth-danger text-center">{erro}</Text>
+        </View>
+      )}
+
+      {q.isLoading && (
+        <View testID="relatorio-das-lojas-carregando" className="mt-4">
+          <SkeletonList count={2} />
         </View>
       )}
 

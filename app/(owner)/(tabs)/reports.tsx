@@ -11,7 +11,10 @@ import { useRelatorioDoPeriodo, type Periodo } from "@hooks/useRelatorioDoPeriod
 import { ExpedienteCard } from "@components/ExpedienteCard";
 import { StatCard } from "@components/brand/StatCard";
 import { avisoSemSplit } from "@lib/split";
+import { useQueryClient } from "@tanstack/react-query";
 import { RelatorioDasLojas } from "@components/RelatorioDasLojas";
+import { CHAVE_DAS_LOJAS } from "@lib/relatorioDasLojas";
+import { CHAVE_SALDO } from "@lib/saldo";
 import { BonificacaoDoDono } from "@components/LinhaDoRelatorio";
 import { NaoRealizadosCard } from "@components/NaoRealizadosCard";
 import { formatarReais } from "@lib/dinheiro";
@@ -42,11 +45,18 @@ export default function OwnerReportsScreen() {
     hoje()
   );
 
+  // Puxar renova a tela toda: tambem Todas as lojas e a Bonificacao, que tem leitura propria.
+  const queryClient = useQueryClient();
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([loadReport(), refetch()]);
+    await Promise.all([
+      loadReport(),
+      refetch(),
+      queryClient.invalidateQueries({ queryKey: CHAVE_DAS_LOJAS }),
+      queryClient.invalidateQueries({ queryKey: [CHAVE_SALDO] }),
+    ]);
     setRefreshing(false);
-  }, [loadReport, refetch]);
+  }, [loadReport, refetch, queryClient]);
 
   const totalInQueue = queue?.total_in_queue ?? 0;
   const availableProfs = queue?.available_professionals ?? 0;
@@ -64,6 +74,7 @@ export default function OwnerReportsScreen() {
       className="w-full"
       contentContainerStyle={{ flexGrow: 1 }}
       showsVerticalScrollIndicator={false}
+      testID="relatorios-do-dono"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       <View className="flex-1 pb-12 px-4">
