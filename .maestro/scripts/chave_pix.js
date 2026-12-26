@@ -11,4 +11,4 @@ function pedir(metodo, url, corpo, token) {
 
 var token = pedir("POST", "/auth/login", { email: EMAIL_PROF, password: SENHA }).tokens.access_token;
 output.CHAVE_PIX = "pix_m" + TAG + "@teste.com";
-pedir("PUT", "/professional/me/pix", { key_type: "EMAIL", key: output.CHAVE_PIX, holder_name: "" }, token);
+pedir("PUT", "/professional/me/pix", { key_type: "EMAIL", key: output.CHAVE_PIX, holder_name: "Prof" + TAG }, token);
