@@ -1,0 +1,57 @@
+# Etapa 27 AVULSA (fuso-da-loja, DEC-519/524/527/575): loja em Manaus e celular em Brasilia. A etapa usa
+# uma loja so dela (TAG + "f"): a loja das outras etapas continua em Sao Paulo.
+appId: ${APP_ID}
+env:
+  APP_ID: com.vupth.partner.preview
+  API: https://vupth-backend-ia.onrender.com
+  SENHA: "Teste@123"
+# ⚠️ TAG e COMMIT NAO entram no env: ele e aplicado DEPOIS do -e da linha de
+# comando e o apaga (Client, 04/10: a conferencia de versao era pulada e cada
+# etapa avulsa fazia a sua TAG). O setup.sh os passa por -e; sem eles (maestro
+# test direto), as expressoes testam typeof.
+---
+- evalScript:
+    script: "${output.TAG = (typeof TAG !== 'undefined' && TAG ? String(TAG) : String(Date.now()).slice(-6)) + 'f'}"
+    label: "27.A1 · etiqueta da rodada (TAG)"
+- evalScript:
+    script: ${output.EMAIL_DONO = 'prop_m' + output.TAG + '@teste.com'}
+    label: "27.A2 · e-mail do dono"
+- evalScript:
+    script: ${output.EMAIL_PROF = 'prof_m' + output.TAG + '@teste.com'}
+    label: "27.A3 · e-mail do profissional"
+- evalScript:
+    script: ${output.LOJA = 'Loja M' + output.TAG}
+    label: "27.A4 · nome da loja"
+- evalScript:
+    script: ${output.PROF = 'Prof' + output.TAG}
+    label: "27.A5 · nome do profissional"
+- runScript:
+    file: ../scripts/preparo.js
+    env:
+      TAG: ${output.TAG}
+      ETAPA: "5"
+    label: "27.A6 · preparo pela API (o que as etapas anteriores deixariam)"
+- runScript:
+    file: ../scripts/loja_em_manaus.js
+    env:
+      EMAIL_DONO: ${output.EMAIL_DONO}
+    label: "27.A6b · a loja vai para Manaus, e o fuso vai junto"
+- runFlow:
+    file: ../apoio/abrir_com_ota.yaml
+    label: "27.A7 · abre o app do zero, ja com o OTA"
+- runFlow:
+    file: ../apoio/entrar.yaml
+    env:
+      EMAIL: ${output.EMAIL_PROF}
+    label: "27.B3 · entra como o profissional"
+- extendedWaitUntil:
+    visible:
+      id: "aba-fila"
+    timeout: 30000
+    label: "27.B4 · espera aba-fila"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "27.B5 · roda fechar_aviso"
+- runFlow:
+    file: ../etapas/27_fuso_da_loja.yaml
+    label: "27.00 · roda 27_fuso_da_loja"

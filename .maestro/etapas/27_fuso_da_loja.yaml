@@ -1,0 +1,141 @@
+# fuso-da-loja (DEC-519/524/527): com a loja em Manaus, o profissional marca 10:00 da loja e ve tambem a hora
+# do celular (11:00, Brasilia), com o "i" que diz os dois fusos. Espera o profissional logado na Fila, com o
+# servico "Manicure ${output.TAG}" e a loja em Manaus (scripts/loja_em_manaus.js).
+appId: ${APP_ID}
+---
+- evalScript:
+    script: "${(function(){var d=new Date(Date.now()+86400000);output.DIA_MARCADO=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)})()}"
+    label: "27.00 · o dia marcado e amanha (DD/MM)"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "27.01 · toca em aba-fila"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Opções da fila"
+    label: "27.02 · menu da fila"
+- scrollUntilVisible:
+    element: "Agendamentos"
+    direction: DOWN
+    label: "27.03 · rola ate Agendamentos"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Agendamentos"
+    label: "27.04 · abre Agendamentos"
+- extendedWaitUntil:
+    visible: "Os clientes marcados nos próximos.*"
+    timeout: 20000
+    label: "27.05 · a tela de Agendamentos abre"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Marcar horário"
+    label: "27.07 · toca em Marcar horario"
+- extendedWaitUntil:
+    visible: "Hora da loja \\(HH:MM\\)"
+    timeout: 20000
+    label: "27.07a · o campo diz que a hora e a da loja"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "info-do-fuso"
+    label: "27.07b · toca no i"
+- extendedWaitUntil:
+    visible: "(?s).*Fuso da loja: Manaus \\(UTC.4\\).*Fuso do seu celular: .*\\(UTC.3\\).*"
+    timeout: 10000
+    label: "27.07c · o i diz os dois fusos"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: fuso-da-loja_info
+      O_QUE: o aviso Fuso horario, com o da loja (Manaus) e o do celular
+    label: "27.07d · print do i"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "27.07e · fecha o aviso"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "marcar-nome"
+    label: "27.08 · toca no nome"
+- inputText:
+    text: "Agenda ${output.TAG}"
+    label: "27.09 · digita o nome"
+- hideKeyboard
+- tapOn:
+    id: "marcar-dia"
+    waitToSettleTimeoutMs: 1000
+    label: "27.10 · toca no dia"
+- inputText:
+    text: ${output.DIA_MARCADO}
+    label: "27.11 · digita o dia (amanha)"
+- hideKeyboard
+- tapOn:
+    id: "marcar-hora"
+    waitToSettleTimeoutMs: 1000
+    label: "27.12 · toca na hora"
+- inputText:
+    text: "10:00"
+    label: "27.13 · digita 10:00"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Manicure ${output.TAG}"
+    direction: DOWN
+    label: "27.15 · rola ate o servico"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Manicure ${output.TAG}"
+    label: "27.16 · escolhe o servico"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: fuso-da-loja_formulario
+      O_QUE: Marcar horario preenchido (nome, dia, hora, tolerancia e servico)
+    label: "27.17 · print do formulario"
+- scrollUntilVisible:
+    element: "Marcar"
+    direction: DOWN
+    label: "27.18 · rola ate Marcar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Marcar"
+    label: "27.19 · toca em Marcar"
+# Conflito com outro horario: "Marcar assim mesmo".
+- runFlow:
+    when:
+      visible: "Marcar assim mesmo"
+    commands:
+      - tapOn: "Marcar assim mesmo"
+    label: "27.20 · conflito: marca assim mesmo"
+- extendedWaitUntil:
+    visible: "Horário marcado"
+    timeout: 20000
+    label: "27.21 · aviso Horario marcado"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "27.22 · fecha o aviso"
+- extendedWaitUntil:
+    visible: ".*10:00 \\(horário da loja\\) · 11:00 no seu celular · Agenda ${output.TAG}.*"
+    timeout: 20000
+    label: "27.23 · a lista mostra as duas horas: 10:00 na loja, 11:00 no celular"
+- assertVisible:
+    id: "info-do-fuso"
+    label: "27.23a · o i ao lado do horario"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: fuso-da-loja_lista
+      O_QUE: as duas horas e o i na lista, sem texto cortado
+    label: "27.24 · print depois"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "agendado-cancelar"
+    label: "27.25 · toca em Cancelar horario"
+- runFlow:
+    file: ../apoio/confirmar.yaml
+    label: "27.26 · confirma Cancelar o horario"
+- extendedWaitUntil:
+    notVisible: ".*Agenda ${output.TAG}.*"
+    timeout: 20000
+    label: "27.27 · o horario sai da lista"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "27.28 · volta a fila"
