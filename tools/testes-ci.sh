@@ -21,6 +21,10 @@ cd "$(dirname "$0")/.."
 export TZ=UTC
 export EXPO_NO_DOTENV=1
 unset EXPO_PUBLIC_API_ENV EXPO_PUBLIC_API_LOCAL_IP
+# No pre-push o git exporta GIT_DIR: o git dos testes que montam um repositorio de mentira
+# iria para o de verdade.
+# shellcheck disable=SC2046 # um nome por palavra
+unset $(git rev-parse --local-env-vars)
 
 BASE=""
 if [[ "${1:-}" == "--afetados" ]]; then

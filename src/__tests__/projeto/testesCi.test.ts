@@ -29,6 +29,12 @@ describe("tools/testes-ci.sh", () => {
     expect(script).toContain("unset EXPO_PUBLIC_API_ENV EXPO_PUBLIC_API_LOCAL_IP");
   });
 
+  it("sem o GIT_DIR do pre-push, antes de qualquer teste", () => {
+    const limpa = script.indexOf("unset $(git rev-parse --local-env-vars)");
+    expect(limpa).toBeGreaterThan(-1);
+    expect(limpa).toBeLessThan(script.indexOf("npx eslint"));
+  });
+
   it("o CI e o pre-push chamam o script; nenhum deles roda os passos por fora", () => {
     expect(ci).toContain("run: bash tools/testes-ci.sh $AFETADOS");
     expect(prePush).toContain("bash tools/testes-ci.sh --afetados origin/dev");
