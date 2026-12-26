@@ -1297,6 +1297,7 @@ export default function ProfessionalQueueScreen() {
               aoFinalizar={() => runMenuAction("finalizar", naCadeira)}
               aoPausar={() => trazerDeVolta(naCadeira, "revisar")}
               aoAlterarTempo={() => setParaAlterarTempo(naCadeira)}
+              aoMenu={() => setMenuTarget(naCadeira)}
             />
           )}
           {agindo.length > 0 && !naCadeira && !currentAttendance && (

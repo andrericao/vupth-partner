@@ -224,6 +224,19 @@ describe("Fila: deixar agindo", () => {
     expect(chamadas()).toEqual([["/attendances/a1/review", undefined], ["/attendances/a1/process", undefined]]);
   });
 
+  it("o toque no cartão de quem age (DEC-572): recolhido abre as etapas, aberto mostra Finalizar e Remover", async () => {
+    servidor({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(5))] });
+    await abrir();
+    fireEvent.press(screen.getByTestId("cadeira-a1"));
+    fireEvent.press(screen.getByTestId("trilha-seta"));
+    expect(screen.queryByTestId("trilha-etapa-1")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Abrir as etapas de Bia"));
+    expect(screen.getByTestId("trilha-etapa-1")).toBeTruthy();
+    expect(screen.queryByTestId("menu-acao-remover")).toBeNull();
+    fireEvent.press(screen.getByLabelText("Opções de Bia"));
+    expect(screen.getAllByTestId(/^menu-acao-/).map((x) => x.props.testID)).toEqual(["menu-acao-finalizar", "menu-acao-remover"]);
+  });
+
   it("uma etapa por vez: avisa de quem é, sem chamar o servidor", async () => {
     servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS", 1), processing_list: [pintura("a2", "Dora", "PROCESSING", 0, daqui(5))] });
     await abrir();
