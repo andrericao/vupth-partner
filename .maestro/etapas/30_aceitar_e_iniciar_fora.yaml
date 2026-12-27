@@ -23,6 +23,12 @@ appId: ${APP_ID}
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
     label: "30.04 · fecha o aviso do pedido, se vier"
+# O aceite foi pela API, fora do app, e o servidor avisa a fila antes de gravar: o tempo real chega sem este cliente
+# (pedido ao Backend em 27/12). Puxar a tela rele. No app, quem aceita pela tela ou pela notificacao ja rele.
+- swipe:
+    start: "50%, 40%"
+    end: "50%, 85%"
+    label: "30.04a · puxa a fila para reler"
 - extendedWaitUntil:
     visible:
       text: ".*${output.CLIENTE_ESPERA}.*"
