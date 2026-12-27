@@ -151,6 +151,9 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Enviar feedback"
     direction: DOWN
+    # no centro: com a fonte ampliada o item parava atras do rodape, e o toque caia na aba Perfil
+    visibilityPercentage: 50
+    centerElement: true
     label: "09.21l · rola ate Enviar feedback"
 - tapOn:
     waitToSettleTimeoutMs: 3000
