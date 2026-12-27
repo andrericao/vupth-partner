@@ -275,7 +275,7 @@ const QueueRow = memo(function QueueRow({
     >
       <View className="flex-row items-center gap-2">
         <View
-          className={`w-6 h-6 rounded-full items-center justify-center ${
+          className={`min-w-6 min-h-6 rounded-full items-center justify-center ${
             isFirst ? "bg-vupth-selecionado" : "bg-vupth-surface"
           }`}
         >
@@ -1034,9 +1034,10 @@ export default function ProfessionalQueueScreen() {
   // Com alguem agindo ou pausado ao lado, o titulo da lista desce para junto de quem espera
   // (mockup do deixar agindo); sem isso, fica em cima, como o Andre pediu em 07/11.
   const abaixoDeQuemAge = agindo.length > 0 || !!pausadoPelaRevisao;
+  // Com a fonte ampliada, titulo e botao nao cabem lado a lado: o botao desce (flex-wrap).
   const cabecalhoDaLista = !isLoading && myProfessional && (
     <View className="mt-6 mb-2">
-      <View className="flex-row items-center justify-between gap-2">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Titulo nivel={2}>
           {waitingList.length > 0 ? `Lista de Espera (${waitingList.length})` : "Lista de Espera"}
         </Titulo>
@@ -1045,7 +1046,6 @@ export default function ProfessionalQueueScreen() {
           title="Adicionar cliente"
           variant="vupthGhost"
           onPress={() => router.push("/(professional)/add-guest" as any)}
-          className="h-9 px-3"
           icon={<UserPlus size={16} color={cores.textPrimary} />}
         />
       </View>
