@@ -3,19 +3,36 @@
 # e passa a Trabalhando (QA 19.2). Depois atende e sai.
 appId: ${APP_ID}
 ---
-- runFlow:
-    file: ../apoio/status.yaml
-    env:
-      STATUS: indisponivel
-    label: "07.01 · roda status"
-# Log 2026-10-31_174548 (07.02): o aviso "Loja fechada" ainda cobria a Fila; fecha
-# e espera. A pílula da Fila mostra só "Fora"; o "Você está: Fora" fica nas Opções.
+# loja-de-um-sem-aviso (DEC-602): a loja da bateria tem um so profissional; ir para Fora fecha a loja e so
+# mostra "Fila fechada junto". Sem o apoio/status.yaml, que fecharia o segundo aviso sem ninguem ver.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "07.01 · toca em aba-fila"
+- tapOn:
+    text: "(Você está: .*|Definir seu status)"
+    label: "07.01a · abre o status"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "status-indisponivel"
+    label: "07.01b · escolhe Fora"
 - runFlow:
     file: ../apoio/fechar_aviso.yaml
+    label: "07.01c · fecha Fila fechada junto"
+# A pílula da Fila mostra só "Fora"; o "Você está: Fora" fica nas Opções.
 - extendedWaitUntil:
     visible: "(Você está: Fora.*|Fora)"
     timeout: 15000
     label: "07.02 · confere Fora"
+# A loja fecha depois de reler a fila: da tempo de o aviso aparecer, se ainda existisse.
+- extendedWaitUntil:
+    visible: "Você era o último.*"
+    timeout: 6000
+    optional: true
+    label: "07.02a · da tempo ao aviso antigo"
+- assertNotVisible:
+    text: "Você era o último.*"
+    label: "07.02b · DEC-602 · loja de um so nao le Voce era o ultimo"
 - runScript:
     file: ../scripts/pedido_de_encaixe.js
     env:
