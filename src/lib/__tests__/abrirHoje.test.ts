@@ -2,6 +2,7 @@ import { api } from "@lib/api";
 import {
   antesDeTrabalhar,
   buscarHoje,
+  buscarHojeDaLoja,
   conferirHoje,
   corpoDeHoje,
   fechaAmanha,
@@ -37,6 +38,12 @@ describe("buscarHoje", () => {
   it("resposta vazia: dia normal, nada a repetir", async () => {
     (api.get as jest.Mock).mockResolvedValue({ data: null });
     expect(await buscarHoje()).toEqual(hoje(false));
+  });
+
+  it("loja 24 h (abertura igual ao fechamento): sem Repetir, que a tela recusaria", async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: { closed_today: true, last_hours: { opens: "00:00", closes: "00:00" } } });
+    expect((await buscarHojeDaLoja("e1")).horario).toBeNull();
+    expect((await buscarHoje()).horario).toBeNull();
   });
 });
 

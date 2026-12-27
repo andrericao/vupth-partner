@@ -10,10 +10,11 @@ export type ModoDoProfissional = "QUEUE" | "AGENDA_ONLY";
 export type Faixa = { de: string; ate: string };
 export type DiaDeHoje = { fechado: boolean; horario: Faixa | null; almoco: Faixa | null; jantar: Faixa | null };
 
+// Loja 24 h vem com abertura igual ao fechamento, que a tela recusa: sem "Repetir", em vez de levar a um erro.
 const faixa = (de: unknown, ate: unknown): Faixa | null => {
   const a = parseApiTime(de as string | null);
   const b = parseApiTime(ate as string | null);
-  return a && b ? { de: a, ate: b } : null;
+  return a && b && a !== b ? { de: a, ate: b } : null;
 };
 
 /** GET /professional/me/hours/today: se hoje é dia fechado e o que dá para repetir. */
