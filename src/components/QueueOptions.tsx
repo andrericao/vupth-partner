@@ -144,7 +144,7 @@ export function QueueOptions({
   const mealDot = mealSignal != null;
   const mealHint =
     mealSignal == null
-      ? "almoco / janta — entram no ETA"
+      ? "almoço / janta — entram no ETA"
       : mealSignal.phase === "agora"
         ? "está na hora — iniciar, adiar ou pular"
         : `em ${mealSignal.minutesUntil} min — iniciar agora ou adiar`;
@@ -217,7 +217,7 @@ export function QueueOptions({
         <Row
           icon={<Unlock size={18} color={cores.textPrimary} />}
           label="Reabrir fila"
-          hint="fila fechada para proximos clientes"
+          hint="fila fechada para próximos clientes"
           onPress={closeQueue.onToggle}
         />
       ) : (
