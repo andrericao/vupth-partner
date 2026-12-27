@@ -40,7 +40,9 @@ let grade: () => Promise<unknown>;
 let calendario: () => Promise<unknown>;
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  // Nao resetAllMocks: ele apaga tambem a imitacao do Switch do React Native, e a tela nao monta.
+  jest.clearAllMocks();
+  [...Object.values(rede), avisar as jest.Mock].forEach((f) => f.mockReset());
   jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   (confirmar as jest.Mock).mockResolvedValue(true);
   grade = async () => ({ data: horarios() });
