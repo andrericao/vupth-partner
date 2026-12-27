@@ -62,7 +62,7 @@ describe("fonte grande do aparelho", () => {
 
   it("Fila: titulo e Adicionar cliente quebram a linha quando nao cabem lado a lado", () => {
     const fila = fs.readFileSync(path.join(RAIZ, "app/(professional)/queue.tsx"), "utf8");
-    const antes = fila.slice(0, fila.indexOf("`Lista de Espera ("));
+    const antes = fila.slice(0, fila.indexOf('title="Adicionar cliente"'));
     expect(antes.slice(antes.lastIndexOf("<View"))).toContain("flex-row flex-wrap");
   });
 
