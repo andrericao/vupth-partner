@@ -16,7 +16,8 @@ const STALE_MS = 5000;
 // queryKey), entao chamar em varias telas nao multiplica requisicoes.
 export function useOwnerCompletion(): {
   completion: Completion;
-  professionalsCount: number;
+  /** null = a equipe ainda nao foi lida (carregando ou sem rede): nao e zero. */
+  professionalsCount: number | null;
   /** O detalhe da loja (o mesmo da completude), para a tela nao buscar de novo. */
   detail: EstablishmentDetail | null;
   routeFor: (key: string) => string | undefined;
@@ -87,5 +88,5 @@ export function useOwnerCompletion(): {
     return map[key];
   };
 
-  return { completion, professionalsCount: professionals.length, detail, routeFor };
+  return { completion, professionalsCount: queueData ? professionals.length : null, detail, routeFor };
 }
