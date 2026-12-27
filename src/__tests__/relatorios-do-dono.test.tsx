@@ -116,5 +116,6 @@ describe("Relatórios do dono", () => {
     get.mockRejectedValue(new Error("sem rede"));
     abrir();
     expect(await screen.findByText("Não foi possível carregar o relatório.")).toBeTruthy();
+    expect(screen.queryByText("Sem expediente no período")).toBeNull();
   });
 });
