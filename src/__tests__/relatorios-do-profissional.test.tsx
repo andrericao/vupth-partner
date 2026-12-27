@@ -110,9 +110,11 @@ describe("Relatórios do profissional", () => {
     expect(await screen.findByText("Não foi possível carregar o relatório.")).toBeTruthy();
     expect(screen.queryByText("Receita")).toBeNull();
     expect(screen.queryByText("Atendimentos")).toBeNull();
+    expect(screen.queryByText("Sem expediente no período")).toBeNull();
     rotas["/professional/me/reports"] = relatorio();
     fireEvent.press(screen.getByText("Tentar novamente"));
     expect(await screen.findByText("Você recebeu")).toBeTruthy();
+    expect(screen.getByText("Sem expediente no período")).toBeTruthy();
   });
 
   it("fila ainda não lida mostra “—”, e não zero", async () => {

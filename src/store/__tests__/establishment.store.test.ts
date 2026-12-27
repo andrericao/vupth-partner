@@ -402,6 +402,32 @@ describe("establishment.store", () => {
     });
   });
 
+  describe("a lista de lojas do Menu acompanha a loja atual", () => {
+    const outra = { ...ESTABLISHMENT_RESPONSE, id: "estab-uuid-2", name: "Filial" };
+    beforeEach(() => useEstablishmentStore.setState({ establishment: ESTABLISHMENT_RESPONSE, lojas: [ESTABLISHMENT_RESPONSE, outra] }));
+
+    it("nome novo: muda na lista, e a outra loja fica igual", async () => {
+      mock.onPatch("/establishment/estab-uuid-1/general-infos").reply(200, { ...ESTABLISHMENT_RESPONSE, name: "Nome novo" });
+      await useEstablishmentStore.getState().updateGeneralInfos("estab-uuid-1", { name: "Nome novo" });
+      expect(useEstablishmentStore.getState().lojas.map((l) => l.name)).toEqual(["Nome novo", "Filial"]);
+    });
+
+    it("foto nova: muda na loja, na lista e no aparelho", () => {
+      useEstablishmentStore.getState().mudarFotoDaLoja("https://foto");
+      const { establishment, lojas } = useEstablishmentStore.getState();
+      expect(establishment?.url_image).toBe("https://foto");
+      expect(lojas[0].url_image).toBe("https://foto");
+      expect(lojas[1]).toEqual(outra);
+      expect(SecureStore.setItemAsync).toHaveBeenCalledWith(expect.any(String), expect.stringContaining("https://foto"));
+    });
+
+    it("sem loja, a foto nao cria uma", () => {
+      useEstablishmentStore.setState({ establishment: null });
+      useEstablishmentStore.getState().mudarFotoDaLoja("https://foto");
+      expect(useEstablishmentStore.getState().establishment).toBeNull();
+    });
+  });
+
   describe("updateGeneralInfos", () => {
     it("calls PATCH /establishment/{id}/general-infos and updates the local name", async () => {
       useEstablishmentStore.setState({ establishment: ESTABLISHMENT_RESPONSE });

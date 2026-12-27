@@ -11,11 +11,14 @@ export function ExpedienteCard({
   periodo,
   workdays,
   fuso,
+  lido = true,
 }: {
   periodo: Periodo;
   workdays?: DiaDeExpediente[] | null;
   /** O fuso da loja (DEC-519); ausente = Brasilia. */
   fuso?: string | null;
+  /** false = o relatorio ainda nao chegou (ou falhou): nao da para dizer que nao houve expediente. */
+  lido?: boolean;
 }) {
   const resumo = resumoDoExpediente(workdays, periodo, fuso);
   return (
@@ -31,6 +34,8 @@ export function ExpedienteCard({
             <Text className="font-body text-xs text-vupth-textSecondary">{resumo.detalhe}</Text>
           )}
         </View>
+      ) : !lido ? (
+        <Text className="font-body text-sm text-vupth-textSecondary">—</Text>
       ) : (
         // Sem dado e estado VAZIO, nao erro (DESIGN.md §4; validacao de 17/10):
         // "--:-- – --:--" parecia um horario que falhou ao carregar. Texto calmo,

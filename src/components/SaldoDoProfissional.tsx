@@ -179,7 +179,7 @@ function RotuloComInfo({ rotulo, testID }: { rotulo: string; testID: string }) {
         className="self-start flex-row items-center gap-1.5 active:opacity-70"
       >
         <Text className="font-body text-sm text-vupth-textSecondary">{rotulo}</Text>
-        <View className="w-5 h-5 items-center justify-center rounded-full bg-vupth-surface">
+        <View className="min-w-5 min-h-5 items-center justify-center rounded-full bg-vupth-surface">
           <Text className="font-heading text-xs text-vupth-textPrimary">i</Text>
         </View>
       </Pressable>
