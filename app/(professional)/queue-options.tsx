@@ -7,7 +7,7 @@ import { ModoDeFuncionamento, type Modo } from "@components/ModoDeFuncionamento"
 import { ExporPosicao } from "@components/ExporPosicao";
 import { useProfessionalStore } from "@store/professional.store";
 import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair, fechouALojaJunto } from "@lib/coerenciaFila";
-import { statusDoProfissional } from "@lib/workStatus";
+import { soEuNaLoja, statusDoProfissional } from "@lib/workStatus";
 import { useIntervalStore, mealName } from "@store/interval.store";
 import { useConfirmarAbertura } from "@hooks/useConfirmarAbertura";
 import { useProfessionalsWithQueueQuery } from "@hooks/useQueuePolling";
@@ -81,6 +81,8 @@ export default function QueueOptionsScreen() {
   // ---- Status (S1) ----
   const KEY_TO_WORK = { trabalhando: "WORKING", intervalo: "ON_BREAK", indisponivel: "OFF" } as const;
   const myProfessional = data?.professionals?.find((p) => p.id === profId);
+  // DEC-602: loja de um so nao le "voce era o ultimo".
+  const sozinho = soEuNaLoja(data?.professionals, profId);
   const hasQueue = !!myProfessional?.current_attendance || (myProfessional?.waiting_list?.length ?? 0) > 0;
 
   // Decisao Andre 2026-07-24: o profissional NAO abre/fecha a loja na mao — ele
@@ -108,12 +110,12 @@ export default function QueueOptionsScreen() {
       }
       const fresh = await refetchQueue();
       const nowOpen = fresh.data?.open_status === "OPEN";
-      if (!wasOpen && nowOpen && next === "trabalhando" && resposta === "seguir") {
+      if (!wasOpen && nowOpen && next === "trabalhando" && resposta === "seguir" && !sozinho) {
         Alert.alert(
           "Loja aberta",
           "Você abriu a fila. A loja já aparece para os clientes."
         );
-      } else if (wasOpen && !nowOpen) {
+      } else if (wasOpen && !nowOpen && !sozinho) {
         Alert.alert(
           "Loja fechada",
           "Você era o último em atividade — a loja foi fechada para os clientes."
@@ -151,7 +153,7 @@ export default function QueueOptionsScreen() {
       await setAcceptingNew(value);
       const fresh = await refetchQueue();
       // Fechar a fila sendo o ultimo dispara auto-OFF => a loja fecha (derivado).
-      if (!value && fechouALojaJunto(antes, fresh.data?.open_status)) {
+      if (!value && !sozinho && fechouALojaJunto(antes, fresh.data?.open_status)) {
         Alert.alert("Loja fechada", "Você era o último — a fila e a loja foram fechadas para os clientes.");
       }
     } catch (error: any) {

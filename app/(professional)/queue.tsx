@@ -64,7 +64,7 @@ import {
   atrasoTravado,
   avisoDoPrimeiroDoDia,
 } from "@lib/tolerancia";
-import { KEY_TO_WORK, avisoDeLoja, statusDoProfissional, type StatusKey } from "@lib/workStatus";
+import { KEY_TO_WORK, avisoDeLoja, soEuNaLoja, statusDoProfissional, type StatusKey } from "@lib/workStatus";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
 import { SolicitacoesCard } from "@components/SolicitacoesCard";
 import { resumoDeSolicitacoes } from "@lib/cutRequests";
@@ -81,6 +81,8 @@ import * as SecureStore from "expo-secure-store";
 import { useTema } from "@hooks/useTema";
 import { formatarReais } from "@lib/dinheiro";
 import { CodigoDeInicioModal } from "@components/CodigoDeInicioModal";
+import { QrDoPixModal } from "@components/QrDoPixModal";
+import type { PixDoAtendimento } from "@lib/qrDoPix";
 import { iniciarAtendimento } from "@lib/codigoDeInicio";
 import { CHAVE_DO_CODIGO_DE_INICIO, useRecurso } from "@lib/recursos";
 
@@ -263,7 +265,7 @@ const QueueRow = memo(function QueueRow({
     >
       <View className="flex-row items-center gap-2">
         <View
-          className={`w-6 h-6 rounded-full items-center justify-center ${
+          className={`min-w-6 min-h-6 rounded-full items-center justify-center ${
             isFirst ? "bg-vupth-selecionado" : "bg-vupth-surface"
           }`}
         >
@@ -369,6 +371,11 @@ export default function ProfessionalQueueScreen() {
   // codigo-de-inicio (DEC-303): o modal do codigo resolve a promessa do Iniciar. Com a
   // obrigatoriedade desligada (DEC-375), o Iniciar comeca direto, sem modal.
   const codigoLigado = useRecurso(CHAVE_DO_CODIGO_DE_INICIO);
+  const [qrDoPix, setQrDoPix] = useState<{ pix: PixDoAtendimento; resolver: (recebeu: boolean) => void } | null>(null);
+  // Logo apos o Iniciar o card usa a resposta do /start, que nao traz has_app: a tela lembra.
+  const iniciadosSemApp = useRef(new Set<string>());
+  const mostrarQrDoPix = (pix: PixDoAtendimento) =>
+    new Promise<boolean>((resolver) => setQrDoPix({ pix, resolver }));
   const [pedidoDeCodigo, setPedidoDeCodigo] = useState<{
     att: AttendanceInQueue;
     resolver: (iniciou: boolean) => void;
@@ -517,6 +524,8 @@ export default function ProfessionalQueueScreen() {
   }, [meals, profId, data, perguntaRefeicao, handleStartMeal, handleSkipMeal, disableMealNudge]);
 
   const myProfessional = data?.professionals?.find((p) => p.id === professional?.id);
+  // DEC-602: loja de um so nao le "voce era o ultimo" nem "o primeiro a comecar".
+  const sozinho = soEuNaLoja(data?.professionals, professional?.id);
   // O snapshot manda; a memoria local do `start` preenche o silencio dele.
   // Sem esta segunda fonte, um `current_attendance` vazio durante o IN_PROGRESS
   // apagava o card inteiro — e com ele o Finalizar. Ver escolherAtendimentoAtual.
@@ -561,7 +570,7 @@ export default function ProfessionalQueueScreen() {
       const fresh = await refetch();
       // Fechar a fila sendo o ultimo dispara auto-OFF no backend => a loja
       // fecha (derivada). So da pra saber DEPOIS, comparando.
-      if (!valor && fechouALojaJunto(antes, fresh.data?.open_status)) {
+      if (!valor && !sozinho && fechouALojaJunto(antes, fresh.data?.open_status)) {
         Alert.alert(
           "Loja fechada",
           "Você era o último — a fila e a loja foram fechadas para os clientes."
@@ -608,7 +617,7 @@ export default function ProfessionalQueueScreen() {
     try {
       await updateMyStatus("WORKING");
       const fresh = await refetch();
-      const aviso = resposta !== "seguir" ? null : avisoDeLoja("trabalhando", abertaAntes, fresh.data?.open_status === "OPEN");
+      const aviso = resposta !== "seguir" ? null : avisoDeLoja("trabalhando", abertaAntes, fresh.data?.open_status === "OPEN", sozinho);
       if (aviso) Alert.alert(aviso.titulo, aviso.texto);
     } catch {
       // O atendimento ja comecou; o status se resolve no proximo toque da
@@ -639,7 +648,7 @@ export default function ProfessionalQueueScreen() {
       }
       const fresh = await refetch();
       // Quem acabou de confirmar a abertura ja leu: nada de "Loja aberta" em seguida.
-      const aviso = resposta === "confirmou" || resposta === "calado" ? null : avisoDeLoja(next, abertaAntes, fresh.data?.open_status === "OPEN");
+      const aviso = resposta === "confirmou" || resposta === "calado" ? null : avisoDeLoja(next, abertaAntes, fresh.data?.open_status === "OPEN", sozinho);
       if (aviso) Alert.alert(aviso.titulo, aviso.texto);
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível mudar o status."));
@@ -725,8 +734,11 @@ export default function ProfessionalQueueScreen() {
   };
 
   const receberPagamento = async (attendanceId: string) => {
+    const atendido = currentAttendance?.id === attendanceId ? currentAttendance : null;
+    const semApp = atendido?.has_app === false || iniciadosSemApp.current.has(attendanceId);
     const recebido = await perguntarPagamento(attendanceId, {
-      cliente: currentAttendance?.id === attendanceId ? currentAttendance.clientName : null,
+      cliente: atendido?.clientName ?? null,
+      ...(semApp ? { mostrarQr: mostrarQrDoPix } : {}),
     });
     if (recebido === undefined) return;
     if (recebido) {
@@ -747,6 +759,7 @@ export default function ProfessionalQueueScreen() {
   // finalizado antes (o profissional optou por pular pro proximo — ou por atender
   // alguem fora de ordem). `advance` = o escolhido nao e o 1o da fila.
   const startClient = async (att: AttendanceInQueue, advance: boolean) => {
+    if (att.has_app === false) iniciadosSemApp.current.add(att.id);
     const runningName = currentAttendance?.clientName;
     const doStart = async () => {
       // Comecar estando "Fora" abre a loja: a mesma pergunta, antes de mexer em qualquer atendimento (DEC-587).
@@ -1146,10 +1159,11 @@ export default function ProfessionalQueueScreen() {
           {/* fila-cabecalho-corrigido (Andre, 22/10, corrige o 6d6a20a): o titulo
               "Lista de Espera" a esquerda e "Adicionar cliente" (com icone) na
               mesma linha, a direita; a chave "Aceitando novos" logo abaixo do
-              titulo. A linha vale tambem com a fila vazia. */}
+              titulo. A linha vale tambem com a fila vazia. Com a fonte ampliada os dois
+              nao cabem lado a lado: o botao desce (flex-wrap), em vez de sair da tela. */}
           {!isLoading && myProfessional && (
             <View className="mt-6 mb-2">
-              <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-row flex-wrap items-center justify-between gap-2">
                 <Titulo nivel={2}>
                   {waitingList.length > 0 ? `Lista de Espera (${waitingList.length})` : "Lista de Espera"}
                 </Titulo>
@@ -1158,7 +1172,6 @@ export default function ProfessionalQueueScreen() {
                   title="Adicionar cliente"
                   variant="vupthGhost"
                   onPress={() => router.push("/(professional)/add-guest" as any)}
-                  className="h-9 px-3"
                   icon={<UserPlus size={16} color={cores.textPrimary} />}
                 />
               </View>
@@ -1378,6 +1391,16 @@ export default function ProfessionalQueueScreen() {
         </View>
       </Modal>
 
+      {qrDoPix && (
+        <QrDoPixModal
+          pix={qrDoPix.pix}
+          aoTerminar={(recebeu) => {
+            const { resolver } = qrDoPix;
+            setQrDoPix(null);
+            resolver(recebeu);
+          }}
+        />
+      )}
       {pedidoDeCodigo && (
         <CodigoDeInicioModal
           cliente={pedidoDeCodigo.att.clientName}

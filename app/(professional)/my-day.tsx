@@ -595,7 +595,7 @@ export default function MyDayScreen() {
               ) : null}
             </View>
 
-            <ExpedienteCard periodo={period} workdays={report?.workdays} fuso={data?.time_zone} />
+            <ExpedienteCard periodo={period} workdays={report?.workdays} fuso={data?.time_zone} lido={!!report} />
             {/* ocultar-quanto-cobrar-relatorios (Andre, 24/10): so esconder; o codigo fica. */}
             {MOSTRAR_QUANTO_COBRAR && <QuantoCobrarCard />}
 

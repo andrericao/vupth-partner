@@ -21,6 +21,8 @@ import { renderWithProvider } from "../test-utils/renderWithProvider";
 // atendimento e a de verdade; a rede e falsa e a fila e a que o servidor devolveria.
 let mockProf: Record<string, unknown> | null;
 let mockLoja: string;
+// Os outros da loja, tambem quem esta Fora: com alguem aqui, "o primeiro" e "o ultimo" existem (DEC-602).
+let mockColegas: { id: string }[];
 let mockMinutos: number;
 const mockReler = jest.fn();
 jest.mock("expo-router", () => ({
@@ -35,7 +37,7 @@ jest.mock("@hooks/useVoltarAoTopo", () => ({
 }));
 jest.mock("@hooks/useQueuePolling", () => ({
   useQueuePolling: () => ({
-    data: { id: "e1", open_status: mockLoja, professionals: mockProf ? [mockProf] : [] },
+    data: { id: "e1", open_status: mockLoja, professionals: [...(mockProf ? [mockProf] : []), ...mockColegas] },
     isLoading: false,
     refetch: mockReler,
   }),
@@ -127,6 +129,7 @@ const tocarNoMenu = async (nome: string, acao: string) => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockLoja = "OPEN";
+  mockColegas = [{ id: "p2" }];
   mockMinutos = 9 * 60;
   refeicoes = [];
   tolerancia = { can_mark_no_show: false, reason: null, seconds_left: null };
@@ -465,6 +468,20 @@ describe("Fila: status e aceitar clientes", () => {
     await waitFor(() => expect(mudarAceitando).toHaveBeenCalledWith(false));
     expect(perguntarComArtigo).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Fechar fila" }));
     await waitFor(() => expect(alerta).toHaveBeenCalledWith("Loja fechada", expect.any(String)));
+  });
+
+  it("loja de um só profissional: ficar Fora não diz “Você era o último” (DEC-602)", async () => {
+    mockColegas = [];
+    mudarStatus.mockImplementation(async () => {
+      mockLoja = "CLOSED";
+    });
+    await abrir();
+    mockReler.mockClear();
+    trocarStatus("indisponivel");
+    await waitFor(() => expect(mockReler).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(mudarStatus).toHaveBeenCalledWith("OFF");
+    expect(alerta).not.toHaveBeenCalled();
   });
 
   it("fechar a fila: cancelar não fecha", async () => {

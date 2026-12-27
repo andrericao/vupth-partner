@@ -75,6 +75,14 @@ export function statusDoProfissional(
 }
 
 /**
+ * loja-de-um-sem-aviso (DEC-602): numa loja de um so profissional, "o primeiro" e "o ultimo" sao sempre
+ * ele. A lista da fila traz todos com servico, tambem quem esta Fora. Sem a lista, nao da para afirmar.
+ */
+export function soEuNaLoja(profissionais: { id: string }[] | null | undefined, meuId: string | null | undefined): boolean {
+  return !!profissionais && !!meuId && !profissionais.some((p) => p.id !== meuId);
+}
+
+/**
  * A loja e DERIVADA do status de quem trabalha nela (decisao do Andre em
  * 2026-07-24): o primeiro a comecar acende, o ultimo a sair apaga. Ninguem
  * abre nem fecha na mao — entao o app so pode AVISAR, comparando o
@@ -83,8 +91,10 @@ export function statusDoProfissional(
 export function avisoDeLoja(
   next: StatusKey,
   abertaAntes: boolean,
-  abertaDepois: boolean
+  abertaDepois: boolean,
+  sozinho = false
 ): { titulo: string; texto: string } | null {
+  if (sozinho) return null;
   if (!abertaAntes && abertaDepois && next === "trabalhando") {
     return {
       titulo: "Loja aberta",

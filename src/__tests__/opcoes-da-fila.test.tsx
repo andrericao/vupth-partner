@@ -38,8 +38,10 @@ const acoes = {
 const iniciais = [useProfessionalStore.getState(), useIntervalStore.getState()] as const;
 let alerta: jest.SpyInstance;
 
+// Quem aparece na loja, inclusive Fora: com mais alguém, o "último" existe (DEC-602).
+let equipe: { id: string }[];
 const abrir = (eu: object = {}, loja: string | null = "OPEN") => {
-  mockFila.data = loja ? { open_status: loja, professionals: [] } : undefined;
+  mockFila.data = loja ? { open_status: loja, professionals: equipe } : undefined;
   useProfessionalStore.setState({
     professional: { id: "p1", establishment_id: "e1", work_status: "WORKING", accepting_new: true, ...eu },
     ...acoes,
@@ -47,11 +49,12 @@ const abrir = (eu: object = {}, loja: string | null = "OPEN") => {
   renderWithProvider(<QueueOptionsScreen />);
 };
 const depois = (loja: string | null) =>
-  mockFila.refetch.mockResolvedValue({ data: loja ? { open_status: loja, professionals: [] } : undefined });
+  mockFila.refetch.mockResolvedValue({ data: loja ? { open_status: loja, professionals: equipe } : undefined });
 const titulos = () => alerta.mock.calls.map((c) => c[0]);
 
 beforeEach(() => {
   jest.resetAllMocks();
+  equipe = [{ id: "p1" }, { id: "p2" }];
   alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   Object.values(acoes).forEach((a) => a.mockResolvedValue(undefined));
   (avisar as jest.Mock).mockResolvedValue(undefined);
@@ -84,6 +87,21 @@ describe("Fechar e reabrir a fila", () => {
     fechar();
     await waitFor(() => expect(titulos()).toEqual(["Loja fechada"]));
     expect(acoes.setAcceptingNew).toHaveBeenCalledWith(false);
+  });
+
+  it.each([
+    ["só ele na lista", [{ id: "p1" }]],
+    ["lista vazia, porque ele ainda não tem serviço", []],
+  ])("loja de um só profissional (%s): fecha sem o aviso de último (DEC-602)", async (_caso, lista) => {
+    equipe = lista;
+    abrir();
+    depois("CLOSED");
+    fechar();
+    await waitFor(() => expect(mockFila.refetch).toHaveBeenCalledTimes(1));
+    await mockFila.refetch.mock.results[0].value;
+    await Promise.resolve();
+    expect(acoes.setAcceptingNew).toHaveBeenCalledWith(false);
+    expect(alerta).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -125,6 +143,27 @@ describe("Trocar o status", () => {
     expect(acoes.updateMyStatus).toHaveBeenCalledWith("OFF");
     expect(acoes.setAcceptingNew).toHaveBeenCalledWith(false);
     expect(avisar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Fila fechada junto" }));
+  });
+
+  it("loja de um só: Fora fecha a fila e a loja sem “Você era o último”, e voltar não diz “Loja aberta” (DEC-602)", async () => {
+    equipe = [{ id: "p1" }];
+    abrir();
+    depois("CLOSED");
+    fireEvent.press(screen.getByLabelText("Fora"));
+    await waitFor(() => expect(mockFila.refetch).toHaveBeenCalledTimes(1));
+    expect(avisar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Fila fechada junto" }));
+    await mockFila.refetch.mock.results[0].value;
+    await Promise.resolve();
+    expect(alerta).not.toHaveBeenCalled();
+    screen.unmount();
+
+    abrir({ work_status: "OFF" }, "CLOSED");
+    depois("OPEN");
+    fireEvent.press(screen.getByLabelText("Trabalhando"));
+    await waitFor(() => expect(mockFila.refetch).toHaveBeenCalledTimes(2));
+    await mockFila.refetch.mock.results[1].value;
+    await Promise.resolve();
+    expect(alerta).not.toHaveBeenCalled();
   });
 
   describe("de Fora para Trabalhando, com o dia ainda não liberado (DEC-582)", () => {
