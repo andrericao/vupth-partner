@@ -280,8 +280,14 @@ type EstablishmentState = {
   removeProfessional: (establishmentId: string, professionalId: string) => Promise<void>;
   deleteEstablishment: (id: string, currentPassword: string) => Promise<void>;
   updateGeneralInfos: (id: string, changes: GeneralInfosChanges) => Promise<void>;
+  /** A foto ja subiu: a loja atual e a lista de lojas mostram a mesma. */
+  mudarFotoDaLoja: (uri: string | null) => void;
   reset: () => void;
 };
+
+// O Menu lista as lojas do dono por aqui: mudou a atual, muda a copia da lista.
+const trocarNaLista = (lojas: Establishment[], loja: Establishment) =>
+  lojas.map((l) => (l.id === loja.id ? loja : l));
 
 export const useEstablishmentStore = create<EstablishmentState>((set) => ({
   establishment: null,
@@ -325,7 +331,7 @@ export const useEstablishmentStore = create<EstablishmentState>((set) => ({
     await persistEstablishment(establishment);
     set((st) => ({
       establishment,
-      lojas: st.lojas.map((l) => (l.id === establishment.id ? establishment : l)),
+      lojas: trocarNaLista(st.lojas, establishment),
       isLoading: false,
     }));
   },
@@ -465,9 +471,17 @@ export const useEstablishmentStore = create<EstablishmentState>((set) => ({
         ...data,
       });
       persistEstablishment(merged);
-      return { establishment: merged };
+      return { establishment: merged, lojas: trocarNaLista(state.lojas, merged) };
     });
   },
+
+  mudarFotoDaLoja: (uri) =>
+    set((state) => {
+      if (!state.establishment) return {};
+      const loja = { ...state.establishment, url_image: uri };
+      persistEstablishment(loja);
+      return { establishment: loja, lojas: trocarNaLista(state.lojas, loja) };
+    }),
 
   reset: () => {
     SecureStore.deleteItemAsync(STORAGE_KEY);

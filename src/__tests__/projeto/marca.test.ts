@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { ALTURA, DESENHO_DO_V, LARGURA } from "@components/VDaMarca";
 
 // v-estilizado-pelo-front (Andre, 18/10): o V da marca em assets/marca/, o
 // favicon na web e o icone e a cor da notificacao do Android. O icone e peca
@@ -31,6 +32,12 @@ describe("marca — V estilizado", () => {
   it("SVG do V e do favicon existem e sao vetor", () => {
     expect(fs.readFileSync(arq("assets/marca/v.svg"), "utf8")).toContain("<path");
     expect(fs.readFileSync(arq("assets/marca/favicon.svg"), "utf8")).toContain("<path");
+  });
+
+  it("o V sobre o QR do Pix e o mesmo desenho do v.svg (DEC-537)", () => {
+    const svg = fs.readFileSync(arq("assets/marca/v.svg"), "utf8");
+    expect(svg).toContain(` d="${DESENHO_DO_V}"`);
+    expect(svg).toContain(`viewBox="0 0 ${LARGURA} ${ALTURA}"`);
   });
 
   // DEC-546: o desenho original tem os riscos à direita; o espelho (matrix(-1 …)) os leva à esquerda.
