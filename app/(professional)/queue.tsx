@@ -1,4 +1,5 @@
 import { memo, useState, useCallback, useEffect, useRef, useMemo } from "react";
+import { useConfirmarAbertura, type RespostaDaAbertura } from "@hooks/useConfirmarAbertura";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { Avatar } from "@components/Avatar";
 import { PilulaVoltarAoTopo } from "@components/PilulaVoltarAoTopo";
@@ -63,7 +64,7 @@ import {
   atrasoTravado,
   avisoDoPrimeiroDoDia,
 } from "@lib/tolerancia";
-import { KEY_TO_WORK, avisoDeLoja, statusDoProfissional, type StatusKey } from "@lib/workStatus";
+import { KEY_TO_WORK, avisoDeLoja, soEuNaLoja, statusDoProfissional, type StatusKey } from "@lib/workStatus";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
 import { SolicitacoesCard } from "@components/SolicitacoesCard";
 import { resumoDeSolicitacoes } from "@lib/cutRequests";
@@ -559,6 +560,8 @@ export default function ProfessionalQueueScreen() {
   }, [meals, profId, data, perguntaRefeicao, handleStartMeal, handleSkipMeal, disableMealNudge]);
 
   const myProfessional = data?.professionals?.find((p) => p.id === professional?.id);
+  // DEC-602: loja de um so nao le "voce era o ultimo" nem "o primeiro a comecar".
+  const sozinho = soEuNaLoja(data?.professionals, professional?.id);
   // O snapshot manda; a memoria local do `start` preenche o silencio dele.
   // Sem esta segunda fonte, um `current_attendance` vazio durante o IN_PROGRESS
   // apagava o card inteiro — e com ele o Finalizar. Ver escolherAtendimentoAtual.
@@ -591,7 +594,15 @@ export default function ProfessionalQueueScreen() {
   const aceitandoNovos = professional?.accepting_new ?? true;
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
+  const abertura = useConfirmarAbertura();
   const aplicarAceitando = async (valor: boolean) => {
+    // Abrir a fila estando "Fora" tambem o poe para trabalhar: a mesma pergunta (DEC-582).
+    if (
+      viraTrabalhandoAoAbrirFila(statusAtual, valor) &&
+      (await abertura.perguntar(data?.open_status === "OPEN", data?.time_zone)) === "parar"
+    ) {
+      return;
+    }
     const antes = data?.open_status;
     try {
       // A porta de tras da mesma regra: abrir a fila estando "Fora" recriaria o
@@ -607,7 +618,7 @@ export default function ProfessionalQueueScreen() {
       const fresh = await refetch();
       // Fechar a fila sendo o ultimo dispara auto-OFF no backend => a loja
       // fecha (derivada). So da pra saber DEPOIS, comparando.
-      if (!valor && fechouALojaJunto(antes, fresh.data?.open_status)) {
+      if (!valor && !sozinho && fechouALojaJunto(antes, fresh.data?.open_status)) {
         Alert.alert(
           "Loja fechada",
           "Você era o último — a fila e a loja foram fechadas para os clientes."
@@ -648,13 +659,13 @@ export default function ProfessionalQueueScreen() {
   // ⚠️ Isto e regra de PRODUTO resolvida no cliente. O certo e o backend
   // derivar "atendendo => trabalhando", porque o app nao e o unico caminho ate
   // um atendimento. Registrado pro Andre; ate la fica aqui.
-  const garantirTrabalhando = async () => {
+  const garantirTrabalhando = async (resposta: RespostaDaAbertura) => {
     if (professional?.work_status === "WORKING") return;
     const abertaAntes = data?.open_status === "OPEN";
     try {
       await updateMyStatus("WORKING");
       const fresh = await refetch();
-      const aviso = avisoDeLoja("trabalhando", abertaAntes, fresh.data?.open_status === "OPEN");
+      const aviso = resposta !== "seguir" ? null : avisoDeLoja("trabalhando", abertaAntes, fresh.data?.open_status === "OPEN", sozinho);
       if (aviso) Alert.alert(aviso.titulo, aviso.texto);
     } catch {
       // O atendimento ja comecou; o status se resolve no proximo toque da
@@ -667,6 +678,9 @@ export default function ProfessionalQueueScreen() {
   // nao existirem duas versoes da mesma decisao.
   const selectStatus = async (next: StatusKey) => {
     const abertaAntes = data?.open_status === "OPEN";
+    const abrindo = next === "trabalhando" && statusAtual === "indisponivel";
+    const resposta = abrindo ? await abertura.perguntar(abertaAntes, data?.time_zone) : "seguir";
+    if (resposta === "parar") return;
     try {
       await updateMyStatus(KEY_TO_WORK[next]);
       // "Fora" com a fila aberta nao existe: e promessa falsa para o cliente,
@@ -681,7 +695,8 @@ export default function ProfessionalQueueScreen() {
         });
       }
       const fresh = await refetch();
-      const aviso = avisoDeLoja(next, abertaAntes, fresh.data?.open_status === "OPEN");
+      // Quem acabou de confirmar a abertura ja leu: nada de "Loja aberta" em seguida.
+      const aviso = resposta === "confirmou" || resposta === "calado" ? null : avisoDeLoja(next, abertaAntes, fresh.data?.open_status === "OPEN", sozinho);
       if (aviso) Alert.alert(aviso.titulo, aviso.texto);
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível mudar o status."));
@@ -797,8 +812,12 @@ export default function ProfessionalQueueScreen() {
   const startClient = async (att: AttendanceInQueue, advance: boolean) => {
     if (att.has_app === false) iniciadosSemApp.current.add(att.id);
     const runningName = currentAttendance?.clientName;
-    const doStart = () =>
-      handleAction(async () => {
+    const doStart = async () => {
+      // Comecar estando "Fora" abre a loja: a mesma pergunta, antes de mexer em qualquer atendimento (DEC-587).
+      const resposta =
+        statusAtual === "indisponivel" ? await abertura.perguntar(data?.open_status === "OPEN", data?.time_zone) : "seguir";
+      if (resposta === "parar") return;
+      await handleAction(async () => {
         if (currentAttendance) {
           const atual = currentAttendance.id;
           if (!(await agirNoAtendimento("finalizar", atual, () => finalizarComPagamento(atual)))) return;
@@ -820,8 +839,9 @@ export default function ProfessionalQueueScreen() {
         // Silencioso de proposito, menos quando muda a loja: quem tocou em
         // "Iniciar" pediu pra atender, nao pra ver um aviso de status. Falhar
         // aqui nao derruba o atendimento, que ja comecou.
-        await garantirTrabalhando();
+        await garantirTrabalhando(resposta);
       });
+    };
 
     // Inicio direto (sem confirmacao) so quando e o 1o da fila E ninguem esta em
     // atendimento. Nos demais casos confirma (vai finalizar o atual e/ou furar a fila).
@@ -1100,6 +1120,7 @@ export default function ProfessionalQueueScreen() {
           por cima da fila quando chega o WS CLOSING_PROMPT (Modal, só visivel se
           houver graceUntil na ui.store). */}
       <ClosingPrompt />
+      {abertura.modal}
       {/* flex-1 e obrigatorio aqui: como ScrollView virou FILHO (antes era a
           raiz da tela), sem ele a lista cresceria com o conteudo e empurraria a
           barra fixa do rodape para fora da tela. */}
