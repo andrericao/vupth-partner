@@ -110,7 +110,7 @@ export default function OwnerReportsScreen() {
           ))}
         </View>
 
-        <ExpedienteCard periodo={period} workdays={report?.workdays} fuso={queue?.time_zone} />
+        <ExpedienteCard periodo={period} workdays={report?.workdays} fuso={queue?.time_zone} lido={!!report} />
 
         {errorMsg && (
           <View className="bg-vupth-surface p-4 rounded-card mt-4">

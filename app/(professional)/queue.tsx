@@ -80,6 +80,8 @@ import * as SecureStore from "expo-secure-store";
 import { useTema } from "@hooks/useTema";
 import { formatarReais } from "@lib/dinheiro";
 import { CodigoDeInicioModal } from "@components/CodigoDeInicioModal";
+import { QrDoPixModal } from "@components/QrDoPixModal";
+import type { PixDoAtendimento } from "@lib/qrDoPix";
 import { iniciarAtendimento } from "@lib/codigoDeInicio";
 import { CHAVE_DO_CODIGO_DE_INICIO, CHAVE_DO_DEIXAR_AGINDO, useRecurso } from "@lib/recursos";
 import { AvisoPassageiro } from "@components/AvisoPassageiro";
@@ -404,6 +406,11 @@ export default function ProfessionalQueueScreen() {
   );
   // Quem ja estava pausado a mao quando a revisao (ou o acabamento) comecou: esse nao volta sozinho.
   const [pausadoAMao, setPausadoAMao] = useState<string | null>(null);
+  const [qrDoPix, setQrDoPix] = useState<{ pix: PixDoAtendimento; resolver: (recebeu: boolean) => void } | null>(null);
+  // Logo apos o Iniciar o card usa a resposta do /start, que nao traz has_app: a tela lembra.
+  const iniciadosSemApp = useRef(new Set<string>());
+  const mostrarQrDoPix = (pix: PixDoAtendimento) =>
+    new Promise<boolean>((resolver) => setQrDoPix({ pix, resolver }));
   const [pedidoDeCodigo, setPedidoDeCodigo] = useState<{
     att: AttendanceInQueue;
     resolver: (iniciou: boolean) => void;
@@ -762,8 +769,12 @@ export default function ProfessionalQueueScreen() {
   };
 
   const receberPagamento = async (attendanceId: string) => {
+    // quem acabou de agir numa cadeira tambem se recebe daqui
+    const atendido = [currentAttendance, ...agindo].find((a) => a?.id === attendanceId) ?? null;
+    const semApp = atendido?.has_app === false || iniciadosSemApp.current.has(attendanceId);
     const recebido = await perguntarPagamento(attendanceId, {
-      cliente: [currentAttendance, ...agindo].find((a) => a?.id === attendanceId)?.clientName ?? null,
+      cliente: atendido?.clientName ?? null,
+      ...(semApp ? { mostrarQr: mostrarQrDoPix } : {}),
     });
     if (recebido === undefined) return;
     if (recebido) {
@@ -784,6 +795,7 @@ export default function ProfessionalQueueScreen() {
   // finalizado antes (o profissional optou por pular pro proximo — ou por atender
   // alguem fora de ordem). `advance` = o escolhido nao e o 1o da fila.
   const startClient = async (att: AttendanceInQueue, advance: boolean) => {
+    if (att.has_app === false) iniciadosSemApp.current.add(att.id);
     const runningName = currentAttendance?.clientName;
     const doStart = () =>
       handleAction(async () => {
@@ -1553,6 +1565,16 @@ export default function ProfessionalQueueScreen() {
         />
       )}
       <AvisoPassageiro aviso={aviso} aoSumir={apagarAviso} />
+      {qrDoPix && (
+        <QrDoPixModal
+          pix={qrDoPix.pix}
+          aoTerminar={(recebeu) => {
+            const { resolver } = qrDoPix;
+            setQrDoPix(null);
+            resolver(recebeu);
+          }}
+        />
+      )}
 
       {pedidoDeCodigo && (
         <CodigoDeInicioModal

@@ -103,8 +103,12 @@ export default function MarcarHorarioScreen() {
       queryClient.invalidateQueries({ queryKey: ["agendados"] });
       queryClient.invalidateQueries({ queryKey: ["clientes-conhecidos"] });
       await avisar({ titulo: "Horário marcado", mensagem: `${nome.trim()}, ${dia} às ${horaComFuso(quando.iso, fuso)}.` });
-      if (outro) limpar();
-      else router.navigate("/(professional)/agendados" as any);
+      // A tela nao desmonta (aba escondida): sem limpar, a proxima marcacao abria com a anterior.
+      limpar();
+      if (outro) return;
+      setDia("");
+      setTolerancia(TOLERANCIA_PADRAO);
+      router.navigate("/(professional)/agendados" as any);
     } catch (error) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível marcar o horário."));
     } finally {

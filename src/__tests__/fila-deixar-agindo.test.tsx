@@ -287,4 +287,16 @@ describe("Fila: deixar agindo", () => {
     expect(chamadas()[0][0]).toBe("/attendances/a1/finish");
     await waitFor(() => expect(screen.queryByTestId("agindo")).toBeNull());
   });
+
+  // qr-do-pix-no-profissional (DEC-525): sem app, quem estava agindo tambem paga pelo QR.
+  it("finalizar direto de quem está agindo e não tem o app oferece o QR do Pix", async () => {
+    servidor({ processing_list: [{ ...pintura("a1", "Bia", "PROCESSING", 0, daqui(5)), has_app: false }] });
+    await abrir();
+    fireEvent.press(screen.getByTestId("cadeira-a1"));
+    depoisDoPatch({ processing_list: [] });
+    fireEvent.press(screen.getByTestId("trilha-finalizar"));
+    await waitFor(() =>
+      expect(perguntarPagamento).toHaveBeenCalledWith("a1", { cliente: "Bia", mostrarQr: expect.any(Function) })
+    );
+  });
 });
