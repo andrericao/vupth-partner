@@ -170,7 +170,7 @@ export default function CutRequestsScreen() {
                         </Text>
                       </View>
                       <View
-                        className={`flex-row items-center gap-1 px-2.5 h-6 rounded-full ${
+                        className={`flex-row items-center gap-1 px-2.5 min-h-6 rounded-full ${
                           urgent ? "bg-vupth-danger" : "bg-vupth-background border border-vupth-border"
                         }`}
                       >
