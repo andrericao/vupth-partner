@@ -7,6 +7,7 @@ import { PedidoDeEncaixeTela } from "@components/PedidoDeEncaixeTela";
 import { EstadoVazio } from "@components/EstadoVazio";
 import { buscarEncaixe, type PedidoDeEncaixe } from "@lib/fitIn";
 import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
+import { useAbrirParaAtender } from "@hooks/useAbrirParaAtender";
 import { CHAVE_DO_ENCAIXE, useRecurso } from "@lib/recursos";
 import { releDepoisDeDecidir } from "@lib/cutRequests";
 import { useProfessionalStore } from "@store/professional.store";
@@ -26,27 +27,31 @@ export default function EncaixeScreen() {
   });
 
   const fetchMe = useProfessionalStore((s) => s.fetchMe);
-  const updateMyStatus = useProfessionalStore((s) => s.updateMyStatus);
 
+  const abertura = useAbrirParaAtender();
   const respondeu = async (p: PedidoDeEncaixe) => {
     queryClient.invalidateQueries({ queryKey: ["fit-in-requests"] });
     queryClient.invalidateQueries({ queryKey: ["fit-in-request", p.id] });
     // aceito: o cliente entra na fila; a Fila rele (como no pedido de corte)
+    let foiAoHorario = false;
     if (p.status === "ACCEPTED") {
       await releDepoisDeDecidir(true, {
         releStatus: fetchMe,
         statusAtual: () => useProfessionalStore.getState().professional?.work_status,
-        ficarTrabalhando: () => updateMyStatus("WORKING"),
+        ficarTrabalhando: async () => {
+          foiAoHorario = await abertura.abrir();
+        },
         invalidar: (chave) => queryClient.invalidateQueries({ queryKey: chave }),
       });
     }
-    router.navigate("/(professional)/encaixes" as any);
+    if (!foiAoHorario) router.navigate("/(professional)/encaixes" as any);
   };
 
   const aberto = pedido && (pedido.status === "PENDING" || (pedido.status === "COUNTERED" && pedido.lastOfferBy === "CLIENT"));
 
   return (
     <ScrollView className="flex-1 bg-vupth-background" contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      {abertura.modal}
       <View className="flex-1 pb-12 px-4">
         <ScreenHeader title="Pedido de encaixe" topo={<PerfilAtual perfil="profissional" />} onBack={() => router.navigate("/(professional)/queue" as any)} />
         {!ligado || (!isLoading && !pedido) ? (
@@ -56,7 +61,7 @@ export default function EncaixeScreen() {
             Este pedido já foi respondido. Veja em Encaixes.
           </Text>
         ) : pedido ? (
-          <PedidoDeEncaixeTela pedido={pedido} aoResponder={respondeu} fuso={fuso} />
+          <PedidoDeEncaixeTela pedido={pedido} antesDeAceitar={abertura.podeAceitar} aoResponder={respondeu} fuso={fuso} />
         ) : null}
       </View>
     </ScrollView>

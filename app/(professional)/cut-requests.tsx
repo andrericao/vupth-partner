@@ -30,6 +30,7 @@ import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
 import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
 import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
+import { useAbrirParaAtender } from "@hooks/useAbrirParaAtender";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { DotNoCanto } from "@components/DotNoCanto";
 import { PendingDot } from "@components/PendingDot";
@@ -52,7 +53,6 @@ export default function CutRequestsScreen() {
   const myServices = useProfessionalStore((s) => s.myServices);
   const { acceptCutRequest, refuseCutRequest, fetchCutRequests } = useAttendanceStore();
   const fetchMe = useProfessionalStore((s) => s.fetchMe);
-  const updateMyStatus = useProfessionalStore((s) => s.updateMyStatus);
   const queryClient = useQueryClient();
 
   const establishmentId = professional?.establishment_id ?? null;
@@ -70,6 +70,7 @@ export default function CutRequestsScreen() {
   // de corte (DEC-142); a resposta e na tela do pedido (PAR-8).
   const encaixes = usePendingFitIns();
 
+  const abertura = useAbrirParaAtender();
   const [busyId, setBusyId] = useState<string | null>(null);
   const decide = async (id: string, accept: boolean) => {
     setBusyId(id);
@@ -78,6 +79,7 @@ export default function CutRequestsScreen() {
     // na fila de hoje, entao o profissional nao vira Trabalhando por ele.
     const agendado = accept && !!pedido && ehDeOutroDia(pedido, nowMs);
     try {
+      if (accept && !agendado && !(await abertura.podeAceitar())) return;
       if (accept && pedido?.agenda_requested) {
         // DEC-302: aceitar libera o dia; antes, quem entra junto (e quem recusar).
         const previa = await buscarPreviaDoAceite(id);
@@ -97,7 +99,7 @@ export default function CutRequestsScreen() {
       await releDepoisDeDecidir(accept && !agendado, {
         releStatus: fetchMe,
         statusAtual: () => useProfessionalStore.getState().professional?.work_status,
-        ficarTrabalhando: () => updateMyStatus("WORKING"),
+        ficarTrabalhando: async () => void (await abertura.abrir()),
         invalidar: (chave) => queryClient.invalidateQueries({ queryKey: chave }),
       });
     } catch (error: any) {
@@ -109,6 +111,7 @@ export default function CutRequestsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      {abertura.modal}
       <ScrollView
           ref={rolagemRef}
           onScroll={pilula.onScroll}
@@ -170,7 +173,7 @@ export default function CutRequestsScreen() {
                         </Text>
                       </View>
                       <View
-                        className={`flex-row items-center gap-1 px-2.5 h-6 rounded-full ${
+                        className={`flex-row items-center gap-1 px-2.5 min-h-6 rounded-full ${
                           urgent ? "bg-vupth-danger" : "bg-vupth-background border border-vupth-border"
                         }`}
                       >

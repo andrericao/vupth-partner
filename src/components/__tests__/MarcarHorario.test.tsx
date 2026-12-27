@@ -73,6 +73,10 @@ describe("MarcarHorario", () => {
     await waitFor(() => expect(router.navigate).toHaveBeenCalledWith("/(professional)/agendados"));
     expect(avisar).toHaveBeenCalled();
     expect(post.mock.calls[0][1].tolerance_minutes).toBe(30);
+    // A tela nao desmonta: a proxima marcacao nao pode abrir com os dados desta.
+    for (const campo of ["marcar-nome", "marcar-dia", "marcar-hora"]) {
+      expect(screen.getByTestId(campo).props.value).toBe("");
+    }
   });
 
   it("a tolerancia escolhida vai junto (DEC-313)", async () => {
