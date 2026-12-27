@@ -1,0 +1,312 @@
+# abrir-loja-em-dia-fechado (DEC-473, 476, 587 e 602): hoje e dia fechado na loja, e o profissional esta Fora.
+# 1. Aceitar um pedido pergunta "Hoje e dia fechado". "Agora nao" deixa o pedido esperando; "Abrir hoje" aceita e SO
+#    DEPOIS leva a Horario de hoje (abrir antes encerraria o proprio pedido no servidor).
+# 2. Iniciar um atendimento leva PRIMEIRO a Horario de hoje; aberto o dia, ele toca de novo.
+# No fim, o dia volta a semana da loja.
+appId: ${APP_ID}
+---
+# ---- 1. aceitar ----
+- runFlow:
+    file: ../apoio/status.yaml
+    env:
+      STATUS: "indisponivel"
+    label: "28.01 · vai para Fora"
+- extendedWaitUntil:
+    visible:
+      text: "(Você está: Fora.*|Fora)"
+    timeout: 20000
+    label: "28.02 · confere Fora"
+- evalScript:
+    script: "${output.PEDE = 'Pede' + String(Date.now()).slice(-6)}"
+    label: "28.03 · nome do cliente que pede"
+- runScript:
+    file: ../scripts/dia_fechado.js
+    env:
+      EMAIL_DONO: ${output.EMAIL_DONO}
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      ACAO: "fechar"
+      CLIENTE: "${output.PEDE}"
+    label: "28.04 · fecha o dia de hoje e um cliente pede atendimento (API)"
+# O aviso do pedido cobre o toque: fecha e tenta de novo, como na 07.04.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "encaixe-quando"
+    commands:
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "aba-fila"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Opções da fila"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Solicitações"
+      - extendedWaitUntil:
+          visible:
+            id: "encaixe-quando"
+          timeout: 15000
+          optional: true
+    label: "28.05 · abre Solicitações"
+- extendedWaitUntil:
+    visible:
+      text: ".*${output.PEDE}.*"
+    timeout: 60000
+    label: "28.06 · o pedido esta na lista"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "28.06a · fecha a caixa do pedido, se vier agora"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Aceitar"
+    label: "28.07 · toca em Aceitar"
+- extendedWaitUntil:
+    visible:
+      text: "Hoje é dia fechado"
+    timeout: 20000
+    label: "28.08 · pergunta do dia fechado"
+- assertVisible:
+    text: "Se você abrir, os clientes poderão entrar na fila e agendar para hoje."
+    label: "28.09 · diz o que abrir faz"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "dia-fechado-pergunta"
+      O_QUE: "Aceitar um pedido de hoje, Fora, em dia fechado: a pergunta com Abrir hoje e Agora nao (DEC-473)"
+    label: "28.10 · print da pergunta"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "28.11 · Agora não"
+- extendedWaitUntil:
+    notVisible:
+      text: "Hoje é dia fechado"
+    timeout: 10000
+    label: "28.12 · a pergunta fecha"
+- assertVisible:
+    text: ".*${output.PEDE}.*"
+    label: "28.13 · o pedido continua esperando"
+- assertVisible:
+    id: "encaixe-quando"
+    label: "28.14 · segue em Solicitações"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Aceitar"
+    label: "28.15 · toca em Aceitar de novo"
+- extendedWaitUntil:
+    visible:
+      text: "Hoje é dia fechado"
+    timeout: 20000
+    label: "28.16 · pergunta de novo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-1"
+    label: "28.17 · Abrir hoje"
+- extendedWaitUntil:
+    visible:
+      id: "horario-de-hoje"
+    timeout: 30000
+    label: "28.18 · aceitou e foi a Horário de hoje"
+- assertNotVisible:
+    id: "confirmar-abertura"
+    label: "28.19 · sem a pergunta de abrir a loja, que seria a segunda"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "hoje-horario-de"
+    label: "28.20 · hora de abrir"
+- inputText: "0000"
+- hideKeyboard
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "hoje-horario-ate"
+    label: "28.21 · hora de fechar"
+- inputText: "2359"
+- hideKeyboard
+- assertVisible:
+    text: ".*00:00.*"
+    label: "28.22 · abre 00:00"
+- assertVisible:
+    text: ".*23:59.*"
+    label: "28.23 · fecha 23:59"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "horario-de-hoje"
+      O_QUE: "Horario de hoje preenchido, so para este dia (DEC-476)"
+    label: "28.24 · print do horario"
+- scrollUntilVisible:
+    element:
+      id: "hoje-abrir"
+    direction: DOWN
+    visibilityPercentage: 100
+    timeout: 20000
+    label: "28.25 · rola ate Abrir a loja"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "hoje-abrir"
+    label: "28.26 · Abrir a loja"
+- extendedWaitUntil:
+    visible:
+      text: "Você está: Trabalhando.*"
+    timeout: 30000
+    label: "28.27 · volta para a Fila, Trabalhando"
+- assertNotVisible:
+    text: "Loja aberta"
+    label: "28.28 · DEC-602 · loja de um so nao le Loja aberta"
+- extendedWaitUntil:
+    visible:
+      text: ".*${output.PEDE}.*"
+    timeout: 30000
+    label: "28.29 · quem foi aceito esta na fila"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "dia-fechado-aberto"
+      O_QUE: "Depois de abrir o dia: Trabalhando, com o cliente aceito na fila"
+    label: "28.30 · print da fila"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "28.31 · Iniciar próximo"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "28.32 · codigo de inicio, se pedir"
+- extendedWaitUntil:
+    visible:
+      text: "Finalizar"
+    timeout: 20000
+    label: "28.33 · o atendimento comeca"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Finalizar"
+    label: "28.34 · Finalizar"
+- runFlow:
+    file: ../apoio/responder_pagamento.yaml
+    env:
+      RESPOSTA: "Recebi"
+    label: "28.35 · Recebi"
+- extendedWaitUntil:
+    notVisible:
+      text: ".*${output.PEDE}.*"
+    timeout: 20000
+    label: "28.36 · sai da fila"
+# ---- 2. iniciar ----
+- runFlow:
+    file: ../apoio/status.yaml
+    env:
+      STATUS: "indisponivel"
+    label: "28.37 · vai para Fora"
+- extendedWaitUntil:
+    visible:
+      text: "(Você está: Fora.*|Fora)"
+    timeout: 20000
+    label: "28.38 · confere Fora"
+- evalScript:
+    script: "${output.ESPERA = 'Espera' + String(Date.now()).slice(-6)}"
+    label: "28.39 · nome do cliente que espera"
+- runScript:
+    file: ../scripts/dia_fechado.js
+    env:
+      EMAIL_DONO: ${output.EMAIL_DONO}
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      ACAO: "fechar"
+      CLIENTE: "${output.ESPERA}"
+      ACEITO: "sim"
+    label: "28.40 · fecha o dia de novo, com um cliente ja aceito na fila (API)"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "28.41 · fecha o aviso do pedido, se vier"
+- extendedWaitUntil:
+    visible:
+      text: ".*${output.ESPERA}.*"
+    timeout: 60000
+    label: "28.42 · o cliente aparece na fila"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "28.43 · Iniciar próximo, em dia fechado"
+- extendedWaitUntil:
+    visible:
+      text: "Hoje é dia fechado"
+    timeout: 20000
+    label: "28.44 · pergunta do dia fechado"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-1"
+    label: "28.45 · Abrir hoje"
+- extendedWaitUntil:
+    visible:
+      id: "horario-de-hoje"
+    timeout: 20000
+    label: "28.46 · Horário de hoje"
+# O dia aberto ha pouco volta como "Repetir"; os campos comecam vazios, sem o que foi digitado antes.
+- extendedWaitUntil:
+    visible:
+      id: "hoje-repetir-horario"
+      text: "Repetir 00:00 às 23:59"
+    timeout: 20000
+    label: "28.47 · oferece repetir"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "hoje-repetir-horario"
+    label: "28.48 · Repetir"
+- scrollUntilVisible:
+    element:
+      id: "hoje-abrir"
+    direction: DOWN
+    visibilityPercentage: 100
+    timeout: 20000
+    label: "28.49 · rola ate Abrir a loja"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "hoje-abrir"
+    label: "28.50 · Abrir a loja"
+- extendedWaitUntil:
+    visible:
+      text: "Você está: Trabalhando.*"
+    timeout: 30000
+    label: "28.51 · volta para a Fila, Trabalhando"
+- extendedWaitUntil:
+    visible:
+      text: ".*${output.ESPERA}.*"
+    timeout: 20000
+    label: "28.52 · o cliente segue esperando"
+- assertNotVisible:
+    text: "Finalizar"
+    label: "28.53 · ninguem foi iniciado sozinho"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "28.54 · Iniciar próximo"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "28.55 · codigo de inicio, se pedir"
+- extendedWaitUntil:
+    visible:
+      text: "Finalizar"
+    timeout: 20000
+    label: "28.56 · o atendimento comeca"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Finalizar"
+    label: "28.57 · Finalizar"
+- runFlow:
+    file: ../apoio/responder_pagamento.yaml
+    env:
+      RESPOSTA: "Recebi"
+    label: "28.58 · Recebi"
+- extendedWaitUntil:
+    notVisible:
+      text: ".*${output.ESPERA}.*"
+    timeout: 20000
+    label: "28.59 · sai da fila"
+- runScript:
+    file: ../scripts/dia_fechado.js
+    env:
+      EMAIL_DONO: ${output.EMAIL_DONO}
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      ACAO: "devolver"
+    label: "28.60 · devolve o dia a semana da loja (API)"
