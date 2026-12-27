@@ -46,9 +46,9 @@ export function TemposDoServico({ tempos, onMudar, podeDeixarAgindo, prefixo }: 
           accessibilityLabel="O que é tempo para ação"
           testID={`${prefixo}-info-do-tempo`}
           onPress={() => setExplicando(true)}
-          className="w-12 h-12 items-center justify-center active:opacity-70"
+          className="min-w-12 min-h-12 items-center justify-center active:opacity-70"
         >
-          <View className="w-6 h-6 rounded-full border border-vupth-textPrimary items-center justify-center">
+          <View className="min-w-6 min-h-6 rounded-full border border-vupth-textPrimary items-center justify-center">
             <Text className="font-heading text-xs text-vupth-textPrimary">i</Text>
           </View>
         </Pressable>

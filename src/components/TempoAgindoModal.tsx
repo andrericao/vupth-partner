@@ -24,7 +24,7 @@ export function TempoAgindoModal({
       accessibilityRole="button"
       accessibilityLabel={nome}
       onPress={() => setMinutos((m) => mudarTempo(m, delta))}
-      className="w-12 h-12 rounded-full items-center justify-center bg-vupth-sobrePainel active:opacity-70"
+      className="min-w-12 min-h-12 rounded-full items-center justify-center bg-vupth-sobrePainel active:opacity-70"
     >
       <Text className="font-heading text-xl text-vupth-textPrimary">{sinal}</Text>
     </Pressable>
