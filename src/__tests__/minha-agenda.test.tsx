@@ -123,6 +123,7 @@ it("o calendário falhou: Tentar de novo carrega, e o aviso sai da tela", async 
   expect(await screen.findByText("Não foi possível carregar a sua agenda.")).toBeTruthy();
   calendario = async () => ({ data: { days: [] } });
   fireEvent.press(screen.getByTestId("abrir-agenda-tentar"));
-  await waitFor(() => expect(screen.queryByText("Não foi possível carregar a sua agenda.")).toBeNull());
+  // Compara um booleano: ao falhar, toBeNull() imprime a arvore inteira do React, e no PC carregado isso gasta a espera.
+  await waitFor(() => expect(!!screen.queryByText("Não foi possível carregar a sua agenda.")).toBe(false));
   expect(screen.queryByTestId("abrir-agenda-tentar")).toBeNull();
 });
