@@ -9,6 +9,16 @@ appId: ${APP_ID}
     waitToSettleTimeoutMs: 3000
     id: "aba-perfil"
     label: "25.01 · toca em aba-perfil"
+# Rodada 2026-12-27_120850: no profissional novo, "Cadastro completo" abre uma vez por cima do Perfil e cobre
+# Meus servicos. Da tempo de ele aparecer e fecha.
+- extendedWaitUntil:
+    visible: "Cadastro completo"
+    timeout: 10000
+    optional: true
+    label: "25.01a · espera Cadastro completo, se vier"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "25.01b · fecha o aviso"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     text: "Meus serviços"
