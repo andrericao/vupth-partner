@@ -90,7 +90,7 @@ function PreviaDePreco({
   const riscada = taxasAtivas ? undefined : RISCADO;
   return (
     <View className={`bg-vupth-surface p-4 rounded-card border border-vupth-border ${className}`}>
-      <Text className="font-heading text-vupth-textSecondary mb-3">Politica de preco (preview)</Text>
+      <Text className="font-heading text-vupth-textSecondary mb-3">Política de preço (preview)</Text>
 
       <Text className="font-body text-xs text-vupth-textSecondary mb-2">
         Quem absorve as Taxas Vupth?
@@ -162,7 +162,7 @@ function PreviaDePreco({
       </Pressable>
 
       <Text className="font-body text-xs text-vupth-textSecondary mt-3">
-        * O preco salvo do servico e o total pago pelo cliente
+        * O preço salvo do serviço é o total pago pelo cliente
       </Text>
     </View>
   );
@@ -291,7 +291,7 @@ export default function MyServicesScreen() {
   const handleSaveEdit = async (itemId: string) => {
     const trimmed = editName.trim();
     if (!trimmed || isNaN(editPriceNum) || editPriceNum <= 0) {
-      Alert.alert("Dados inválidos", "Informe um nome e um preco maior que zero.");
+      Alert.alert("Dados inválidos", "Informe um nome e um preço maior que zero.");
       return;
     }
     const lidos = lerTempos(editTempos);
