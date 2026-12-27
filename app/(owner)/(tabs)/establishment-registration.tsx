@@ -42,17 +42,25 @@ export default function EstablishmentRegistrationScreen() {
   const handleSave = async () => {
     const name = nameValue.trim();
     if (name.length < 2 || !establishment?.id) {
-      Alert.alert("Nome inválido", "Informe um nome valido para o estabelecimento.");
+      Alert.alert("Nome inválido", "Informe um nome válido para o estabelecimento.");
+      return;
+    }
+    // So o que mudou: o que ficou guardado no aparelho pode ser mais velho que o servidor.
+    // phone/instagram em branco LIMPAM o campo no backend (vira null) — comportamento desejado.
+    const phone = unmask(phoneValue);
+    const instagram = instagramValue.trim();
+    const mudou = {
+      ...(name !== establishment.name ? { name } : {}),
+      ...(phone !== unmask(maskPhone(establishment.phone ?? "")) ? { phone } : {}),
+      ...(instagram !== (establishment.instagram ?? "") ? { instagram } : {}),
+    };
+    if (Object.keys(mudou).length === 0) {
+      setEditing(false);
       return;
     }
     setIsSaving(true);
     try {
-      // phone/instagram em branco LIMPAM o campo no backend (vira null) — comportamento desejado.
-      await updateGeneralInfos(establishment.id, {
-        name,
-        phone: unmask(phoneValue),
-        instagram: instagramValue.trim(),
-      });
+      await updateGeneralInfos(establishment.id, mudou);
       setEditing(false);
       Alert.alert("Dados atualizados", "Os dados cadastrais foram alterados.");
     } catch (error: any) {

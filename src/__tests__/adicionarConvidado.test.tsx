@@ -96,6 +96,22 @@ describe("Adicionar cliente sem app", () => {
     expect(avisar).toHaveBeenCalledWith({ titulo: "Adicionado", mensagem: "Maria entrou na fila." });
   });
 
+  it("depois de adicionar, a tela fica limpa para o proximo cliente", async () => {
+    mockAdd.mockResolvedValue(undefined);
+    abrir();
+    fireEvent.changeText(screen.getByTestId("guest-name"), "Maria");
+    fireEvent.press(screen.getByLabelText("Corte"));
+    fireEvent.press(screen.getByText("Adicionar na Fila"));
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId("guest-name").props.value).toBe(""));
+    // O mesmo toque no servico marca, e nao desmarca o do cliente anterior.
+    fireEvent.changeText(screen.getByTestId("guest-name"), "Joana");
+    fireEvent.press(screen.getByLabelText("Corte"));
+    fireEvent.press(screen.getByText("Adicionar na Fila"));
+    await waitFor(() => expect(mockAdd).toHaveBeenCalledTimes(2));
+    expect(mockAdd.mock.calls[1][0]).toMatchObject({ clientName: "Joana", serviceItemIds: ["s1"] });
+  });
+
   it("profissional sem estabelecimento: alerta e nao chama a API", () => {
     mockProfessional = { id: "p1" };
     abrir();
@@ -116,11 +132,14 @@ describe("Adicionar cliente sem app", () => {
     expect((Alert.alert as jest.Mock).mock.calls[0][0]).toBe("Erro");
     expect(router.back).not.toHaveBeenCalled();
     expect(avisar).not.toHaveBeenCalled();
+    expect(screen.getByTestId("guest-name").props.value).toBe("Maria");
   });
 
-  it("Cancelar volta", () => {
+  it("Cancelar volta e descarta o que foi digitado", () => {
     abrir();
+    fireEvent.changeText(screen.getByTestId("guest-name"), "Maria");
     fireEvent.press(screen.getByText("Cancelar"));
     expect(router.back).toHaveBeenCalled();
+    expect(screen.getByTestId("guest-name").props.value).toBe("");
   });
 });

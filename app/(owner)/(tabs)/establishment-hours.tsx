@@ -122,7 +122,7 @@ function HorarioUnico() {
   return (
     <>
       <Text className="font-body text-vupth-textSecondary mt-1">
-        Necessario para abrir o estabelecimento. As refeições dos profissionais precisam caber nesse
+        Necessário para abrir o estabelecimento. As refeições dos profissionais precisam caber nesse
         horário.
       </Text>
       <View className="mt-6 gap-3">
