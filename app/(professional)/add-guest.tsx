@@ -37,6 +37,15 @@ export default function AddGuestScreen() {
     );
   };
 
+  // A tela mora numa aba escondida e nao desmonta: sem limpar, o proximo cliente
+  // abria com o nome e os servicos do anterior (rodada 2026-12-26_222032, etapa 26).
+  const sair = () => {
+    setClientName("");
+    setSelectedServices([]);
+    setIsInvalid(false);
+    router.back();
+  };
+
   const handleSubmit = async () => {
     if (!clientName.trim() || selectedServices.length === 0) {
       setIsInvalid(true);
@@ -69,7 +78,7 @@ export default function AddGuestScreen() {
         titulo: "Adicionado",
         mensagem: `${clientName.trim()} entrou na fila.`,
       });
-      router.back();
+      sair();
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível adicionar o cliente."));
     } finally {
@@ -123,7 +132,7 @@ export default function AddGuestScreen() {
 
           <NwButton
             title="Cancelar"
-            onPress={() => router.back()}
+            onPress={sair}
             variant="secondary"
             className="mt-2"
           />
