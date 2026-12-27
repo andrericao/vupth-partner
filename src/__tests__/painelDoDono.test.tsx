@@ -49,7 +49,7 @@ const fetchMine = jest.fn();
 const refetch = jest.fn();
 const PROF = { id: "p1", name: "Bia", specialty: null, queue_count: 0, is_available: true, current_attendance: null };
 
-type Fila = { total_in_queue?: number; available_professionals?: number; professionals?: unknown[] } | null;
+type Fila = { open_status?: string; total_in_queue?: number; available_professionals?: number; professionals?: unknown[] } | null;
 // null = a fila ainda nao foi lida (undefined cairia no valor padrao).
 function montar(open_status: string, fila: Fila = { professionals: [PROF], available_professionals: 1, total_in_queue: 0 }) {
   useEstablishmentStore.setState({
@@ -120,6 +120,23 @@ describe("abrir a loja", () => {
     expect(screen.queryByText(/cadastrado/)).toBeNull();
     fireEvent.press(screen.getByText("Abrir estabelecimento"));
     await waitFor(() => expect(updateOpenStatus).toHaveBeenCalled());
+  });
+});
+
+// dono-define-o-dia (DEC-487): "A loja abre quando um profissional começar" tem de aparecer no selo.
+describe("o status que muda sem o dono tocar", () => {
+  it("um profissional comecou: a fila diz OPEN, e o painel rele a loja", async () => {
+    fetchMine.mockImplementation(async () =>
+      useEstablishmentStore.setState({ establishment: { id: "l1", name: "Rei do Corte", open_status: "OPEN" } as any })
+    );
+    montar("CLOSED", { open_status: "OPEN", professionals: [PROF] });
+    expect(await screen.findByText("ABERTO")).toBeTruthy();
+    expect(screen.queryByText("Abrir estabelecimento")).toBeNull();
+  });
+
+  it("fila e loja iguais: so a leitura de sempre, ao abrir a tela", () => {
+    montar("OPEN", { open_status: "OPEN", professionals: [PROF] });
+    expect(fetchMine).toHaveBeenCalledTimes(1);
   });
 });
 

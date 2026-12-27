@@ -78,6 +78,14 @@ export default function OwnerDashboardScreen() {
   const establishmentId = establishment?.id;
 
   const { data: queueData, refetch } = useQueuePolling(establishmentId ?? null);
+  // A loja abre sozinha quando um profissional comeca, e fecha quando o ultimo sai: a fila ao vivo traz
+  // o status novo, e o selo daqui vem da loja guardada. Mudou la, rele a loja.
+  const statusNaFila = queueData?.open_status;
+  useEffect(() => {
+    if (statusNaFila && statusNaFila !== status) relerLoja();
+    // So quando a fila muda: logo depois de abrir por aqui, quem esta velha e ela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusNaFila]);
   const totalInQueue = queueData?.total_in_queue ?? 0;
   const professionals: ProfessionalWithQueue[] = queueData?.professionals ?? [];
   // Ha cliente em atendimento ou na fila? Nesse caso o fechamento TOTAL fica
@@ -89,9 +97,10 @@ export default function OwnerDashboardScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    relerLoja();
     await refetch();
     setRefreshing(false);
-  }, [refetch]);
+  }, [refetch, relerLoja]);
 
   const STATUS_BADGE: Record<string, { label: string; action: "success" | "error" | "warning" }> = {
     OPEN: { label: "ABERTO", action: "success" },
