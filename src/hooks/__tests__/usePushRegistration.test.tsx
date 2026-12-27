@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store";
 
 import { api } from "@lib/api";
 import { _zerarToques, irParaODestino } from "@lib/destinoDoAviso";
+import { queryClient } from "@lib/queryClient";
 import { useAuthStore } from "@store/auth.store";
 import { useProfessionalStore } from "@store/professional.store";
 import { useUiStore } from "@store/ui.store";
@@ -117,6 +118,20 @@ describe("O toque nos botões", () => {
     expect(rede.patch).toHaveBeenCalledWith("/attendances/cut-requests/c1/accept");
     expect(mudarStatus).not.toHaveBeenCalled();
     expect(ir).not.toHaveBeenCalled();
+  });
+
+  it("respondeu com o app aberto: a fila e os pedidos são relidos; se falhou, não", async () => {
+    const reler = jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue(undefined);
+    await tocar("ACEITAR", { type: "CUT_REQUESTED", cutRequestId: "c2" });
+    await waitFor(() => expect(reler).toHaveBeenCalledWith({ queryKey: ["professionals-with-queue"] }));
+    expect(reler).toHaveBeenCalledWith({ queryKey: ["cut-requests"] });
+    expect(reler).toHaveBeenCalledWith({ queryKey: ["pending-payments"] });
+    reler.mockClear();
+    rede.patch.mockRejectedValue(new Error("rede"));
+    await tocar("ACEITAR", { type: "CUT_REQUESTED", cutRequestId: "c3" });
+    await waitFor(() => expect(ir).toHaveBeenCalledWith("/(professional)/cut-requests"));
+    expect(reler).not.toHaveBeenCalled();
+    reler.mockRestore();
   });
 
   it("a resposta não chegou ao servidor: abre a tela em que ele decide", async () => {
