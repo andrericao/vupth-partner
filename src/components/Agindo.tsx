@@ -35,6 +35,8 @@ function Cadeira({
       accessibilityLabel={`${a.clientName}, ${descricao}`}
       accessibilityState={{ selected: aberta }}
       onPress={onPress}
+      // Trocar de cliente nao e "tocar fora": sem isto, a fila recolhe o cartao que acabou de abrir.
+      onTouchEnd={(e) => e.stopPropagation()}
       className="items-center gap-1 active:opacity-70"
       style={{ width: ANEL + 14 }}
     >

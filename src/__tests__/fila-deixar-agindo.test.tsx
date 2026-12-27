@@ -224,6 +224,38 @@ describe("Fila: deixar agindo", () => {
     expect(chamadas()).toEqual([["/attendances/a1/review", undefined], ["/attendances/a1/process", undefined]]);
   });
 
+  it("tocar na cadeira de outro cliente abre o cartão dele com as etapas (etapa 25, 27/12)", async () => {
+    servidor({ current_attendance: pintura("a2", "Dora", "IN_PROGRESS"), processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(5))] });
+    await abrir();
+    const ev = { nativeEvent: { pageY: 100 }, stopPropagation: () => undefined };
+    // O toque de verdade: alem do press, o fim do toque sobe ate a fila se ninguem o parar.
+    const tocar = (id: string) => {
+      fireEvent(screen.getByTestId(id), "touchStart", ev);
+      fireEvent.press(screen.getByTestId(id));
+      fireEvent(screen.getByTestId(id), "touchEnd", ev);
+    };
+    await screen.findByTestId("trilha");
+    tocar("cadeira-a1");
+    expect(screen.getByLabelText("Opções de Bia")).toBeTruthy();
+    expect(screen.getByTestId("trilha-tempo")).toBeTruthy();
+    tocar("fila-conteudo");
+    expect(screen.queryByTestId("trilha-tempo")).toBeNull();
+    tocar("cadeira-atual");
+    expect(screen.getByLabelText("Opções de Dora")).toBeTruthy();
+    expect(screen.getByTestId("trilha-etapa-1")).toBeTruthy();
+  });
+
+  it("recolher vale só para aquele cliente: o próximo atendimento vem aberto", async () => {
+    servidor({ current_attendance: pintura("a1", "Bia", "IN_PROGRESS") });
+    await abrir();
+    fireEvent.press(await screen.findByTestId("trilha-seta"));
+    expect(screen.queryByTestId("trilha-etapa-1")).toBeNull();
+    servidor({ current_attendance: pintura("a2", "Dora", "IN_PROGRESS") });
+    act(() => useProfessionalStore.setState({ myServices: [{ id: "s1" }] as never }));
+    expect(await screen.findByLabelText("Opções de Dora")).toBeTruthy();
+    expect(screen.getByTestId("trilha-etapa-1")).toBeTruthy();
+  });
+
   it("o toque no cartão de quem age (DEC-572): recolhido abre as etapas, aberto mostra Finalizar e Remover", async () => {
     servidor({ processing_list: [pintura("a1", "Bia", "PROCESSING", 0, daqui(5))] });
     await abrir();

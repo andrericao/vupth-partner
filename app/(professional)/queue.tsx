@@ -391,10 +391,11 @@ export default function ProfessionalQueueScreen() {
   // A cadeira aberta: null mostra o atendimento; quem saiu dos que agem fecha sozinho.
   const [cadeira, setCadeira] = useState<string | null>(null);
   // O cartao da trilha abre por padrao e recolhe pela seta ou ao tocar fora dele (DEC-567).
-  const [trilhaRecolhida, setTrilhaRecolhida] = useState(false);
+  // Guarda de quem e o cartao recolhido: o de outro cliente vem aberto.
+  const [recolhidoDe, setRecolhidoDe] = useState<string | null>(null);
   const verCadeira = useCallback((id: string | null) => {
     setCadeira(id);
-    setTrilhaRecolhida(false);
+    setRecolhidoDe(null);
   }, []);
   // So toque conta: rolar a fila nao recolhe.
   const toqueEm = useRef(0);
@@ -582,6 +583,9 @@ export default function ProfessionalQueueScreen() {
     currentAttendance && temTempoAgindo(currentAttendance) && (agindoLigado || etapaAberta(currentAttendance))
       ? currentAttendance
       : null;
+  const idNaTrilha = (naCadeira ?? atualNaTrilha)?.id ?? null;
+  const trilhaRecolhida = idNaTrilha !== null && recolhidoDe === idNaTrilha;
+  const recolherTrilha = (recolher: boolean) => setRecolhidoDe(recolher ? idNaTrilha : null);
   // Fora da espera quem ja esta sendo atendido: se o backend deixar o atendimento
   // em curso dentro da lista (ver escolherAtendimentoAtual), ele apareceria duas
   // vezes — no card verde e como proximo da fila.
@@ -1141,10 +1145,10 @@ export default function ProfessionalQueueScreen() {
             toqueEm.current = e.nativeEvent.pageY;
           }}
           onTouchEnd={(e) => {
-            if (Math.abs(e.nativeEvent.pageY - toqueEm.current) < 10) setTrilhaRecolhida(true);
+            if (Math.abs(e.nativeEvent.pageY - toqueEm.current) < 10) recolherTrilha(true);
           }}
           // No navegador o mouse nao gera toque; o clique dentro do cartao ja para nele.
-          {...(Platform.OS === "web" ? { onClick: () => setTrilhaRecolhida(true) } : null)}
+          {...(Platform.OS === "web" ? { onClick: () => recolherTrilha(true) } : null)}
         >
           {/* O banco de opcoes vira `action` do cabecalho — antes era um bloco
               proprio com margem propria embaixo do Header. */}
@@ -1325,7 +1329,7 @@ export default function ProfessionalQueueScreen() {
               key={naCadeira.id}
               a={naCadeira}
               recolhido={trilhaRecolhida}
-              aoRecolher={setTrilhaRecolhida}
+              aoRecolher={recolherTrilha}
               aoIniciar={() => trazerDeVolta(naCadeira, "comecar-acabamento")}
               aoFinalizar={() => runMenuAction("finalizar", naCadeira)}
               aoPausar={() => trazerDeVolta(naCadeira, "revisar")}
@@ -1344,7 +1348,7 @@ export default function ProfessionalQueueScreen() {
               key={atualNaTrilha.id}
               a={atualNaTrilha}
               recolhido={trilhaRecolhida}
-              aoRecolher={setTrilhaRecolhida}
+              aoRecolher={recolherTrilha}
               aoIniciar={agindoLigado ? () => void iniciarAgindo(atualNaTrilha) : undefined}
               aoFinalizar={() => runMenuAction("finalizar", atualNaTrilha)}
               aoPausar={
