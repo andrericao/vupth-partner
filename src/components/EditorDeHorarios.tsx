@@ -157,9 +157,18 @@ export function EditorDeHorarios({
     setRemovendo(dataIso);
     try {
       await chamadas.removerData(dataIso);
-      // DELETE devolve 204 sem corpo: relê para os "próximos dias" acompanharem.
-      const h = await chamadas.buscar();
-      if (h) setHorarios(h);
+      // DELETE devolve 204 sem corpo: relê para os "próximos dias" acompanharem. A data ja saiu:
+      // se so a releitura falhar, tira da lista aqui, em vez de dizer que nao removeu.
+      const h = await chamadas.buscar().catch(() => null);
+      setHorarios(
+        (atual) =>
+          h ??
+          (atual && {
+            ...atual,
+            exceptions: atual.exceptions.filter((e) => e.date !== dataIso),
+            upcoming: atual.upcoming.filter((u) => u.date !== dataIso),
+          })
+      );
     } catch (error: any) {
       Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível remover a data."));
     } finally {
