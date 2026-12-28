@@ -28,8 +28,10 @@ import { horaComFuso } from "@lib/fusoDaLoja";
 import { getApiErrorMessage } from "@lib/api";
 import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
+import { SkeletonList } from "@components/Skeleton";
 import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
 import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
+import { useAbrirParaAtender } from "@hooks/useAbrirParaAtender";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { DotNoCanto } from "@components/DotNoCanto";
 import { PendingDot } from "@components/PendingDot";
@@ -52,13 +54,12 @@ export default function CutRequestsScreen() {
   const myServices = useProfessionalStore((s) => s.myServices);
   const { acceptCutRequest, refuseCutRequest, fetchCutRequests } = useAttendanceStore();
   const fetchMe = useProfessionalStore((s) => s.fetchMe);
-  const updateMyStatus = useProfessionalStore((s) => s.updateMyStatus);
   const queryClient = useQueryClient();
 
   const establishmentId = professional?.establishment_id ?? null;
   const profId = professional?.id;
 
-  const { data, dataUpdatedAt, refetch, isFetching } = useQuery({
+  const { data, dataUpdatedAt, refetch, isFetching, isLoading, isError } = useQuery({
     queryKey: ["cut-requests", profId],
     queryFn: () => fetchCutRequests(),
     enabled: !!profId && !!establishmentId,
@@ -70,6 +71,7 @@ export default function CutRequestsScreen() {
   // de corte (DEC-142); a resposta e na tela do pedido (PAR-8).
   const encaixes = usePendingFitIns();
 
+  const abertura = useAbrirParaAtender();
   const [busyId, setBusyId] = useState<string | null>(null);
   const decide = async (id: string, accept: boolean) => {
     setBusyId(id);
@@ -78,6 +80,7 @@ export default function CutRequestsScreen() {
     // na fila de hoje, entao o profissional nao vira Trabalhando por ele.
     const agendado = accept && !!pedido && ehDeOutroDia(pedido, nowMs);
     try {
+      if (accept && !agendado && !(await abertura.podeAceitar())) return;
       if (accept && pedido?.agenda_requested) {
         // DEC-302: aceitar libera o dia; antes, quem entra junto (e quem recusar).
         const previa = await buscarPreviaDoAceite(id);
@@ -97,7 +100,7 @@ export default function CutRequestsScreen() {
       await releDepoisDeDecidir(accept && !agendado, {
         releStatus: fetchMe,
         statusAtual: () => useProfessionalStore.getState().professional?.work_status,
-        ficarTrabalhando: () => updateMyStatus("WORKING"),
+        ficarTrabalhando: async () => void (await abertura.abrir()),
         invalidar: (chave) => queryClient.invalidateQueries({ queryKey: chave }),
       });
     } catch (error: any) {
@@ -109,6 +112,7 @@ export default function CutRequestsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      {abertura.modal}
       <ScrollView
           ref={rolagemRef}
           onScroll={pilula.onScroll}
@@ -133,7 +137,14 @@ export default function CutRequestsScreen() {
               fuso={fuso}
               onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
             />
-            {pending.length === 0 && encaixes.paraResponder.length === 0 ? (
+            {/* faltas-de-teste: a lista que ainda nao veio, ou que falhou, nao e "nenhum pedido". */}
+            {isLoading ? (
+              <SkeletonList count={2} />
+            ) : isError && !data ? (
+              <Text testID="solicitacoes-erro" className="font-body text-sm text-vupth-textSecondary text-center mt-6">
+                Não foi possível carregar as solicitações. Puxe a tela para tentar de novo.
+              </Text>
+            ) : pending.length === 0 && encaixes.paraResponder.length === 0 ? (
               <EstadoVazio
                 doodle="tempo"
                 titulo="Nenhum pedido de atendimento"

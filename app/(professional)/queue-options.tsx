@@ -6,9 +6,12 @@ import { QueueOptions } from "@components/QueueOptions";
 import { ModoDeFuncionamento, type Modo } from "@components/ModoDeFuncionamento";
 import { ExporPosicao } from "@components/ExporPosicao";
 import { useProfessionalStore } from "@store/professional.store";
+import { useDiaFechado } from "@hooks/useDiaFechado";
+import { useAgendaLiberada } from "@hooks/useAgendaLiberada";
 import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair, fechouALojaJunto } from "@lib/coerenciaFila";
-import { statusDoProfissional } from "@lib/workStatus";
+import { soEuNaLoja, statusDoProfissional } from "@lib/workStatus";
 import { useIntervalStore, mealName } from "@store/interval.store";
+import { useConfirmarAbertura } from "@hooks/useConfirmarAbertura";
 import { useProfessionalsWithQueueQuery } from "@hooks/useQueuePolling";
 import { usePendingCutRequests } from "@hooks/usePendingCutRequests";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
@@ -27,6 +30,8 @@ export default function QueueOptionsScreen() {
   const updateMyStatus = useProfessionalStore((s) => s.updateMyStatus);
   const setAcceptingNew = useProfessionalStore((s) => s.setAcceptingNew);
   const setOperationMode = useProfessionalStore((s) => s.setOperationMode);
+  const podeTrabalhar = useDiaFechado("queue-options");
+  const agenda = useAgendaLiberada();
   const [trocandoModo, setTrocandoModo] = useState(false);
   // Fila e agenda x so agenda (D9; 8e6c00f), decidido antes de atender (Andre,
   // 26/09). Depois do 1o cliente do dia o backend responde 409 e a frase explica.
@@ -80,6 +85,8 @@ export default function QueueOptionsScreen() {
   // ---- Status (S1) ----
   const KEY_TO_WORK = { trabalhando: "WORKING", intervalo: "ON_BREAK", indisponivel: "OFF" } as const;
   const myProfessional = data?.professionals?.find((p) => p.id === profId);
+  // DEC-602: loja de um so nao le "voce era o ultimo".
+  const sozinho = soEuNaLoja(data?.professionals, profId);
   const hasQueue = !!myProfessional?.current_attendance || (myProfessional?.waiting_list?.length ?? 0) > 0;
 
   // Decisao Andre 2026-07-24: o profissional NAO abre/fecha a loja na mao — ele
@@ -87,8 +94,13 @@ export default function QueueOptionsScreen() {
   // "Trabalhando" sendo o primeiro a abre; "Fora" sendo o ultimo a fecha. Aqui
   // so AVISAMOS, comparando o open_status antes/depois (o resultado real do
   // derivado, sem adivinhar quem e o ultimo).
+  const abertura = useConfirmarAbertura();
   const selectStatus = async (next: keyof typeof KEY_TO_WORK) => {
+    if (next === "trabalhando" && !(await podeTrabalhar())) return;
     const wasOpen = data?.open_status === "OPEN";
+    const abrindo = next === "trabalhando" && statusDoProfissional(professional) === "indisponivel";
+    const resposta = abrindo ? await abertura.perguntar(wasOpen, data?.time_zone) : "seguir";
+    if (resposta === "parar") return;
     try {
       await updateMyStatus(KEY_TO_WORK[next]);
       // "Fora" com fila aberta nao existe (regra do Andre, 09/09) — mesma
@@ -103,12 +115,12 @@ export default function QueueOptionsScreen() {
       }
       const fresh = await refetchQueue();
       const nowOpen = fresh.data?.open_status === "OPEN";
-      if (!wasOpen && nowOpen && next === "trabalhando") {
+      if (!wasOpen && nowOpen && next === "trabalhando" && resposta === "seguir" && !sozinho) {
         Alert.alert(
           "Loja aberta",
           "Você abriu a fila. A loja já aparece para os clientes."
         );
-      } else if (wasOpen && !nowOpen) {
+      } else if (wasOpen && !nowOpen && !sozinho) {
         Alert.alert(
           "Loja fechada",
           "Você era o último em atividade — a loja foi fechada para os clientes."
@@ -131,6 +143,10 @@ export default function QueueOptionsScreen() {
   const statusKey = statusDoProfissional(professional) ?? "indisponivel";
   const runToggleQueue = async (value: boolean) => {
     const antes = data?.open_status;
+    if (viraTrabalhandoAoAbrirFila(statusKey, value)) {
+      if (!(await podeTrabalhar())) return;
+      if ((await abertura.perguntar(antes === "OPEN", data?.time_zone)) === "parar") return;
+    }
     try {
       // Mesma regra da tela da Fila, no outro lugar que mexe no mesmo
       // interruptor: abrir a fila estando "Fora" recriaria o estado que nao
@@ -145,7 +161,7 @@ export default function QueueOptionsScreen() {
       await setAcceptingNew(value);
       const fresh = await refetchQueue();
       // Fechar a fila sendo o ultimo dispara auto-OFF => a loja fecha (derivado).
-      if (!value && fechouALojaJunto(antes, fresh.data?.open_status)) {
+      if (!value && !sozinho && fechouALojaJunto(antes, fresh.data?.open_status)) {
         Alert.alert("Loja fechada", "Você era o último — a fila e a loja foram fechadas para os clientes.");
       }
     } catch (error: any) {
@@ -197,12 +213,19 @@ export default function QueueOptionsScreen() {
           onBack={() => router.navigate("/(professional)/queue" as any)}
         />
 
+        {abertura.modal}
         <QueueOptions
           mealSignal={currentMealSignal}
           mealLabel={mealLabel}
           hasQueue={hasQueue}
           status={statusControl}
-          closeQueue={{ acceptingNew, onToggle: toggleQueue }}
+          closeQueue={
+            agenda
+              ? agenda.liberada === null
+                ? null
+                : { acceptingNew: agenda.liberada, onToggle: agenda.alternar, soAgenda: true }
+              : { acceptingNew, onToggle: toggleQueue }
+          }
           pendingRequests={pendingCutRequests}
           onOpenRequests={() => router.push("/(professional)/cut-requests" as any)}
         />

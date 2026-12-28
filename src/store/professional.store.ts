@@ -1,3 +1,4 @@
+import type { corpoDeHoje } from "@lib/abrirHoje";
 import type { Calculo } from "@lib/bonificacao";
 import type { NaoRealizados } from "@lib/relatorioDasLojas";
 import { create } from "zustand";
@@ -31,6 +32,7 @@ type Professional = {
    * (`accepting_new`). Ausente => tratamos como true (aceitando).
    */
   accepting_new?: boolean | null;
+  /** "Liberar agenda" (DEC-458 e 473). null = Backend sem o campo: vale o `accepting_new`. */
   /** Fila ou so agenda (backend 8e6c00f). Ausente = fila. */
   operation_mode?: "QUEUE" | "AGENDA_ONLY";
   /** O cliente ve a posicao dele na fila (Backend 35d57c0). Ausente = true. */
@@ -191,6 +193,8 @@ type ProfessionalState = {
   updateMyStatus: (status: "WORKING" | "ON_BREAK" | "OFF") => Promise<void>;
   setOperationMode: (mode: "QUEUE" | "AGENDA_ONLY") => Promise<void>;
   setAcceptingNew: (value: boolean) => Promise<void>;
+  /** Abrir hoje num dia fechado (DEC-476): horario, refeicoes e "Trabalhando" numa chamada so. */
+  abrirHoje: (corpo: ReturnType<typeof corpoDeHoje>) => Promise<void>;
   setShowPosition: (value: boolean) => Promise<void>;
   setContactPhone: (phone: string) => Promise<void>;
   setInstagram: (instagram: string) => Promise<void>;
@@ -364,6 +368,17 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
 
   setAcceptingNew: async (value) => {
     await api.patch("/professional/me/accepting-new", { value });
+    await get().fetchMe();
+  },
+
+  // As travas de "Trabalhando" (termos, conta, servico) valem aqui tambem.
+  abrirHoje: async (corpo) => {
+    try {
+      await api.post("/professional/me/hours/today", corpo);
+    } catch (error) {
+      levarSeContaIncompleta(error);
+      throw error;
+    }
     await get().fetchMe();
   },
 

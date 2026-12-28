@@ -1,8 +1,9 @@
-import { View, ScrollView, RefreshControl } from "react-native";
+import { View, ScrollView, RefreshControl, Text } from "react-native";
 import { router } from "expo-router";
 import { ScreenHeader } from "@components/ScreenHeader";
 import { PerfilAtual } from "@components/PerfilAtual";
 import { ListaDeEncaixes } from "@components/ListaDeEncaixes";
+import { SkeletonList } from "@components/Skeleton";
 import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 
@@ -10,7 +11,7 @@ import { usePendingFitIns } from "@hooks/usePendingFitIns";
 // "encaixe" desligada, a lista fica vazia (e o item nem aparece no Perfil).
 export default function EncaixesScreen() {
   const { fuso } = useFusoDaLoja();
-  const { todos, refetch, isFetching } = usePendingFitIns();
+  const { todos, refetch, isFetching, falhou, carregando } = usePendingFitIns();
   return (
     <ScrollView
       className="flex-1 bg-vupth-background"
@@ -19,11 +20,19 @@ export default function EncaixesScreen() {
     >
       <View className="flex-1 pb-12 px-4">
         <ScreenHeader title="Encaixes" topo={<PerfilAtual perfil="profissional" />} onBack={() => router.navigate("/(professional)/settings" as any)} />
-        <ListaDeEncaixes
-          pedidos={todos}
-          fuso={fuso}
-          onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
-        />
+        {carregando ? (
+          <SkeletonList count={2} />
+        ) : falhou ? (
+          <Text testID="encaixes-erro" className="font-body text-sm text-vupth-textSecondary text-center mt-6">
+            Não foi possível carregar os encaixes. Puxe a tela para tentar de novo.
+          </Text>
+        ) : (
+          <ListaDeEncaixes
+            pedidos={todos}
+            fuso={fuso}
+            onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
+          />
+        )}
       </View>
     </ScrollView>
   );
