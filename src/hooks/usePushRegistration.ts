@@ -97,6 +97,7 @@ try {
 // na notificacao. Best-effort: nenhuma falha de push quebra o app.
 export function usePushRegistration() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const contaDesativada = useAuthStore((s) => s.contaDesativada);
   const didRegister = useRef(false);
 
   // Android exige um canal para exibir notificacoes.
@@ -177,8 +178,10 @@ export function usePushRegistration() {
   }, []);
 
   // Aquisicao de token + POST /devices (uma vez por sessao autenticada).
+  // Conta desativada nao registra: o servidor recusa toda escrita, e a recusa trocava o "Bem-vindo de
+  // volta" pelo aviso de bloqueio. Ao reativar, registra; antes, ficava sem push ate reabrir o app.
   useEffect(() => {
-    if (!Notifications || !isAuthenticated || didRegister.current) return;
+    if (!Notifications || !isAuthenticated || contaDesativada || didRegister.current) return;
     let cancelled = false;
 
     (async () => {
@@ -226,7 +229,7 @@ export function usePushRegistration() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, contaDesativada]);
 
   // Ao deslogar, permitir novo registro na proxima sessao.
   useEffect(() => {

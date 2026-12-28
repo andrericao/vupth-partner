@@ -70,7 +70,7 @@ beforeEach(() => {
   nativo.getExpoPushTokenAsync.mockResolvedValue({ data: "ExponentPushToken[x]" });
   useProfessionalStore.setState({ updateMyStatus: mudarStatus });
   useUiStore.setState({ showClosingPrompt: mostrarFechamento } as never);
-  useAuthStore.setState({ isAuthenticated: false });
+  useAuthStore.setState({ isAuthenticated: false, contaDesativada: false });
   alerta = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 });
 afterEach(() => alerta.mockRestore());
@@ -213,6 +213,15 @@ describe("Registro do aparelho", () => {
     await act(async () => useAuthStore.setState({ isAuthenticated: false }));
     await entrar();
     await waitFor(() => expect(rede.post).toHaveBeenCalledTimes(2));
+  });
+
+  it("conta desativada não registra ao entrar; ao reativar, registra sem reabrir o app", async () => {
+    renderHook(() => usePushRegistration());
+    await act(async () => useAuthStore.setState({ isAuthenticated: true, contaDesativada: true }));
+    expect(rede.post).not.toHaveBeenCalled();
+    await act(async () => useAuthStore.setState({ contaDesativada: false }));
+    await waitFor(() => expect(SecureStore.setItemAsync).toHaveBeenCalledWith(PUSH_TOKEN_KEY, "ExponentPushToken[x]"));
+    expect(rede.post).toHaveBeenCalledTimes(1);
   });
 
   it("o servidor recusou: não guarda, não derruba o app e deixa o motivo no diagnóstico", async () => {
