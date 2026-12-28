@@ -28,6 +28,7 @@ import { horaComFuso } from "@lib/fusoDaLoja";
 import { getApiErrorMessage } from "@lib/api";
 import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
+import { SkeletonList } from "@components/Skeleton";
 import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
 import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
 import { useAbrirParaAtender } from "@hooks/useAbrirParaAtender";
@@ -59,7 +60,7 @@ export default function CutRequestsScreen() {
   const establishmentId = professional?.establishment_id ?? null;
   const profId = professional?.id;
 
-  const { data, dataUpdatedAt, refetch, isFetching } = useQuery({
+  const { data, dataUpdatedAt, refetch, isFetching, isLoading, isError } = useQuery({
     queryKey: ["cut-requests", profId],
     queryFn: () => fetchCutRequests(),
     enabled: !!profId && !!establishmentId,
@@ -137,7 +138,14 @@ export default function CutRequestsScreen() {
               fuso={fuso}
               onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
             />
-            {pending.length === 0 && encaixes.paraResponder.length === 0 ? (
+            {/* faltas-de-teste: a lista que ainda nao veio, ou que falhou, nao e "nenhum pedido". */}
+            {isLoading ? (
+              <SkeletonList count={2} />
+            ) : isError && !data ? (
+              <Text testID="solicitacoes-erro" className="font-body text-sm text-vupth-textSecondary text-center mt-6">
+                Não foi possível carregar as solicitações. Puxe a tela para tentar de novo.
+              </Text>
+            ) : pending.length === 0 && encaixes.paraResponder.length === 0 ? (
               <EstadoVazio
                 doodle="tempo"
                 titulo="Nenhum pedido de atendimento"
