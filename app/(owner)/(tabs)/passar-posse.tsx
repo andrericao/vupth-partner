@@ -6,7 +6,7 @@ import { ScreenHeader } from "@components/ScreenHeader";
 import { PassarPosse } from "@components/PassarPosse";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { useAuthStore } from "@store/auth.store";
-import { useProfessionalsWithQueueQuery } from "@hooks/useQueuePolling";
+import { useEquipeDaLoja } from "@hooks/useEquipeDaLoja";
 import {
   pedirPosse,
   lerPosseDoDono,
@@ -22,7 +22,7 @@ export default function PassarPosseScreen() {
   const establishment = useEstablishmentStore((s) => s.establishment);
   const userId = useAuthStore((s) => s.user?.id);
   const establishmentId = establishment?.id ?? null;
-  const { data: equipe } = useProfessionalsWithQueueQuery(establishmentId);
+  const equipe = useEquipeDaLoja(establishmentId);
 
   const [pendente, setPendente] = useState<PosseDoDono | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -80,7 +80,8 @@ export default function PassarPosseScreen() {
         <View className="px-2">
           <PassarPosse
             pendente={pendente}
-            candidatos={candidatosAPosse(equipe?.professionals, userId)}
+            candidatos={equipe.data ? candidatosAPosse(equipe.data, userId) : null}
+            aoRecarregar={equipe.isError && !equipe.isFetching ? () => void equipe.refetch() : null}
             ocupado={ocupado}
             erro={erro}
             onPedir={pedir}
