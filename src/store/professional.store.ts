@@ -3,6 +3,8 @@ import type { Calculo } from "@lib/bonificacao";
 import type { NaoRealizados } from "@lib/relatorioDasLojas";
 import { create } from "zustand";
 import * as SecureStore from "expo-secure-store";
+import { medir } from "@lib/medicao";
+import { anotarConviteAceito, medirComeco, medirVinculo } from "@lib/passosDaMedicao";
 import { api } from "@lib/api";
 import { levarSeContaIncompleta } from "@lib/contaIncompleta";
 import type { DiaDeExpediente } from "@lib/expediente";
@@ -264,6 +266,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
       name,
       specialty,
     });
+    void medir("criou_o_perfil", { tipo: "profissional" });
 
     const professional = normalizeProfessional(data);
     await persistProfessional(professional);
@@ -282,6 +285,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
     const { data } = await api.post("/professional/affiliate", {
       establishmentId,
     });
+    void medir("entrou_na_loja", { caminho: "loja_propria" });
 
     const professional = normalizeProfessional(data);
     await persistProfessional(professional);
@@ -293,6 +297,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
     const { data } = await api.post("/professional/affiliate", {
       establishmentId: newEstablishmentId,
     });
+    void medir("entrou_na_loja", { caminho: "loja_propria" });
     const professional = normalizeProfessional(data);
     await persistProfessional(professional);
     set({ professional });
@@ -328,6 +333,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
   acceptAffiliation: async (affiliationId) => {
     // Convite do owner (type INVITATION) — aceitar vincula o profissional.
     await api.patch(`/affiliations/${affiliationId}/accept`);
+    anotarConviteAceito();
     // Ja aceito: a releitura que falha nao vira "nao foi possivel aceitar".
     await get().fetchMe().catch(() => {});
   },
@@ -351,6 +357,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
         ...(tempos?.aplicacao && tempos.acabamento ? { finishing_minutes: tempos.acabamento } : {}),
       }
     );
+    void medir("cadastrou_servico", { primeiro: get().myServices.length === 0 ? "sim" : "nao" });
     return data;
   },
 
@@ -371,6 +378,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
       levarSeContaIncompleta(error);
       throw error;
     }
+    if (status === "WORKING") medirComeco(get().professional, "nao");
     await get().fetchMe();
   },
 
@@ -397,6 +405,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
       levarSeContaIncompleta(error);
       throw error;
     }
+    medirComeco(get().professional, "sim");
     await get().fetchMe();
   },
 
@@ -460,6 +469,7 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
   fetchMe: async () => {
     const { data } = await api.get("/professional/me");
     const professional = normalizeProfessional(data);
+    medirVinculo(get().professional, professional);
     await persistProfessional(professional);
     set({ professional });
   },

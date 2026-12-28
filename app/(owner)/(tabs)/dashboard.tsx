@@ -28,6 +28,7 @@ import { AvisoLojaSemPonto } from "@components/AvisoLojaSemPonto";
 import { FaixaCpfPendente } from "@components/FaixaCpfPendente";
 import type { ProfessionalWithQueue } from "@lib/types";
 import { avisar, confirmar } from "@lib/confirmar";
+import { medir } from "@lib/medicao";
 import { antesDeAbrirALoja, NINGUEM_TRABALHANDO } from "@lib/abertura";
 import { MENSAGEM_FECHAR_COM_FILA } from "@lib/fecharComFila";
 import { CompartilharNoTopo } from "@components/CompartilharNoTopo";
@@ -121,7 +122,10 @@ export default function OwnerDashboardScreen() {
       setIsToggling(true);
       const passo = await antesDeAbrirALoja(establishment.id).finally(() => setIsToggling(false));
       if (passo === "definir") router.push("/(owner)/horario-de-hoje" as any);
-      if (passo !== "seguir") return;
+      if (passo !== "seguir") {
+        void medir("tentou_abrir_a_loja", { resultado: "dia_fechado" });
+        return;
+      }
     }
 
     // A validacao de "estabelecimento pronto" (>=1 profissional com >=1 servico)

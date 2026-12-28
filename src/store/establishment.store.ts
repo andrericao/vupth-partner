@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import * as SecureStore from "expo-secure-store";
+import { medir } from "@lib/medicao";
+import { medirAbertura } from "@lib/passosDaMedicao";
 import { api } from "@lib/api";
 import { levarSeContaIncompleta } from "@lib/contaIncompleta";
 import type { DiaDeExpediente } from "@lib/expediente";
@@ -289,7 +291,7 @@ type EstablishmentState = {
 const trocarNaLista = (lojas: Establishment[], loja: Establishment) =>
   lojas.map((l) => (l.id === loja.id ? loja : l));
 
-export const useEstablishmentStore = create<EstablishmentState>((set) => ({
+export const useEstablishmentStore = create<EstablishmentState>((set, get) => ({
   establishment: null,
   lojas: [],
   isLoading: false,
@@ -302,6 +304,8 @@ export const useEstablishmentStore = create<EstablishmentState>((set) => ({
       name,
       serviceType,
     });
+    // A segunda loja nao e um perfil novo.
+    if (!get().establishment && get().lojas.length === 0) void medir("criou_o_perfil", { tipo: "loja" });
 
     const establishment = normalizeEstablishment(data);
     await persistEstablishment(establishment);
@@ -314,6 +318,8 @@ export const useEstablishmentStore = create<EstablishmentState>((set) => ({
   },
 
   updateOpenStatus: async (id, status) => {
+    // Reabrir depois da pausa nao e abrir a loja.
+    const abrindo = status === "OPEN" && get().establishment?.open_status !== "TEMPORARILY_CLOSED";
     set({ isLoading: true, error: null });
 
     let data;
@@ -323,9 +329,11 @@ export const useEstablishmentStore = create<EstablishmentState>((set) => ({
       }));
     } catch (error) {
       set({ isLoading: false });
+      if (abrindo) medirAbertura(error);
       levarSeContaIncompleta(error);
       throw error;
     }
+    if (abrindo) medirAbertura();
 
     const establishment = normalizeEstablishment(data);
     await persistEstablishment(establishment);
@@ -368,6 +376,8 @@ export const useEstablishmentStore = create<EstablishmentState>((set) => ({
       establishmentId,
       specialty,
     });
+    void medir("criou_o_perfil", { tipo: "profissional" });
+    void medir("entrou_na_loja", { caminho: "loja_propria" });
 
     return data;
   },

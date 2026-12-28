@@ -1,4 +1,5 @@
 import { api } from "@lib/api";
+import { medirAgendaLiberada } from "@lib/passosDaMedicao";
 import { isoDate } from "@lib/time";
 
 // abrir-agenda (DEC-130, contrato do Backend 82915ac): o profissional abre os
@@ -37,11 +38,13 @@ export async function abrirDias(dias: DiaDaAgenda[]): Promise<void> {
   await api.post("/professional/me/hours/open", {
     dates: dias.map((d) => ({ date: d.date, opens: d.opens, closes: d.closes })),
   });
+  medirAgendaLiberada(dias.length);
 }
 
 /** POST /professional/me/hours/open copiando a semana cadastrada, de `from` a `to`. */
 export async function repetirAgendaPadrao(from: string, to: string): Promise<void> {
   await api.post("/professional/me/hours/open", { repeat_default: true, from, to });
+  medirAgendaLiberada(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
 }
 
 /** A janela que o Partner pede: de hoje a hoje + 30 dias (31 dias no total). */

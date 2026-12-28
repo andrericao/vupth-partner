@@ -83,6 +83,8 @@ export type AttendanceInQueue = {
   client_photo_url?: string | null;
   /** codigo-de-inicio (DEC-303/313): false = convidado ou agendado pelo nome; o Iniciar pula o codigo. */
   has_app?: boolean | null;
+  /** O horário que o cliente escolheu; nulo em quem entrou na fila. */
+  targetTime?: string | null;
   /** O início e o total pausado do atendimento, quando o servidor os manda na fila. */
   startTime?: string | null;
   pausedTimeMinutes?: number | null;

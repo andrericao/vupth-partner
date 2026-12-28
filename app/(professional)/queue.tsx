@@ -86,6 +86,8 @@ import { formatarReais } from "@lib/dinheiro";
 import { CodigoDeInicioModal } from "@components/CodigoDeInicioModal";
 import { QrDoPixModal } from "@components/QrDoPixModal";
 import type { PixDoAtendimento } from "@lib/qrDoPix";
+import { medir } from "@lib/medicao";
+import { origemDoAtendimento } from "@lib/passosDaMedicao";
 import { iniciarAtendimento } from "@lib/codigoDeInicio";
 import { CHAVE_DO_CODIGO_DE_INICIO, CHAVE_DO_DEIXAR_AGINDO, useRecurso } from "@lib/recursos";
 import { AvisoPassageiro } from "@components/AvisoPassageiro";
@@ -842,6 +844,7 @@ export default function ProfessionalQueueScreen() {
           pedirCodigo: () => pedirCodigoEIniciar(att),
         });
         if (!iniciou) return;
+        void medir("iniciou_atendimento", { origem: origemDoAtendimento(att) });
         // Comecar a atender E dizer que voce esta trabalhando (decisao da
         // Alexia, 2026-08-26). Antes o `work_status` so mudava pela mao: dava
         // pra estar com um cliente na cadeira e o status em "Fora" — e a loja,

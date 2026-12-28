@@ -19,6 +19,7 @@ import { useFonts } from "expo-font";
 import { Loading } from "@components/Loading";
 import { usePushRegistration } from "@hooks/usePushRegistration";
 import { useAlertasNoApp } from "@hooks/useAlertasNoApp";
+import { useMedirAberturaDoApp } from "@hooks/useMedirAberturaDoApp";
 import { useContextoDoSentry } from "@hooks/useContextoDoSentry";
 import { instalarAlertWeb } from "../web-shims/alert";
 import { FaixaBaixarApp } from "@components/FaixaBaixarApp";
@@ -126,6 +127,7 @@ export default function RootLayout() {
   // modal-antes-de-push (DEC-305): com o app aberto, o aviso vira modal e nao gasta push.
   useAlertasNoApp();
   useContextoDoSentry();
+  useMedirAberturaDoApp();
 
   // "Tamanho da fonte" (Andre, 26/09, igual ao Client): o passo escolhido vira
   // as variaveis de tamanho que as classes de texto leem (src/lib/fonte.ts). Sem
