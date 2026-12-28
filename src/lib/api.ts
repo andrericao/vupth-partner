@@ -4,6 +4,7 @@ import * as Updates from "expo-updates";
 
 import { resolveApiEnv } from "@lib/apiEnv";
 import { cookiesDoNavegador, modoCookieLigado, prepararPedidoCookie } from "@lib/modoCookieWeb";
+import { MENSAGEM_CONTA_DESATIVADA } from "@lib/contaDesativada";
 import { MENSAGEM_FECHAR_COM_FILA, MENSAGEM_FORA_COM_FILA } from "@lib/fecharComFila";
 
 // Render = ambiente de TESTE; PRODUCAO = api.vupth.com (DEC-180). Quem testa bate no Render:
@@ -122,7 +123,7 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   INVALID_REQUEST_BODY: "Não foi possível ler os dados enviados. Confira e tente de novo.",
   ACCESS_DENIED: "Você não tem acesso a isso.",
   ACCOUNT_DISABLED: "Esta conta está desativada.",
-  ACCOUNT_DEACTIVATED: "Esta conta está desativada. Entre de novo para reativá-la.",
+  ACCOUNT_DEACTIVATED: MENSAGEM_CONTA_DESATIVADA,
   ACCOUNT_LOCKED: "Conta bloqueada por tentativas demais. Tente de novo mais tarde.",
   BAD_CREDENTIALS: "E-mail ou senha incorretos.",
   REFRESH_TOKEN_INVALID: "Sua sessão expirou. Entre de novo.",
