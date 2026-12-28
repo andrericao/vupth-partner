@@ -13,8 +13,12 @@ function pedir(metodo, url, corpo, token) {
 }
 
 output.AVALIOU = "0";
-var login = pedir("POST", "/auth/login", { email: "client_" + TAG + "_1@teste.com", password: SENHA });
-if (login.status < 300) {
+// Na bateria, quem foi atendido e o cliente 1 da 05a; na etapa avulsa, o do preparo (rodada 2026-12-27_100243:
+// a 08a sozinha nao achava o da 05a, nao avaliava, e o print saia sem a estrela, com a etapa verde).
+var emails = ["client_" + TAG + "_1@teste.com", "client_" + TAG + "_h1_e8@teste.com"];
+for (var e = 0; e < emails.length && output.AVALIOU === "0"; e++) {
+  var login = pedir("POST", "/auth/login", { email: emails[e], password: SENHA });
+  if (login.status >= 300) continue;
   var token = json(login.body).tokens.access_token;
   var lista = pedir("GET", "/attendances/client/me?status=FINISHED", null, token);
   var itens = lista.status < 300 && lista.body ? json(lista.body) : [];
