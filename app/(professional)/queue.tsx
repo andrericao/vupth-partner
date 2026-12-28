@@ -1,4 +1,4 @@
-import { memo, useState, useCallback, useEffect, useRef } from "react";
+import { memo, useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { useConfirmarAbertura, type RespostaDaAbertura } from "@hooks/useConfirmarAbertura";
 import { useVoltarAoTopo, usePilulaTopo } from "@hooks/useVoltarAoTopo";
 import { Avatar } from "@components/Avatar";
@@ -87,7 +87,20 @@ import { CodigoDeInicioModal } from "@components/CodigoDeInicioModal";
 import { QrDoPixModal } from "@components/QrDoPixModal";
 import type { PixDoAtendimento } from "@lib/qrDoPix";
 import { iniciarAtendimento } from "@lib/codigoDeInicio";
-import { CHAVE_DO_CODIGO_DE_INICIO, useRecurso } from "@lib/recursos";
+import { CHAVE_DO_CODIGO_DE_INICIO, CHAVE_DO_DEIXAR_AGINDO, useRecurso } from "@lib/recursos";
+import { AvisoPassageiro } from "@components/AvisoPassageiro";
+import { Cadeiras, PausadoAoLado } from "@components/Agindo";
+import { TrilhaDoAtendimento } from "@components/TrilhaDoAtendimento";
+import { TempoAgindoModal } from "@components/TempoAgindoModal";
+import {
+  avisoDeEtapaAberta,
+  chaveDoCronometro,
+  noAcabamento,
+  etapaAberta,
+  porTempo,
+  revisaoAberta,
+  temTempoAgindo,
+} from "@lib/deixarAgindo";
 
 // Card "ATENDENDO AGORA" (design Andre 2026-07-18, mockup
 // design/queue-layout-combined.html). Fica no TOPO da tela e concentra as acoes
@@ -109,11 +122,11 @@ function ServingCard({
   const isPaused = attendance.status === "PAUSED";
   const { formatted } = useElapsedTime(
     attendance.id,
-    (attendance as any).startTime ?? null,
+    attendance.startTime ?? null,
     isPaused,
     // A4: o backend manda o total pausado (em minutos) e ele e o piso do
     // desconto — cobre reabrir o app no meio de uma pausa.
-    (attendance as any).pausedTimeMinutes ?? null
+    attendance.pausedTimeMinutes ?? null
   );
 
   return (
@@ -352,6 +365,7 @@ export default function ProfessionalQueueScreen() {
   const {
     startAttendance, finishAttendance, pauseAttendance, resumeAttendance,
     markLate, noShow: marcarFalta, removeFromQueue, promoteAttendance, atendimentoIniciado, esquecerAtendimento,
+    processAttendance, reviewAttendance, changeProcessingTime, startFinishing,
   } = useAttendanceStore();
 
   const intervals = useIntervalStore((s) => s.intervals);
@@ -374,6 +388,29 @@ export default function ProfessionalQueueScreen() {
   // codigo-de-inicio (DEC-303): o modal do codigo resolve a promessa do Iniciar. Com a
   // obrigatoriedade desligada (DEC-375), o Iniciar comeca direto, sem modal.
   const codigoLigado = useRecurso(CHAVE_DO_CODIGO_DE_INICIO);
+  // deixar-agindo (DEC-539 a 556). A chave liga o botao; quem ja esta agindo aparece sempre.
+  const agindoLigado = useRecurso(CHAVE_DO_DEIXAR_AGINDO);
+  const [paraAlterarTempo, setParaAlterarTempo] = useState<AttendanceInQueue | null>(null);
+  // A cadeira aberta: null mostra o atendimento; quem saiu dos que agem fecha sozinho.
+  const [cadeira, setCadeira] = useState<string | null>(null);
+  // O cartao da trilha abre por padrao e recolhe pela seta ou ao tocar fora dele (DEC-567).
+  // Guarda de quem e o cartao recolhido: o de outro cliente vem aberto.
+  const [recolhidoDe, setRecolhidoDe] = useState<string | null>(null);
+  const verCadeira = useCallback((id: string | null) => {
+    setCadeira(id);
+    setRecolhidoDe(null);
+  }, []);
+  // So toque conta: rolar a fila nao recolhe.
+  const toqueEm = useRef(0);
+  const [aviso, setAviso] = useState<{ id: number; texto: string } | null>(null);
+  const avisarRapido = useCallback((texto: string) => setAviso((a) => ({ id: (a?.id ?? 0) + 1, texto })), []);
+  const apagarAviso = useCallback(() => setAviso(null), []);
+  const lembrarDoTempo = useCallback(
+    (a: AttendanceInQueue) => avisarRapido(`O tempo de ${a.clientName} completou. É só um lembrete.`),
+    [avisarRapido]
+  );
+  // Quem ja estava pausado a mao quando a revisao (ou o acabamento) comecou: esse nao volta sozinho.
+  const [pausadoAMao, setPausadoAMao] = useState<string | null>(null);
   const [qrDoPix, setQrDoPix] = useState<{ pix: PixDoAtendimento; resolver: (recebeu: boolean) => void } | null>(null);
   // Logo apos o Iniciar o card usa a resposta do /start, que nao traz has_app: a tela lembra.
   const iniciadosSemApp = useRef(new Set<string>());
@@ -532,11 +569,26 @@ export default function ProfessionalQueueScreen() {
   // O snapshot manda; a memoria local do `start` preenche o silencio dele.
   // Sem esta segunda fonte, um `current_attendance` vazio durante o IN_PROGRESS
   // apagava o card inteiro — e com ele o Finalizar. Ver escolherAtendimentoAtual.
+  const agindo = useMemo(() => porTempo(myProfessional?.processing_list ?? []), [myProfessional?.processing_list]);
+  const naCadeira = agindo.find((a) => a.id === cadeira) ?? null;
+  const pausadoPelaRevisao = myProfessional?.paused_attendance ?? null;
+  // A copia local nao vale para quem o servidor diz estar agindo ou pausado ao lado.
+  const copiaLocal = [...agindo, pausadoPelaRevisao].some((a) => a?.id === atendimentoIniciado?.id)
+    ? null
+    : atendimentoIniciado;
   const currentAttendance = escolherAtendimentoAtual(
     myProfessional?.current_attendance,
-    atendimentoIniciado,
+    copiaLocal,
     myProfessional?.waiting_list
   );
+  // Servico com tempo agindo mostra a trilha; com a chave desligada, so quem ja estava no meio dela.
+  const atualNaTrilha =
+    currentAttendance && temTempoAgindo(currentAttendance) && (agindoLigado || etapaAberta(currentAttendance))
+      ? currentAttendance
+      : null;
+  const idNaTrilha = (naCadeira ?? atualNaTrilha)?.id ?? null;
+  const trilhaRecolhida = idNaTrilha !== null && recolhidoDe === idNaTrilha;
+  const recolherTrilha = (recolher: boolean) => setRecolhidoDe(recolher ? idNaTrilha : null);
   // Fora da espera quem ja esta sendo atendido: se o backend deixar o atendimento
   // em curso dentro da lista (ver escolherAtendimentoAtual), ele apareceria duas
   // vezes — no card verde e como proximo da fila.
@@ -715,7 +767,9 @@ export default function ProfessionalQueueScreen() {
       const { titulo, mensagem, encerrado } = motivoDoBloqueio(
         error,
         acao,
-        eu ? (emCurso?.id === id ? emCurso.status : null) : undefined
+        eu
+          ? ([emCurso, eu.paused_attendance, ...(eu.processing_list ?? [])].find((a) => a?.id === id)?.status ?? null)
+          : undefined
       );
       if (encerrado) {
         esquecerAtendimento(id);
@@ -740,7 +794,8 @@ export default function ProfessionalQueueScreen() {
   };
 
   const receberPagamento = async (attendanceId: string) => {
-    const atendido = currentAttendance?.id === attendanceId ? currentAttendance : null;
+    // quem acabou de agir numa cadeira tambem se recebe daqui
+    const atendido = [currentAttendance, ...agindo].find((a) => a?.id === attendanceId) ?? null;
     const semApp = atendido?.has_app === false || iniciadosSemApp.current.has(attendanceId);
     const recebido = await perguntarPagamento(attendanceId, {
       cliente: atendido?.clientName ?? null,
@@ -931,6 +986,69 @@ export default function ProfessionalQueueScreen() {
   const naoChegouDesativado = (naTolerancia && waitingList.length <= 1) || primeiroDoDiaTravado;
   const faixaDeTolerancia = naTolerancia && waitingList.length > 1 ? faixaDaTolerancia(noShow) : null;
 
+  // Depois de deixar agindo ou finalizar, o servidor devolve quem ela pausou.
+  const avisarQuemVoltou = async (antes: AttendanceInQueue | null) => {
+    if (!antes) return;
+    const fila = await refetch();
+    const atual = fila.data?.professionals?.find((p) => p.id === professional?.id)?.current_attendance;
+    if (atual?.id === antes.id && atual.status === "IN_PROGRESS") avisarRapido(`De volta com ${antes.clientName}.`);
+  };
+
+  const alterarTempo = (att: AttendanceInQueue, minutos: number) => {
+    setParaAlterarTempo(null);
+    return handleAction(() => agirNoAtendimento("alterar-tempo", att.id, () => changeProcessingTime(att.id, minutos)));
+  };
+
+  // Comeca direto, com o tempo do cadastro do servico, tambem na segunda demao (DEC-565 e 567).
+  const iniciarAgindo = (att: AttendanceInQueue) => {
+    setCadeira(null);
+    const pausado = pausadoPelaRevisao;
+    // O servidor so aceita em andamento: pausado retoma antes, como no Finalizar.
+    return handleAction(async () => {
+      const foi = await agirNoAtendimento("agir", att.id, () =>
+        finalizarAtendimento(att.id, att.status === "PAUSED", {
+          retomar: resumeAttendance,
+          finalizar: (id) => processAttendance(id),
+        })
+      );
+      if (!foi) return;
+      clearAttendanceStart(chaveDoCronometro(att));
+      await avisarQuemVoltou(pausado);
+    });
+  };
+
+  /** Traz de volta ao atendimento, para revisar (segunda demao) ou para o acabamento. */
+  const trazerDeVolta = (att: AttendanceInQueue, para: "revisar" | "comecar-acabamento") => {
+    const outro = currentAttendance?.id === att.id ? null : currentAttendance;
+    const aberta = etapaAberta(outro);
+    if (outro && aberta) {
+      avisarRapido(avisoDeEtapaAberta(outro.clientName, aberta));
+      return;
+    }
+    void handleAction(async () => {
+      let ocupadoCom: string | null = null;
+      const foi = await agirNoAtendimento(para, att.id, async () => {
+        try {
+          await (para === "revisar" ? reviewAttendance : startFinishing)(att.id);
+        } catch (error) {
+          // Outra revisao aberta em outro aparelho: o servidor diz de quem e.
+          ocupadoCom = revisaoAberta(error);
+          if (!ocupadoCom) throw error;
+        }
+      });
+      if (!foi) return;
+      if (ocupadoCom) {
+        avisarRapido(avisoDeEtapaAberta(ocupadoCom));
+        return;
+      }
+      setCadeira(null);
+      if (!outro) return;
+      setPausadoAMao(outro.status === "PAUSED" ? outro.id : null);
+      rolagemRef.current?.scrollTo({ y: 0, animated: true });
+      if (outro.status === "IN_PROGRESS") avisarRapido(`O tempo de ${outro.clientName} parou.`);
+    });
+  };
+
   const runMenuAction = (action: QueueAction, att: AttendanceInQueue) => {
     if (action === "iniciar") startClient(att, false);
     else if (action === "adiantar") startClient(att, true);
@@ -949,11 +1067,41 @@ export default function ProfessionalQueueScreen() {
         );
         if (!finalizou) return;
         clearAttendanceStart(att.id);
+        clearAttendanceStart(chaveDoCronometro(att));
+        if (etapaAberta(att)) await avisarQuemVoltou(pausadoPelaRevisao);
         void pedirFeedbackDoApp("profissional");
       });
     else if (action === "pausar") handleAction(() => agirNoAtendimento("pausar", att.id, () => pauseAttendance(att.id)));
     else if (action === "retomar") handleAction(() => agirNoAtendimento("retomar", att.id, () => resumeAttendance(att.id)));
   };
+
+  // Com alguem agindo ou pausado ao lado, o titulo da lista desce para junto de quem espera
+  // (mockup do deixar agindo); sem isso, fica em cima, como o Andre pediu em 07/11.
+  const abaixoDeQuemAge = agindo.length > 0 || !!pausadoPelaRevisao;
+  // Com a fonte ampliada, titulo e botao nao cabem lado a lado: o botao desce (flex-wrap).
+  const cabecalhoDaLista = !isLoading && myProfessional && (
+    <View className="mt-6 mb-2">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <Titulo nivel={2}>
+          {textos.titulo}
+        </Titulo>
+        <NwButton
+          testID="adicionar-cliente-topo"
+          title="Adicionar cliente"
+          variant="vupthGhost"
+          onPress={() => router.push("/(professional)/add-guest" as any)}
+          icon={<UserPlus size={16} color={cores.textPrimary} />}
+        />
+      </View>
+      {agenda?.liberada !== null && (
+        <AceitandoNovos
+          aceitando={agenda?.liberada ?? aceitandoNovos}
+          soAgenda={!!agenda}
+          onToggle={agenda ? agenda.alternar : alternarAceitando}
+        />
+      )}
+    </View>
+  );
 
   const handleFinishMeal = async (m: Interval) => {
     if (!profId) return;
@@ -1004,7 +1152,18 @@ export default function ProfessionalQueueScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-        <View className="flex-1 pb-12 px-4">
+        <View
+          testID="fila-conteudo"
+          className="flex-1 pb-12 px-4"
+          onTouchStart={(e) => {
+            toqueEm.current = e.nativeEvent.pageY;
+          }}
+          onTouchEnd={(e) => {
+            if (Math.abs(e.nativeEvent.pageY - toqueEm.current) < 10) recolherTrilha(true);
+          }}
+          // No navegador o mouse nao gera toque; o clique dentro do cartao ja para nele.
+          {...(Platform.OS === "web" ? { onClick: () => recolherTrilha(true) } : null)}
+        >
           {/* O banco de opcoes vira `action` do cabecalho — antes era um bloco
               proprio com margem propria embaixo do Header. */}
           <ScreenHeader
@@ -1167,38 +1326,58 @@ export default function ProfessionalQueueScreen() {
           {/* fila-cabecalho-corrigido (Andre, 22/10, corrige o 6d6a20a): o titulo
               "Lista de Espera" a esquerda e "Adicionar cliente" (com icone) na
               mesma linha, a direita; a chave "Aceitando novos" logo abaixo do
-              titulo. A linha vale tambem com a fila vazia. Com a fonte ampliada os dois
-              nao cabem lado a lado: o botao desce (flex-wrap), em vez de sair da tela. */}
-          {!isLoading && myProfessional && (
-            <View className="mt-6 mb-2">
-              <View className="flex-row flex-wrap items-center justify-between gap-2">
-                <Titulo nivel={2}>
-                  {textos.titulo}
-                </Titulo>
-                <NwButton
-                  testID="adicionar-cliente-topo"
-                  title="Adicionar cliente"
-                  variant="vupthGhost"
-                  onPress={() => router.push("/(professional)/add-guest" as any)}
-                  icon={<UserPlus size={16} color={cores.textPrimary} />}
-                />
-              </View>
-              {agenda?.liberada !== null && (
-                <AceitandoNovos
-                  aceitando={agenda?.liberada ?? aceitandoNovos}
-                  soAgenda={!!agenda}
-                  onToggle={agenda ? agenda.alternar : alternarAceitando}
-                />
-              )}
-            </View>
-          )}
+              titulo. A linha vale tambem com a fila vazia. */}
+          {!abaixoDeQuemAge && cabecalhoDaLista}
 
           {/* lista-de-espera-acima-dos-cards (Andre, 07/11): o cabecalho da lista fica em cima, com ou sem
               atendimento; o cliente em atendimento e a fila vem abaixo dele. */}
+          <Cadeiras
+            atual={currentAttendance}
+            lista={agindo}
+            aberto={naCadeira?.id ?? null}
+            aoVer={verCadeira}
+            aoCompletar={lembrarDoTempo}
+          />
+          {naCadeira && (
+            <TrilhaDoAtendimento
+              key={naCadeira.id}
+              a={naCadeira}
+              recolhido={trilhaRecolhida}
+              aoRecolher={recolherTrilha}
+              aoIniciar={() => trazerDeVolta(naCadeira, "comecar-acabamento")}
+              aoFinalizar={() => runMenuAction("finalizar", naCadeira)}
+              aoPausar={() => trazerDeVolta(naCadeira, "revisar")}
+              aoAlterarTempo={() => setParaAlterarTempo(naCadeira)}
+              aoMenu={() => setMenuTarget(naCadeira)}
+            />
+          )}
+          {agindo.length > 0 && !naCadeira && !currentAttendance && (
+            <Text className="font-body text-sm text-vupth-textSecondary mb-3">
+              Ninguém em atendimento. Toque em um cliente para ver.
+            </Text>
+          )}
+
+          {atualNaTrilha && !naCadeira && (
+            <TrilhaDoAtendimento
+              key={atualNaTrilha.id}
+              a={atualNaTrilha}
+              recolhido={trilhaRecolhida}
+              aoRecolher={recolherTrilha}
+              aoIniciar={agindoLigado ? () => void iniciarAgindo(atualNaTrilha) : undefined}
+              aoFinalizar={() => runMenuAction("finalizar", atualNaTrilha)}
+              aoPausar={
+                etapaAberta(atualNaTrilha)
+                  ? undefined
+                  : () => runMenuAction(atualNaTrilha.status === "PAUSED" ? "retomar" : "pausar", atualNaTrilha)
+              }
+              aoMenu={() => setMenuTarget(atualNaTrilha)}
+            />
+          )}
+
           {/* O card inteiro abre o menu, alem dos botoes: quem tentou finalizar
               pelo MENU (e nao pelos botoes) tem que achar as acoes onde procurou —
               foi ali que o Andre procurou por quatro rodadas. */}
-          {currentAttendance && (
+          {currentAttendance && !atualNaTrilha && !naCadeira && (
             <Pressable
               // Toque simples TAMBEM abre (Andre, 24/09): so segurar ninguem
               // descobria — "nem eu sabia". Os botoes de dentro (Pausar,
@@ -1219,6 +1398,13 @@ export default function ProfessionalQueueScreen() {
             </Pressable>
           )}
 
+          {pausadoPelaRevisao && (
+            <PausadoAoLado
+              atendimento={pausadoPelaRevisao}
+              voltaSozinho={pausadoAMao !== pausadoPelaRevisao.id}
+            />
+          )}
+
           {/* encaixe-tela-do-profissional (PAR-8, mockup tela 1): o aviso do pedido, acima da lista
               de espera, so com pedido para responder (e a chave "encaixe" ligada). */}
           <AvisoDeEncaixe
@@ -1227,6 +1413,7 @@ export default function ProfessionalQueueScreen() {
             onAbrir={(id) => router.push({ pathname: "/(professional)/encaixe", params: { id } } as any)}
           />
 
+          {abaixoDeQuemAge && cabecalhoDaLista}
           {waitingList.length > 0 && (
             <View>
               {waitingList.map((att, idx) => (
@@ -1275,7 +1462,7 @@ export default function ProfessionalQueueScreen() {
             </View>
           )}
   
-          {!isLoading && myProfessional && !currentAttendance && waitingList.length === 0 && (
+          {!isLoading && myProfessional && !currentAttendance && agindo.length === 0 && waitingList.length === 0 && (
             /* VAZIO nao e BLOQUEIO: aqui esta tudo certo, so nao ha ninguem
                 ainda — e nao ha o que o profissional possa fazer a respeito.
                 Entao vem em `surface`, sem acento e sem acao, ao contrario do
@@ -1316,7 +1503,11 @@ export default function ProfessionalQueueScreen() {
                   `flex-shrink` deixa o texto ceder largura ao icone; sem ele o
                   Text nao encolhe e empurra o icone pra fora. */}
               <Text className="font-body text-sm text-vupth-textSecondary flex-shrink text-center">
-                Finalize para iniciar o próximo
+                {!agindoLigado || !temTempoAgindo(currentAttendance) || noAcabamento(currentAttendance)
+                  ? "Finalize para iniciar o próximo"
+                  : etapaAberta(currentAttendance)
+                    ? "Deixe agindo ou finalize para iniciar o próximo"
+                    : "Deixe agindo para iniciar o próximo"}
               </Text>
             </View>
           ) : (
@@ -1354,7 +1545,7 @@ export default function ProfessionalQueueScreen() {
                 <Text className="font-heading text-vupth-textSecondary mb-1">
                   {menuTarget.clientName}
                 </Text>
-                {queueMenuActions(menuIsFirst, menuTarget.status).map((action) => {
+                {queueMenuActions(menuIsFirst, menuTarget.status, !!etapaAberta(menuTarget)).map((action) => {
                   const desativado = action === "nao-chegou" && naoChegouDesativado;
                   return (
                     <Pressable
@@ -1405,6 +1596,14 @@ export default function ProfessionalQueueScreen() {
         </View>
       </Modal>
 
+      {paraAlterarTempo && (
+        <TempoAgindoModal
+          atendimento={paraAlterarTempo}
+          aoSalvar={(minutos) => void alterarTempo(paraAlterarTempo, minutos)}
+          aoFechar={() => setParaAlterarTempo(null)}
+        />
+      )}
+      <AvisoPassageiro aviso={aviso} aoSumir={apagarAviso} />
       {qrDoPix && (
         <QrDoPixModal
           pix={qrDoPix.pix}
@@ -1415,6 +1614,7 @@ export default function ProfessionalQueueScreen() {
           }}
         />
       )}
+
       {pedidoDeCodigo && (
         <CodigoDeInicioModal
           cliente={pedidoDeCodigo.att.clientName}

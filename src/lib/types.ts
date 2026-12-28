@@ -2,6 +2,8 @@ export type AttendanceStatus =
   | "SCHEDULED"
   | "IN_PROGRESS"
   | "PAUSED"
+  /** deixar-agindo (DEC-539): o produto age; o profissional está livre. */
+  | "PROCESSING"
   | "FINISHED"
   | "CANCELLED"
   // A LOJA tirou o cliente da fila (backend, 18/09) — CANCELLED ficou so para o
@@ -81,6 +83,24 @@ export type AttendanceInQueue = {
   client_photo_url?: string | null;
   /** codigo-de-inicio (DEC-303/313): false = convidado ou agendado pelo nome; o Iniciar pula o codigo. */
   has_app?: boolean | null;
+  /** O início e o total pausado do atendimento, quando o servidor os manda na fila. */
+  startTime?: string | null;
+  pausedTimeMinutes?: number | null;
+  /** deixar-agindo (DEC-539): só vem quando o serviço tem tempo agindo. As horas, só enquanto age. */
+  processing?: {
+    application_minutes: number;
+    started_at?: string | null;
+    ends_at?: string | null;
+    review_count: number;
+    /** A parte final, que ocupa o profissional (DEC-555); ausente ou 0 = sem acabamento. */
+    finishing_minutes?: number | null;
+    /** Quanto a aplicação levou, com as segundas demãos; vem agindo e no acabamento (DEC-567). */
+    application_spent_minutes?: number | null;
+    /** Quanto o produto agiu; vem no acabamento. */
+    processing_spent_minutes?: number | null;
+    /** Em que parte do ciclo está. */
+    stage?: "APPLYING" | "PROCESSING" | "REVIEWING" | "FINISHING" | null;
+  } | null;
 };
 
 export type AttendanceInProgress = AttendanceInQueue & {
@@ -99,6 +119,10 @@ export type ProfessionalWithQueue = {
   is_available: boolean;
   current_attendance: AttendanceInQueue | null;
   waiting_list: AttendanceInQueue[];
+  /** deixar-agindo: quem termina de agir primeiro em cima. Ausente em backend antigo. */
+  processing_list?: AttendanceInQueue[] | null;
+  /** Só durante uma revisão: quem ela pausou. */
+  paused_attendance?: AttendanceInQueue | null;
   queue_count: number;
   estimated_wait_minutes: number;
   // Avaliacao agregada (backend popula em professionals-with-queue, #6). Opcional

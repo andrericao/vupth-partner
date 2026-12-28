@@ -9,6 +9,8 @@ import { useAuthStore } from "@store/auth.store";
 export const CHAVE_DO_ENCAIXE = "encaixe";
 /** codigo-de-inicio (DEC-375): vem quando o André liga a obrigatoriedade; sem ela, nada de codigo. */
 export const CHAVE_DO_CODIGO_DE_INICIO = "codigo_de_inicio";
+/** deixar-agindo (DEC-539): desligada, o serviço tem um tempo só, como sempre. */
+export const CHAVE_DO_DEIXAR_AGINDO = "deixar_agindo";
 
 /** As chaves ligadas para quem esta logado. Falhou: nenhuma (o recurso fica escondido). */
 export async function recursosLigados(): Promise<string[]> {

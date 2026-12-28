@@ -59,6 +59,14 @@ type AttendanceState = {
   ) => Promise<string | null>;
   pauseAttendance: (attendanceId: string) => Promise<void>;
   resumeAttendance: (attendanceId: string) => Promise<AttendanceInProgress>;
+  /** deixar-agindo (DEC-539): o produto age, e o profissional fica livre. Sem `minutes`, vale o tempo do cadastro. */
+  processAttendance: (attendanceId: string, minutes?: number) => Promise<void>;
+  /** Volta ao atendimento para revisar; quem estava em atendimento pausa sozinho. */
+  reviewAttendance: (attendanceId: string) => Promise<void>;
+  /** Quanto falta a partir de agora, para quem está agindo (DEC-548). */
+  changeProcessingTime: (attendanceId: string, minutes: number) => Promise<void>;
+  /** Começa o acabamento (DEC-555); quem estava em atendimento pausa sozinho. */
+  startFinishing: (attendanceId: string) => Promise<void>;
   /** O servidor disse que este atendimento nao esta mais em curso: a rede local o esquece. */
   esquecerAtendimento: (attendanceId: string) => void;
   markLate: (attendanceId: string) => Promise<void>;
@@ -189,6 +197,26 @@ export const useAttendanceStore = create<AttendanceState>((set) => ({
       atendimentoGuardadoEm: Date.now(),
     }));
     return data;
+  },
+
+  // Nos dois a copia local sai: quem esta em atendimento muda, e a fila (GET) diz quem e.
+  processAttendance: async (attendanceId, minutes) => {
+    await api.patch(`/attendances/${attendanceId}/process`, minutes == null ? undefined : { minutes });
+    set({ atendimentoIniciado: null });
+  },
+
+  reviewAttendance: async (attendanceId) => {
+    await api.patch(`/attendances/${attendanceId}/review`);
+    set({ atendimentoIniciado: null });
+  },
+
+  changeProcessingTime: async (attendanceId, minutes) => {
+    await api.patch(`/attendances/${attendanceId}/processing-time`, { minutes });
+  },
+
+  startFinishing: async (attendanceId) => {
+    await api.patch(`/attendances/${attendanceId}/finishing`);
+    set({ atendimentoIniciado: null });
   },
 
   esquecerAtendimento: (attendanceId) =>

@@ -17,6 +17,8 @@ import { ratingLabel } from "@lib/rating";
 import type { ProfessionalWithQueue, AttendanceInQueue } from "@lib/types";
 import { useTema } from "@hooks/useTema";
 import { formatarReais } from "@lib/dinheiro";
+import { AgoraNaCadeira } from "@components/AgoraNaCadeira";
+import { CHAVE_DO_DEIXAR_AGINDO, useRecurso } from "@lib/recursos";
 
 function AttendanceItem({ attendance }: { attendance: AttendanceInQueue }) {
   const statusLabel =
@@ -58,8 +60,11 @@ function ProfessionalCard({
 }) {
   const { cores } = useTema();
   const [expanded, setExpanded] = useState(false);
+  // deixar-agindo: com a chave (ou alguem agindo), quem esta na cadeira tem a sua parte no cartao.
+  const agindoLigado = useRecurso(CHAVE_DO_DEIXAR_AGINDO);
+  const comAgindo = agindoLigado || !!professional.processing_list?.length || !!professional.paused_attendance;
   const allAttendances = [
-    ...(professional.current_attendance ? [professional.current_attendance] : []),
+    ...(professional.current_attendance && !comAgindo ? [professional.current_attendance] : []),
     ...professional.waiting_list,
   ];
 
@@ -122,6 +127,8 @@ function ProfessionalCard({
           </Text>
         </Pressable>
       )}
+
+      {expanded && comAgindo && <AgoraNaCadeira profissional={professional} />}
 
       {expanded && allAttendances.length > 0 && (
         <View className="border-t border-vupth-surface">

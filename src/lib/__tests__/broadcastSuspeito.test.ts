@@ -70,4 +70,13 @@ describe("broadcastApagaAtendimento — listas ausentes", () => {
     const novo = { professionals: [{ id: "p1", current_attendance: null }] } as any;
     expect(broadcastApagaAtendimento(anterior, novo)).toBe(true);
   });
+
+  it.each([
+    ["deixando agir", { processing_list: [{ id: "a1" }] }],
+    ["pausado pela revisao", { paused_attendance: { id: "a1" } }],
+  ])("o atendimento foi para %s: mudou de lugar, nao sumiu", (_c, onde) => {
+    const anterior = { professionals: [{ id: "p1", current_attendance: { id: "a1" } }] } as any;
+    const novo = { professionals: [{ id: "p1", current_attendance: null, ...onde }] } as any;
+    expect(broadcastApagaAtendimento(anterior, novo)).toBe(false);
+  });
 });

@@ -14,10 +14,15 @@ const tela = fs
 
 describe("o card verde abre o menu com um toque", () => {
   it("o card do atendimento em curso responde a toque simples E a segurar", () => {
-    const bloco = tela.slice(tela.indexOf("{currentAttendance && ("));
+    const bloco = tela.slice(tela.indexOf("{currentAttendance && !atualNaTrilha && !naCadeira && ("));
     const pressable = bloco.slice(0, bloco.indexOf("<ServingCard"));
     expect(pressable).toMatch(/onPress=\{\(\) => setMenuTarget\(currentAttendance\)\}/);
     expect(pressable).toMatch(/onLongPress=\{\(\) => setMenuTarget\(currentAttendance\)\}/);
+  });
+
+  // Com a trilha no lugar do card (DEC-564), o menu abre pelo ⋯ dela.
+  it("a trilha tambem leva ao menu", () => {
+    expect(tela).toContain("aoMenu={() => setMenuTarget(atualNaTrilha)}");
   });
 
   it("o card mostra que há mais opções (o mesmo ⋯ da tela)", () => {
