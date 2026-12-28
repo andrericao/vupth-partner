@@ -13,7 +13,7 @@ function pedir(metodo, url, corpo, token) {
 var token = pedir("POST", "/auth/login", { email: EMAIL_DONO_D, password: SENHA }).tokens.access_token;
 var loja = pedir("GET", "/establishment/mine", null, token).filter(function (l) { return l.name === LOJA_D; })[0];
 if (!loja) throw new Error("posse_pedida: o dono nao tem a loja " + LOJA_D);
-var equipe = pedir("GET", "/establishment/id/" + loja.id + "/professionals-with-queue", null, token).professionals;
+var equipe = pedir("GET", "/establishment/" + loja.id + "/professionals", null, token);
 var herdeiro = equipe.filter(function (p) { return p.name === HERDEIRO; })[0];
 if (!herdeiro) throw new Error("posse_pedida: " + HERDEIRO + " nao esta na equipe");
 pedir("POST", "/establishment/" + loja.id + "/ownership-transfer", { professionalId: herdeiro.id }, token);
