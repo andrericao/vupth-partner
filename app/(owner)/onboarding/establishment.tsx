@@ -50,11 +50,9 @@ export default function EstablishmentScreen() {
       // DEC-513: quem atende em loja de outra pessoa sai dela primeiro.
       if (!(await podeCriarLoja(irParaVinculo))) return;
       await quickCreate(name.trim(), serviceType);
-      await SecureStore.setItemAsync("vupth_owner_name", ownerName.trim());
-
-      try {
-        await refreshToken();
-      } catch {}
+      // A loja ja existe: falha daqui em diante nao pode virar "nao foi possivel criar" (ele criaria outra).
+      await SecureStore.setItemAsync("vupth_owner_name", ownerName.trim()).catch(() => undefined);
+      await refreshToken().catch(() => undefined);
 
       const establishment = useEstablishmentStore.getState().establishment;
       router.replace({
@@ -68,9 +66,8 @@ export default function EstablishmentScreen() {
       if (await avisouSairAntes(error, irParaVinculo)) return;
       const code = error?.response?.data?.code;
       if (code === "VALIDATION_ERROR") {
-        const fieldErrors = error.response.data.fieldErrors;
-        const msg = Object.values(fieldErrors).join("\n");
-        Alert.alert("Erro de validação", msg);
+        const msg = Object.values(error.response.data.fieldErrors ?? {}).join("\n");
+        Alert.alert("Erro de validação", msg || "Confira os dados da loja.");
       } else {
         Alert.alert("Erro", getApiErrorMessage(error, "Não foi possível criar o estabelecimento. Tente novamente."));
       }
@@ -105,7 +102,7 @@ export default function EstablishmentScreen() {
               value={ownerName}
               onChangeText={setOwnerName}
               maxLength={NOME_MAX}
-              error={isInvalid ? "Nome obrigatório" : ""}
+              error={isInvalid && !ownerName.trim() ? "Nome obrigatório" : ""}
             />
 
             <NwInput
@@ -114,10 +111,14 @@ export default function EstablishmentScreen() {
               value={name}
               onChangeText={setName}
               maxLength={NOME_MAX}
-              error={isInvalid ? "Nome obrigatório" : ""}
+              error={isInvalid && !name.trim() ? "Nome obrigatório" : ""}
             />
 
-            <SelectService value={serviceType} onValueChange={setServiceType} />
+            <SelectService
+              value={serviceType}
+              onValueChange={setServiceType}
+              error={isInvalid && !serviceType ? "Escolha o tipo de loja" : ""}
+            />
 
             <NwButton
               title="Criar estabelecimento"

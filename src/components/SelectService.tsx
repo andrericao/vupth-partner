@@ -8,9 +8,10 @@ import { SERVICE_TYPES } from "@lib/serviceTypes";
 type Props = {
   value?: string;
   onValueChange?: (value: string) => void;
+  error?: string;
 };
 
-export function SelectService({ value, onValueChange }: Props) {
+export function SelectService({ value, onValueChange, error }: Props) {
   return (
     <View className="mb-3 w-full">
       <Text className="font-body text-sm text-vupth-textSecondary">Tipo de Loja</Text>
@@ -36,6 +37,7 @@ export function SelectService({ value, onValueChange }: Props) {
           );
         })}
       </View>
+      {!!error && <Text className="font-body text-xs text-vupth-danger mt-1">{error}</Text>}
     </View>
   );
 }
