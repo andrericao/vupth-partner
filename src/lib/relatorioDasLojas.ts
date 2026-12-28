@@ -6,6 +6,8 @@ import { passaDoTeto } from "@lib/tetoDeBusca";
 // juntas ou uma so, por Hoje, 7 dias, 30 dias, Mes ou periodo personalizado.
 // Contrato do Backend (677cb73, multas em 20bf19d): GET /owner/me/reports.
 
+export const CHAVE_DAS_LOJAS = ["relatorio", "dono-lojas"] as const;
+
 export type PeriodoDasLojas = "hoje" | "7dias" | "30dias" | "mes" | "custom";
 
 export const PERIODOS_DAS_LOJAS: { key: PeriodoDasLojas; label: string }[] = [
