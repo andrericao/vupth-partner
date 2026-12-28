@@ -30,6 +30,7 @@ import { formatCurrency } from "@utils/summaryCalculations";
 import { EstadoVazio } from "@components/EstadoVazio";
 import { AvisoDeEncaixe } from "@components/AvisoDeEncaixe";
 import { useFusoDaLoja } from "@hooks/useFusoDaLoja";
+import { useAbrirParaAtender } from "@hooks/useAbrirParaAtender";
 import { usePendingFitIns } from "@hooks/usePendingFitIns";
 import { DotNoCanto } from "@components/DotNoCanto";
 import { PendingDot } from "@components/PendingDot";
@@ -70,6 +71,7 @@ export default function CutRequestsScreen() {
   // de corte (DEC-142); a resposta e na tela do pedido (PAR-8).
   const encaixes = usePendingFitIns();
 
+  const abertura = useAbrirParaAtender();
   const [busyId, setBusyId] = useState<string | null>(null);
   const decide = async (id: string, accept: boolean) => {
     setBusyId(id);
@@ -78,6 +80,7 @@ export default function CutRequestsScreen() {
     // na fila de hoje, entao o profissional nao vira Trabalhando por ele.
     const agendado = accept && !!pedido && ehDeOutroDia(pedido, nowMs);
     try {
+      if (accept && !agendado && !(await abertura.podeAceitar())) return;
       if (accept && pedido?.agenda_requested) {
         // DEC-302: aceitar libera o dia; antes, quem entra junto (e quem recusar).
         const previa = await buscarPreviaDoAceite(id);
@@ -109,6 +112,7 @@ export default function CutRequestsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      {abertura.modal}
       <ScrollView
           ref={rolagemRef}
           onScroll={pilula.onScroll}
