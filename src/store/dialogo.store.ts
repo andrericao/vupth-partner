@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { MENSAGEM_CONTA_DESATIVADA } from "@lib/contaDesativada";
 import { tipoValido, type TipoDeDialogo } from "@lib/tipoDeDialogo";
 
 // Ponte entre quem PEDE um diálogo e quem o DESENHA.
@@ -101,6 +102,9 @@ function normalizar(botoes?: BotaoDialogo[]): Required<BotaoDialogo>[] {
 
 /** Abre e resolve com o ÍNDICE do botão tocado. */
 export function abrirDialogo(pedido: PedidoDialogo): Promise<number> {
+  // Conta desativada: o 403 ja abriu o "Reativar". O "Erro" da tela cobria os botoes dele e mandava
+  // entrar de novo, sem precisar. Resolve como o OK tocado, para quem espera a resposta seguir.
+  if (pedido.mensagem === MENSAGEM_CONTA_DESATIVADA) return Promise.resolve(0);
   return new Promise<number>((resolve) => {
     useDialogoStore.getState().enfileirar({
       titulo: pedido.titulo,
