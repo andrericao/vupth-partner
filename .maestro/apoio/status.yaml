@@ -10,5 +10,17 @@ appId: ${APP_ID}
 - tapOn:
     waitToSettleTimeoutMs: 3000
     id: "status-${STATUS}"
+# confirmacao-ao-abrir (DEC-582): sair de "Fora" pergunta, se o dia ainda nao estava liberado. A pergunta
+# espera a agenda de hoje (ate 3 s).
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      visible:
+        id: "confirmar-abertura"
+    commands:
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "abertura-continuar"
 - runFlow: fechar_aviso.yaml
 - runFlow: fechar_aviso.yaml

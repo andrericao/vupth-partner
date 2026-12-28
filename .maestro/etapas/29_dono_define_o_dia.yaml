@@ -1,0 +1,157 @@
+# dono-define-o-dia (DEC-487 e 502): hoje e dia fechado e ninguem trabalha. O dono toca em "Abrir estabelecimento":
+# "Agora nao" nao muda nada; "Definir horario" leva a Horario de hoje, sem refeicoes. A loja continua fechada e abre
+# sozinha quando o profissional comeca. No fim, o dia volta a semana da loja.
+appId: ${APP_ID}
+---
+- runScript:
+    file: ../scripts/dia_fechado.js
+    env:
+      EMAIL_DONO: ${output.EMAIL_DONO}
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      ACAO: "fechar"
+      FORA: "sim"
+    label: "29.01 · o profissional vai para Fora e hoje fica fechado (API)"
+- runFlow:
+    file: ../apoio/entrar.yaml
+    env:
+      EMAIL: ${output.EMAIL_DONO}
+    label: "29.02 · entra como o dono"
+- extendedWaitUntil:
+    visible:
+      text: "Abrir estabelecimento"
+    timeout: 30000
+    label: "29.03 · Início do dono"
+- assertVisible:
+    text: "FECHADO"
+    label: "29.04 · a loja esta fechada"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Abrir estabelecimento"
+    label: "29.05 · Abrir estabelecimento"
+- extendedWaitUntil:
+    visible:
+      text: "Hoje é dia fechado"
+    timeout: 20000
+    label: "29.06 · pergunta do dia fechado"
+- assertVisible:
+    text: "Defina o horário de hoje. A loja abre quando um profissional começar."
+    label: "29.07 · diz quando a loja abre"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: dono-dia-fechado
+      O_QUE: "O dono toca em Abrir num dia fechado: Definir horario e Agora nao (DEC-487)"
+    label: "29.08 · print: dono-dia-fechado"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "29.09 · Agora não"
+- extendedWaitUntil:
+    notVisible:
+      text: "Hoje é dia fechado"
+    timeout: 10000
+    label: "29.10 · a pergunta fecha"
+- assertVisible:
+    text: "FECHADO"
+    label: "29.11 · nada mudou"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Abrir estabelecimento"
+    label: "29.12 · Abrir estabelecimento, de novo"
+- extendedWaitUntil:
+    visible:
+      text: "Hoje é dia fechado"
+    timeout: 20000
+    label: "29.13 · pergunta de novo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-1"
+    label: "29.14 · Definir horário"
+- extendedWaitUntil:
+    visible:
+      id: "horario-de-hoje"
+    timeout: 20000
+    label: "29.15 · Horário de hoje"
+- assertNotVisible:
+    text: "Almoço"
+    label: "29.16 · sem refeicoes: sao de cada profissional"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "hoje-horario-de"
+    label: "29.17 · hora de abrir"
+- inputText: "0000"
+- hideKeyboard
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "hoje-horario-ate"
+    label: "29.18 · hora de fechar"
+- inputText: "2359"
+- hideKeyboard
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: dono-horario-de-hoje
+      O_QUE: "Horario de hoje do dono: so o funcionamento, sem almoco nem jantar"
+    label: "29.19 · print: dono-horario-de-hoje"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "hoje-abrir"
+    label: "29.20 · Definir horário"
+- extendedWaitUntil:
+    visible:
+      text: "Horário de hoje definido"
+    timeout: 30000
+    label: "29.21 · confirma"
+- assertVisible:
+    text: "A loja abre quando um profissional começar."
+    label: "29.22 · diz quando a loja abre"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "29.23 · OK"
+- extendedWaitUntil:
+    visible:
+      text: "FECHADO"
+    timeout: 20000
+    label: "29.24 · volta ao Início, ainda fechada"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Abrir estabelecimento"
+    label: "29.25 · Abrir sem ninguem trabalhando"
+- extendedWaitUntil:
+    visible:
+      text: "Ninguém trabalhando"
+    timeout: 30000
+    label: "29.26 · o servidor recusa, e o app explica"
+- assertNotVisible:
+    text: "Hoje é dia fechado"
+    label: "29.27 · o dia nao e mais fechado"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "dialogo-botao-0"
+    label: "29.28 · OK"
+- runScript:
+    file: ../scripts/dia_fechado.js
+    env:
+      EMAIL_DONO: ${output.EMAIL_DONO}
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      ACAO: "comecar"
+    label: "29.29 · o profissional comeca, e o servidor abre a loja (API)"
+- extendedWaitUntil:
+    visible:
+      text: "ABERTO"
+    timeout: 60000
+    label: "29.30 · o selo muda sozinho"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: dono-loja-aberta
+      O_QUE: "O profissional comecou: a loja abriu sozinha, no horario que o dono definiu"
+    label: "29.31 · print: dono-loja-aberta"
+- runScript:
+    file: ../scripts/dia_fechado.js
+    env:
+      EMAIL_DONO: ${output.EMAIL_DONO}
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      ACAO: "devolver"
+    label: "29.32 · devolve o dia a semana da loja (API)"
