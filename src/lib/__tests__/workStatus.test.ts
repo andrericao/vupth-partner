@@ -4,6 +4,7 @@ import {
   STATUS_META,
   STATUS_ORDEM,
   avisoDeLoja,
+  soEuNaLoja,
   statusDoProfissional,
   type StatusKey,
 } from "../workStatus";
@@ -45,6 +46,22 @@ describe("aviso de loja — ela e DERIVADA, o app so compara antes/depois", () =
     for (const key of ["intervalo", "indisponivel"] as StatusKey[]) {
       expect(avisoDeLoja(key, true, false)?.titulo).toBe("Loja fechada");
     }
+  });
+
+  it("loja de um só profissional não lê “o primeiro” nem “o último” (DEC-602)", () => {
+    expect(avisoDeLoja("trabalhando", false, true, true)).toBeNull();
+    expect(avisoDeLoja("indisponivel", true, false, true)).toBeNull();
+  });
+
+  it.each([
+    ["só ele", [{ id: "eu" }], "eu", true],
+    ["ele sem serviço, fora da lista", [], "eu", true],
+    ["mais alguém, mesmo Fora", [{ id: "eu" }, { id: "outro" }], "eu", false],
+    ["só outro na lista", [{ id: "outro" }], "eu", false],
+    ["lista não lida", undefined, "eu", false],
+    ["sem saber quem é ele", [{ id: "eu" }], undefined, false],
+  ])("está sozinho na loja? %s", (_caso, lista, eu, esperado) => {
+    expect(soEuNaLoja(lista, eu)).toBe(esperado);
   });
 
   it("fica calado quando nada mudou", () => {
