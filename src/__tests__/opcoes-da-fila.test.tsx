@@ -1,5 +1,6 @@
 import { Alert } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { configure, fireEvent, screen, waitFor } from "@testing-library/react-native";
 
 import QueueOptionsScreen from "../../app/(professional)/queue-options";
@@ -46,7 +47,11 @@ const abrir = (eu: object = {}, loja: string | null = "OPEN") => {
     professional: { id: "p1", establishment_id: "e1", work_status: "WORKING", accepting_new: true, ...eu },
     ...acoes,
   } as never);
-  renderWithProvider(<QueueOptionsScreen />);
+  renderWithProvider(
+    <QueryClientProvider client={new QueryClient()}>
+      <QueueOptionsScreen />
+    </QueryClientProvider>
+  );
 };
 const depois = (loja: string | null) =>
   mockFila.refetch.mockResolvedValue({ data: loja ? { open_status: loja, professionals: equipe } : undefined });

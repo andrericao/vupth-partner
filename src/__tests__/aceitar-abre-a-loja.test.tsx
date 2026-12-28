@@ -2,6 +2,9 @@ import { act, configure, fireEvent, screen, waitFor } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import CutRequestsScreen from "../../app/(professional)/cut-requests";
+import { router } from "expo-router";
+import { api } from "@lib/api";
+import { confirmar } from "@lib/confirmar";
 import { buscarAgendaAberta } from "@lib/agendaAberta";
 import { useAttendanceStore } from "@store/attendance.store";
 import { useProfessionalStore } from "@store/professional.store";
@@ -67,6 +70,8 @@ const abrir = async (work_status: string, desired = agora) => {
 const aceitar = () => fireEvent.press(screen.getByText("Aceitar"));
 
 beforeEach(() => {
+  jest.clearAllMocks();
+  (api.get as jest.Mock).mockResolvedValue({ data: {} });
   (buscarAgendaAberta as jest.Mock).mockResolvedValue([{ date: diaDeHoje, closed: false, agendaReleased: false }]);
 });
 afterAll(() => {
@@ -99,5 +104,21 @@ it("pedido de outro dia: aceita sem perguntar e sem abrir a loja", async () => {
   await abrir("OFF", agora + 48 * HORA);
   aceitar();
   await waitFor(() => expect(ordem).toEqual(["aceitou"]));
+  expect(screen.queryByTestId("confirmar-abertura")).toBeNull();
+});
+
+// Dia fechado (DEC-473): abrir o dia antes do aceite encerraria o proprio pedido no servidor.
+it("Fora em dia fechado: “Agora não” deixa o pedido esperando; “Abrir hoje” aceita e só depois leva a Horário de hoje", async () => {
+  (api.get as jest.Mock).mockResolvedValue({ data: { closed_today: true } });
+  (confirmar as jest.Mock).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  (router.push as jest.Mock).mockImplementation((rota: string) => void ordem.push(rota));
+  await abrir("OFF");
+  aceitar();
+  await waitFor(() => expect(confirmar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Hoje é dia fechado" })));
+  await act(async () => undefined);
+  expect(ordem).toEqual([]);
+
+  aceitar();
+  await waitFor(() => expect(ordem).toEqual(["aceitou", "/(professional)/horario-de-hoje?from=queue"]));
   expect(screen.queryByTestId("confirmar-abertura")).toBeNull();
 });

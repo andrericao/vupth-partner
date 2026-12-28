@@ -27,22 +27,24 @@ export default function EncaixeScreen() {
   });
 
   const fetchMe = useProfessionalStore((s) => s.fetchMe);
-  const updateMyStatus = useProfessionalStore((s) => s.updateMyStatus);
 
   const abertura = useAbrirParaAtender();
   const respondeu = async (p: PedidoDeEncaixe) => {
     queryClient.invalidateQueries({ queryKey: ["fit-in-requests"] });
     queryClient.invalidateQueries({ queryKey: ["fit-in-request", p.id] });
     // aceito: o cliente entra na fila; a Fila rele (como no pedido de corte)
+    let foiAoHorario = false;
     if (p.status === "ACCEPTED") {
       await releDepoisDeDecidir(true, {
         releStatus: fetchMe,
         statusAtual: () => useProfessionalStore.getState().professional?.work_status,
-        ficarTrabalhando: () => updateMyStatus("WORKING"),
+        ficarTrabalhando: async () => {
+          foiAoHorario = await abertura.abrir();
+        },
         invalidar: (chave) => queryClient.invalidateQueries({ queryKey: chave }),
       });
     }
-    router.navigate("/(professional)/encaixes" as any);
+    if (!foiAoHorario) router.navigate("/(professional)/encaixes" as any);
   };
 
   const aberto = pedido && (pedido.status === "PENDING" || (pedido.status === "COUNTERED" && pedido.lastOfferBy === "CLIENT"));

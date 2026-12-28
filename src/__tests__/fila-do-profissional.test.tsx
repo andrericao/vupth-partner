@@ -23,6 +23,7 @@ let mockProf: Record<string, unknown> | null;
 let mockLoja: string;
 // Os outros da loja, tambem quem esta Fora: com alguem aqui, "o primeiro" e "o ultimo" existem (DEC-602).
 let mockColegas: { id: string }[];
+let diaFechado: boolean;
 let mockMinutos: number;
 const mockReler = jest.fn();
 jest.mock("expo-router", () => ({
@@ -131,11 +132,13 @@ beforeEach(() => {
   mockLoja = "OPEN";
   mockColegas = [{ id: "p2" }];
   mockMinutos = 9 * 60;
+  diaFechado = false;
   refeicoes = [];
   tolerancia = { can_mark_no_show: false, reason: null, seconds_left: null };
   mockReler.mockImplementation(async () => ({ data: { open_status: mockLoja, professionals: mockProf ? [mockProf] : [] } }));
   rede.get.mockImplementation(async (url: string) => {
     if (url === "/features/me") return { data: { enabled: [] } };
+    if (url === "/professional/me/hours/today") return { data: { closed_today: diaFechado } };
     if (url.endsWith("/no-show-status")) return { data: tolerancia };
     if (url.includes("interval")) return { data: refeicoes };
     return { data: [] };
@@ -250,6 +253,20 @@ describe("Fila: iniciar e adiantar", () => {
     await waitFor(() => expect(mudarStatus).toHaveBeenCalledWith("WORKING"));
     expect(chamadas()).toEqual(["/attendances/a1/start"]);
     expect(alerta).not.toHaveBeenCalled();
+  });
+
+  it("Fora em dia fechado: Iniciar leva primeiro a Horário de hoje, sem mexer em ninguém (DEC-473)", async () => {
+    mockLoja = "CLOSED";
+    diaFechado = true;
+    profissional({ work_status: "OFF" });
+    servidor({ waiting_list: [cliente("a1", "Bia")] });
+    await abrir();
+    fireEvent.press(screen.getByText("Iniciar próximo"));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/(professional)/horario-de-hoje?from=queue"));
+    expect(perguntar).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Hoje é dia fechado" }));
+    expect(chamadas()).toEqual([]);
+    expect(mudarStatus).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("confirmar-abertura")).toBeNull();
   });
 
   it("o servidor recusou o início: mostra o erro e não muda o status", async () => {

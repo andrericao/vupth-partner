@@ -54,7 +54,6 @@ export default function CutRequestsScreen() {
   const myServices = useProfessionalStore((s) => s.myServices);
   const { acceptCutRequest, refuseCutRequest, fetchCutRequests } = useAttendanceStore();
   const fetchMe = useProfessionalStore((s) => s.fetchMe);
-  const updateMyStatus = useProfessionalStore((s) => s.updateMyStatus);
   const queryClient = useQueryClient();
 
   const establishmentId = professional?.establishment_id ?? null;
@@ -101,7 +100,7 @@ export default function CutRequestsScreen() {
       await releDepoisDeDecidir(accept && !agendado, {
         releStatus: fetchMe,
         statusAtual: () => useProfessionalStore.getState().professional?.work_status,
-        ficarTrabalhando: () => updateMyStatus("WORKING"),
+        ficarTrabalhando: async () => void (await abertura.abrir()),
         invalidar: (chave) => queryClient.invalidateQueries({ queryKey: chave }),
       });
     } catch (error: any) {
