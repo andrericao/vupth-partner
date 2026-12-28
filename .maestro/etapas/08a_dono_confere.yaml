@@ -196,6 +196,18 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: "aba-fila"
     label: "08.15d · abas-do-dono · sem a aba Fila do profissional"
+# verificar-atualizacao-sem-internet (DEC-592): com internet, o toque responde. Sem internet, so no jest.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "check-update"
+    label: "08.15l · toca em Verificar atualização"
+- extendedWaitUntil:
+    visible: "Tudo certo"
+    timeout: 60000
+    label: "08.15m · responde Tudo certo"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "08.15n · fecha o aviso"
 - back:
     label: "08.15a · volta da tela Sistema"
 - extendedWaitUntil:
