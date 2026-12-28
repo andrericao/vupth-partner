@@ -121,7 +121,8 @@ appId: ${APP_ID}
     id: "valor-ao-vivo"
     label: "04.16a · preco · o valor aparece acima do campo com o teclado aberto"
 - assertVisible:
-    text: "R\\$ 32,90"
+    # o texto inteiro da linha: "R$ 32,90" sozinho e o da previa, que a fonte ampliada poe sob o teclado
+    text: "Cliente paga R\\$ 32,90"
     label: "04.16b · preco · o valor ao vivo mostra R$ 32,90"
 - hideKeyboard:
     label: "04.17 · fecha o teclado"
@@ -148,6 +149,11 @@ appId: ${APP_ID}
     id: "previa-cliente-paga"
     text: "R\\$ 32,90"
     label: "04.17d · contas · cliente paga R$ 32,90"
+- scrollUntilVisible:
+    element:
+      id: "previa-taxas"
+    direction: DOWN
+    label: "04.17d2 · contas · rola ate Taxas Vupth"
 - assertVisible:
     id: "previa-taxas"
     text: "R\\$ 2,90"

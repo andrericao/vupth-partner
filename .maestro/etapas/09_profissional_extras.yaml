@@ -149,9 +149,11 @@ appId: ${APP_ID}
     label: "09.21k · volta para o Perfil"
 # feedback-caixa-maior (Andre, 07/11): a caixa convida a escrever.
 - scrollUntilVisible:
-    element: "Enviar feedback"
+    # O que vem logo abaixo dele: com a fonte ampliada o item parava atras do rodape, e no centro da
+    # tela ele nao cabe com a fonte normal, por estar no fim da pagina (28/12).
+    element: "Sair da conta"
     direction: DOWN
-    label: "09.21l · rola ate Enviar feedback"
+    label: "09.21l · rola ate o fim, com Enviar feedback a vista"
 - tapOn:
     waitToSettleTimeoutMs: 3000
     text: "Enviar feedback"
