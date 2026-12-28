@@ -212,6 +212,9 @@ describe("Fila: deixar agindo", () => {
     expect(await screen.findByText("O tempo de Caio parou.")).toBeTruthy();
     expect(screen.getByText("Aplicação · 2ª demão")).toBeTruthy();
     expect(screen.getByText(/pausado, volta sozinho/)).toBeTruthy();
+    // A etapa 2 volta a ser a proxima: o tracejado e um desenho, e nao uma borda, que o Android deixava quadrada.
+    expect(within(screen.getByTestId("trilha-etapa-2")).getByTestId("anel-tracejado")).toBeTruthy();
+    expect(within(screen.getByTestId("trilha-etapa-1")).queryByTestId("anel-tracejado")).toBeNull();
     expect(screen.queryByText("Pausar")).toBeNull();
 
     depoisDoPatch({ current_attendance: caio, processing_list: [pintura("a1", "Bia", "PROCESSING", 1, daqui(30))] });
