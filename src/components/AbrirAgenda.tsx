@@ -96,6 +96,7 @@ export function AbrirAgenda({
   const [diaAtual, setDiaAtual] = useState<string | null>(null);
   const [tentou, setTentou] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [falhou, setFalhou] = useState(false);
   const [mensagem, setMensagem] = useState<{ texto: string; erro: boolean } | null>(null);
 
   // Sem o limite de 1 mes (DEC-302): ate um ano a frente, buscando so o mes visivel.
@@ -110,11 +111,15 @@ export function AbrirAgenda({
   useEffect(() => {
     let vivo = true;
     buscar(from, to)
-      .then((d) => vivo && setDias(d))
+      .then((d) => {
+        if (!vivo) return;
+        setDias(d);
+        setFalhou(false);
+      })
       .catch(() => {
         if (!vivo) return;
         setDias([]);
-        setMensagem({ texto: "Não foi possível carregar a sua agenda.", erro: true });
+        setFalhou(true);
       });
     return () => {
       vivo = false;
@@ -381,6 +386,19 @@ export function AbrirAgenda({
         <Text testID="agenda-so-solicitacoes" className="font-body text-xs text-vupth-textSecondary">
           Nos dias abertos, por enquanto só chegam solicitações. Para o cliente agendar direto, monte a sua agenda.
         </Text>
+      )}
+      {falhou && (
+        <View className="gap-2">
+          <Text testID="abrir-agenda-falhou" className="font-body text-sm text-vupth-danger">
+            Não foi possível carregar a sua agenda.
+          </Text>
+          <NwButton
+            title="Tentar de novo"
+            variant="vupthOutline"
+            testID="abrir-agenda-tentar"
+            onPress={() => setVersao((v) => v + 1)}
+          />
+        </View>
       )}
       {!!mensagem && (
         <Text

@@ -22,8 +22,20 @@ appId: ${APP_ID}
           env:
             NOME: codigo-de-inicio
             O_QUE: o modal do codigo do cliente, com Cliente sem app e Iniciar sem codigo (DEC-303)
+      # O teclado sobe sozinho e empurra a folha: espera ela parar, e toca de novo se o toque
+      # caiu no lugar antigo do botao (28/12).
+      - waitForAnimationToEnd:
+          timeout: 3000
       - tapOn:
           id: "codigo-de-inicio-sem-codigo"
+      - runFlow:
+          when:
+            notVisible:
+              id: "codigo-de-inicio-sem-codigo-confirmar"
+          commands:
+            - tapOn:
+                id: "codigo-de-inicio-sem-codigo"
+                optional: true
       - tapOn:
           id: "codigo-de-inicio-sem-codigo-confirmar"
       - extendedWaitUntil:

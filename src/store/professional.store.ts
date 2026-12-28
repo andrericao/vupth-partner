@@ -1,3 +1,4 @@
+import type { corpoDeHoje } from "@lib/abrirHoje";
 import type { Calculo } from "@lib/bonificacao";
 import type { NaoRealizados } from "@lib/relatorioDasLojas";
 import { create } from "zustand";
@@ -31,6 +32,7 @@ type Professional = {
    * (`accepting_new`). Ausente => tratamos como true (aceitando).
    */
   accepting_new?: boolean | null;
+  /** "Liberar agenda" (DEC-458 e 473). null = Backend sem o campo: vale o `accepting_new`. */
   /** Fila ou so agenda (backend 8e6c00f). Ausente = fila. */
   operation_mode?: "QUEUE" | "AGENDA_ONLY";
   /** O cliente ve a posicao dele na fila (Backend 35d57c0). Ausente = true. */
@@ -57,6 +59,10 @@ type ServiceItem = {
   customName: string;
   price: number;
   estimatedMinutes: number;
+  /** Quanto do tempo ocupa o profissional (DEC-540); null = servico comum, ocupa tudo. */
+  application_minutes?: number | null;
+  /** A parte final que tambem o ocupa (DEC-555); null = sem acabamento. */
+  finishing_minutes?: number | null;
   /** Divisao gravada (contrato de 18/09). Nulos = servico legado, sem divisao. */
   pro_receives?: number | null;
   base_price?: number | null;
@@ -185,12 +191,15 @@ type ProfessionalState = {
     serviceItemType: string,
     customName: string,
     split: SplitDoPreco,
-    estimatedMinutes?: number
+    estimatedMinutes?: number,
+    tempos?: { aplicacao: number | null; acabamento: number }
   ) => Promise<any>;
   updateMyProfile: (changes: { name?: string; specialty?: string }) => Promise<void>;
   updateMyStatus: (status: "WORKING" | "ON_BREAK" | "OFF") => Promise<void>;
   setOperationMode: (mode: "QUEUE" | "AGENDA_ONLY") => Promise<void>;
   setAcceptingNew: (value: boolean) => Promise<void>;
+  /** Abrir hoje num dia fechado (DEC-476): horario, refeicoes e "Trabalhando" numa chamada so. */
+  abrirHoje: (corpo: ReturnType<typeof corpoDeHoje>) => Promise<void>;
   setShowPosition: (value: boolean) => Promise<void>;
   setContactPhone: (phone: string) => Promise<void>;
   setInstagram: (instagram: string) => Promise<void>;
@@ -198,7 +207,13 @@ type ProfessionalState = {
   updateNickname: (nickname: string) => Promise<void>;
   updateMyServiceItem: (
     itemId: string,
-    changes: { customName?: string; estimatedMinutes?: number } & Partial<SplitDoPreco>
+    changes: {
+      customName?: string;
+      estimatedMinutes?: number;
+      application_minutes?: number;
+      finishing_minutes?: number;
+      clear_application_minutes?: true;
+    } & Partial<SplitDoPreco>
   ) => Promise<void>;
   removeMyServiceItem: (itemId: string) => Promise<void>;
   fetchMyServices: () => Promise<void>;
@@ -285,8 +300,14 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
 
   leaveEstablishment: async () => {
     await api.delete("/professional/me/establishment");
-    set({ myServices: [] });
-    await get().fetchMe();
+    // O servidor ja tirou o vinculo: se a releitura falhar, a tela nao pode dizer que ele continua.
+    set((s) => ({
+      myServices: [],
+      professional: s.professional
+        ? { ...s.professional, establishment_id: null, establishment_name: null, establishment_status: null }
+        : null,
+    }));
+    await get().fetchMe().catch(() => {});
   },
 
   requestAffiliation: async (establishmentId) => {
@@ -307,20 +328,28 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
   acceptAffiliation: async (affiliationId) => {
     // Convite do owner (type INVITATION) — aceitar vincula o profissional.
     await api.patch(`/affiliations/${affiliationId}/accept`);
-    await get().fetchMe();
+    // Ja aceito: a releitura que falha nao vira "nao foi possivel aceitar".
+    await get().fetchMe().catch(() => {});
   },
 
   rejectAffiliation: async (affiliationId) => {
     await api.patch(`/affiliations/${affiliationId}/reject`);
   },
 
-  addMyServiceItem: async (serviceItemType, customName, split, estimatedMinutes) => {
+  addMyServiceItem: async (serviceItemType, customName, split, estimatedMinutes, tempos) => {
     const prof = get().professional;
     if (!prof) throw new Error("Professional not found");
 
     const { data } = await api.post(
       `/professional-queue/${prof.id}/add-service-items`,
-      { serviceItemType, customName, ...split, ...(estimatedMinutes ? { estimatedMinutes } : {}) }
+      {
+        serviceItemType,
+        customName,
+        ...split,
+        ...(estimatedMinutes ? { estimatedMinutes } : {}),
+        ...(tempos?.aplicacao ? { application_minutes: tempos.aplicacao } : {}),
+        ...(tempos?.aplicacao && tempos.acabamento ? { finishing_minutes: tempos.acabamento } : {}),
+      }
     );
     return data;
   },
@@ -357,6 +386,17 @@ export const useProfessionalStore = create<ProfessionalState>((set, get) => ({
 
   setAcceptingNew: async (value) => {
     await api.patch("/professional/me/accepting-new", { value });
+    await get().fetchMe();
+  },
+
+  // As travas de "Trabalhando" (termos, conta, servico) valem aqui tambem.
+  abrirHoje: async (corpo) => {
+    try {
+      await api.post("/professional/me/hours/today", corpo);
+    } catch (error) {
+      levarSeContaIncompleta(error);
+      throw error;
+    }
     await get().fetchMe();
   },
 

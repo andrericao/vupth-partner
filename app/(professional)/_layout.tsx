@@ -145,6 +145,7 @@ export default function ProfessionalLayout() {
         />
         <Tabs.Screen name="trocar-perfil" {...abaDeTroca} />
         <Tabs.Screen name="queue-options" options={HIDDEN} />
+        <Tabs.Screen name="horario-de-hoje" options={HIDDEN} />
         <Tabs.Screen name="cut-requests" options={HIDDEN} />
         <Tabs.Screen name="settings-account" options={HIDDEN} />
         <Tabs.Screen name="settings-vinculo" options={HIDDEN} />

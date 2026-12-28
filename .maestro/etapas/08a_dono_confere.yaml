@@ -37,6 +37,15 @@ appId: ${APP_ID}
     visible: ${output.PROF}
     timeout: 20000
     label: "08.04 · espera ${output.PROF}"
+# Quem avaliou agora tem de aparecer: sem isto a etapa passava sem estrela nenhuma. A lista se relê sozinha.
+- runFlow:
+    when:
+      true: "${output.AVALIOU == '1'}"
+    commands:
+      - extendedWaitUntil:
+          visible: "5,0 \\(\\d+\\)"
+          timeout: 45000
+    label: "08.04b · a nota 5,0 esta no card"
 - runFlow:
     file: ../apoio/para_o_andre.yaml
     env:
@@ -187,6 +196,18 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: "aba-fila"
     label: "08.15d · abas-do-dono · sem a aba Fila do profissional"
+# verificar-atualizacao-sem-internet (DEC-592): com internet, o toque responde. Sem internet, so no jest.
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "check-update"
+    label: "08.15l · toca em Verificar atualização"
+- extendedWaitUntil:
+    visible: "Tudo certo"
+    timeout: 60000
+    label: "08.15m · responde Tudo certo"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "08.15n · fecha o aviso"
 - back:
     label: "08.15a · volta da tela Sistema"
 - extendedWaitUntil:

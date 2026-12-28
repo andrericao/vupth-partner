@@ -28,14 +28,19 @@ export type QueueAction =
  */
 export function queueMenuActions(
   isFirst: boolean,
-  status?: string | null
+  status?: string | null,
+  revisando = false
 ): QueueAction[] {
   // 🔴 O menu foi desenhado por POSICAO, e por isso nunca contemplou quem JA
   // ESTA SENDO ATENDIDO: as cinco acoes originais sao todas sobre quem espera.
   // Quem esta na cadeira nao tinha entrada nenhuma aqui — e era exatamente por
   // este menu que o Andre tentava finalizar (09/09). Nenhum diagnostico de dado
   // acharia isso: o botao nunca existiu para ser mostrado.
+  // Agindo (DEC-572): pausar e a segunda demao, e ela tem botao proprio no cartao.
+  if (status === "PROCESSING") return ["finalizar", "remover"];
   if (status === "IN_PROGRESS" || status === "PAUSED") {
+    // Uma revisao nao pausa (DEC-542): para parar no meio, ele deixa agir de novo.
+    if (revisando) return ["finalizar", "remover"];
     return ["finalizar", status === "PAUSED" ? "retomar" : "pausar", "remover"];
   }
 

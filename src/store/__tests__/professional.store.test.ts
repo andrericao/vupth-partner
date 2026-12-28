@@ -233,6 +233,14 @@ describe("professional.store", () => {
       expect(mock.history.patch[0].url).toBe("/affiliations/aff-1/accept");
       expect(useProfessionalStore.getState().professional?.establishment_id).toBe("estab-uuid-1");
     });
+
+    it("aceito e a releitura falhou: nao vira erro", async () => {
+      useProfessionalStore.setState({ professional: REGISTER_RESPONSE });
+      mock.onPatch("/affiliations/aff-1/accept").reply(200, {});
+      mock.onGet("/professional/me").reply(500);
+
+      await expect(useProfessionalStore.getState().acceptAffiliation("aff-1")).resolves.toBeUndefined();
+    });
   });
 
   describe("rejectAffiliation", () => {
@@ -299,6 +307,18 @@ describe("professional.store", () => {
       const state = useProfessionalStore.getState();
       expect(state.professional?.establishment_id).toBeNull();
       expect(state.myServices).toEqual([]);
+    });
+
+    it("saiu e a releitura falhou: sem erro, e a loja some do perfil", async () => {
+      useProfessionalStore.setState({ professional: AFFILIATE_RESPONSE });
+      mock.onDelete("/professional/me/establishment").reply(204);
+      mock.onGet("/professional/me").reply(500);
+
+      await useProfessionalStore.getState().leaveEstablishment();
+
+      const { professional } = useProfessionalStore.getState();
+      expect(professional?.establishment_id).toBeNull();
+      expect(professional?.establishment_name).toBeNull();
     });
 
     it("keeps professional state if DELETE fails", async () => {
@@ -444,6 +464,27 @@ describe("professional.store", () => {
         response: { status: 409 },
       });
     });
+  });
+
+  describe("abrir-loja-em-dia-fechado (DEC-473 e 476)", () => {
+    const CORPO = { opens: "09:00", closes: "18:00", lunch: null, dinner: null };
+
+    it("abrirHoje: uma chamada só, e re-lê o /me", async () => {
+      mock.onPost("/professional/me/hours/today").reply(200, {});
+      mock.onGet("/professional/me").reply(200, { ...AFFILIATE_RESPONSE, work_status: "WORKING" });
+      await useProfessionalStore.getState().abrirHoje(CORPO);
+      expect(JSON.parse(mock.history.post[0].data)).toEqual(CORPO);
+      expect(mock.history.patch).toHaveLength(0);
+      expect(useProfessionalStore.getState().professional?.work_status).toBe("WORKING");
+    });
+
+    it("abrirHoje recusado: conta incompleta leva às Configurações e o erro sobe", async () => {
+      const { router } = jest.requireMock("expo-router");
+      mock.onPost("/professional/me/hours/today").reply(422, { code: "ACCOUNT_INCOMPLETE" });
+      await expect(useProfessionalStore.getState().abrirHoje(CORPO)).rejects.toMatchObject({ response: { status: 422 } });
+      expect(router.push).toHaveBeenCalled();
+    });
+
   });
 
   describe("updateMyStatus: 422 ACCOUNT_INCOMPLETE (aviso-7-dias-banner, BAK 5a59cbd)", () => {

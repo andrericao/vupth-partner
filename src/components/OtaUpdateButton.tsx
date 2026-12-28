@@ -50,10 +50,15 @@ export function OtaUpdateButton() {
         Alert.alert("Tudo certo", "Você já está na versão mais recente.");
       }
     } catch {
-      Alert.alert(
-        "Sem atualização",
-        "Atualizações OTA só funcionam no APK de build (não no Expo Go/modo dev).",
-      );
+      // No app instalado a falha e de rede ou do servidor. O texto do Expo Go so serve a quem desenvolve.
+      if (Updates.isEnabled) {
+        Alert.alert("Não foi possível verificar", "Verifique sua internet e tente novamente.");
+      } else {
+        Alert.alert(
+          "Sem atualização",
+          "Atualizações OTA só funcionam no APK de build (não no Expo Go/modo dev).",
+        );
+      }
     } finally {
       setIsChecking(false);
     }
@@ -78,6 +83,7 @@ export function OtaUpdateButton() {
       {Platform.OS !== "web" && (
         <Pressable
           onPress={handleCheckUpdate}
+          disabled={isChecking}
           className="flex-row items-center bg-vupth-surface rounded-full px-4 py-3 active:opacity-70"
           accessibilityRole="button"
           testID="check-update"

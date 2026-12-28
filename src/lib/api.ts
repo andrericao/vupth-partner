@@ -98,8 +98,8 @@ const ERROR_MESSAGES_PT: Record<string, string> = {
   INTERVAL_INVALID_TIME:
     "Horário da refeição fora do horário de funcionamento do estabelecimento.",
   INTERVAL_CONFLICT:
-    "Conflito de horário: a refeição já foi iniciada/encerrada hoje ou se sobrepoe a outra.",
-  INTERVAL_NOT_FOUND: "Refeicao/intervalo não encontrado.",
+    "Conflito de horário: a refeição já foi iniciada/encerrada hoje ou se sobrepõe a outra.",
+  INTERVAL_NOT_FOUND: "Refeição/intervalo não encontrado.",
   // S1 — status do profissional (fatia 1).
   PROFESSIONAL_HAS_NO_SERVICE:
     "Cadastre pelo menos um serviço antes de entrar em expediente.",

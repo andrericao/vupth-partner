@@ -11,6 +11,8 @@ function itens(loja: EstablishmentWithProfessionals | undefined) {
   return (loja?.professionals ?? []).flatMap((p) => [
     ...(p.current_attendance ? [p.current_attendance] : []),
     ...(p.waiting_list ?? []),
+    ...(p.processing_list ?? []),
+    ...(p.paused_attendance ? [p.paused_attendance] : []),
   ]);
 }
 
@@ -42,6 +44,8 @@ export function comAsFotosDoCache(
         ...p,
         current_attendance: p.current_attendance ? comFoto(p.current_attendance) : p.current_attendance,
         waiting_list: (p.waiting_list ?? []).map(comFoto),
+        ...(p.processing_list ? { processing_list: p.processing_list.map(comFoto) } : {}),
+        ...(p.paused_attendance ? { paused_attendance: comFoto(p.paused_attendance) } : {}),
       })),
     },
     precisaDoGet,
