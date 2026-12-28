@@ -54,7 +54,8 @@ if (etapa >= 2) {
   tokenDono = conta(EMAIL_DONO);
   var lojas = chamar("GET", "/establishment/mine", null, tokenDono);
   if (lojas.status < 300 && lojas.corpo && lojas.corpo.length > 0) {
-    loja = lojas.corpo[0];
+    // Depois da 14 o dono tem duas lojas, e a primeira da lista e a filial (fonte 1,3, 28/12: a 21 parou).
+    loja = lojas.corpo.filter(function (l) { return l.name === LOJA; })[0] || lojas.corpo[0];
   } else {
     pedir("PATCH", "/profile/general-infos", { first_name: "Dono " + TAG }, tokenDono);
     loja = pedir("POST", "/establishment/quick-create", { name: LOJA, serviceType: "BARBER" }, tokenDono);
