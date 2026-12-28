@@ -35,6 +35,7 @@ import { irParaODestino, primeiroToque } from "@lib/destinoDoAviso";
 import { jaMostrado } from "@lib/alertasNoApp";
 import { emModoSeguro } from "@lib/aberturas";
 import { definirTarefaDoPush, TAREFA_DO_PUSH } from "@lib/pushBackground";
+import { queryClient } from "@lib/queryClient";
 import { useAuthStore } from "@store/auth.store";
 import { useEstablishmentStore } from "@store/establishment.store";
 import { useWsDiagnosticsStore } from "@store/wsDiagnostics.store";
@@ -265,6 +266,16 @@ export function usePushRegistration() {
   }, []);
 }
 
+/**
+ * Respondeu pela notificacao com o app aberto: a tela de baixo rele. Pelo tempo real nao basta: no aceite, o
+ * servidor manda a fila de antes de gravar, sem quem acabou de ser aceito (27/12).
+ */
+function relerDepoisDaResposta(): void {
+  for (const chave of ["cut-requests", "professionals-with-queue", "professional-queue", "pending-payments"]) {
+    void queryClient.invalidateQueries({ queryKey: [chave] });
+  }
+}
+
 /** O que o toque no push (corpo ou botao) faz. Exportado para os testes. */
 export function tratarToqueNoPush(response: any): void {
   const acao = acaoDoPush(response);
@@ -277,6 +288,7 @@ export function tratarToqueNoPush(response: any): void {
   if (acao === "aceitar" || acao === "recusar") {
     // Decide em segundo plano; se a chamada falhar, abre a tela da pergunta.
     resolverAcaoDoPush(response).then((r) => {
+      if (r === "feito") relerDepoisDaResposta();
       if (r !== "falhou") return;
       const rota = notificationRoute(data, useEstablishmentStore.getState().establishment?.id);
       if (rota) irParaODestino(rota);
