@@ -13,12 +13,12 @@ import { janelaDeLiberar, janelaDoMes } from "@lib/agendaLiberada";
 import {
   abrirDias,
   buscarAgendaAberta,
-  podeAbrir,
   repetirAgendaPadrao,
   type DiaDaAgenda,
 } from "@lib/agendaAberta";
 import {
   estadoNaSelecao,
+  podeDefinirHorario,
   estadoNosHorarios,
   nomeDaData,
   resumoDaLiberacao,
@@ -124,7 +124,6 @@ export function AbrirAgenda({
   if (!dias) return null;
   const porData = new Map(dias.map((d) => [d.date, d]));
   const datasEscolhidas = Object.keys(escolhidos).sort();
-  const soSolicitacoes = dias.some((d) => d.openedByMe && !d.agendaReleased);
 
   // O servidor manda "09:00:00"; o card e a validacao usam HH:MM.
   const padraoDe = (date: string): Horario => ({
@@ -134,7 +133,7 @@ export function AbrirAgenda({
   const horarioDe = (date: string): Horario => horarios[date] ?? padraoDe(date);
 
   const tocarNaSelecao = (d: DiaDaAgenda) => {
-    if (!podeAbrir(d)) return;
+    if (!podeDefinirHorario(d)) return;
     setEscolhidos((e) => {
       const novo = { ...e };
       if (novo[d.date]) delete novo[d.date];
@@ -280,7 +279,7 @@ export function AbrirAgenda({
                 passo === 1
                   ? estadoNaSelecao(date, hojeIso, d, marcado)
                   : estadoNosHorarios(marcado);
-              const tocavel = passo === 1 ? !!d && date >= hojeIso && podeAbrir(d) : marcado;
+              const tocavel = passo === 1 ? !!d && date >= hojeIso && podeDefinirHorario(d) : marcado;
               const v = visual(estado, cores);
               const ehAtual = passo === 2 && date === diaAtual;
               const rotulo =
@@ -377,11 +376,6 @@ export function AbrirAgenda({
         </View>
       )}
 
-      {soSolicitacoes && passo === 1 && (
-        <Text testID="agenda-so-solicitacoes" className="font-body text-xs text-vupth-textSecondary">
-          Nos dias abertos, por enquanto só chegam solicitações. Para o cliente agendar direto, monte a sua agenda.
-        </Text>
-      )}
       {!!mensagem && (
         <Text
           testID="abrir-agenda-mensagem"
