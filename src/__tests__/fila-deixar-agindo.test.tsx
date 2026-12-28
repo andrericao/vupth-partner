@@ -302,6 +302,9 @@ describe("Fila: deixar agindo", () => {
     expect(screen.queryByText("Pausar")).toBeNull();
     expect(screen.getByText("18 min")).toBeTruthy();
     expect(screen.getByText("41 min")).toBeTruthy();
+    // O verde do ✓ tambem e desenho: como fundo, no Android a etapa 2 saia quadrada.
+    const feitas = [1, 2, 3].map((n) => !!within(screen.getByTestId(`trilha-bola-${n}`)).queryByTestId("anel-disco"));
+    expect(feitas).toEqual([true, true, false]);
     expect(screen.getByText("Finalize para iniciar o próximo")).toBeTruthy();
     expect(perguntarPagamento).not.toHaveBeenCalled();
     depoisDoPatch({});

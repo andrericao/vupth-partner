@@ -1,7 +1,20 @@
 import Svg, { Circle } from "react-native-svg";
 import { useTema } from "@hooks/useTema";
 
-/** Círculo tracejado. Em SVG, e não em borda: no Android, a borda tracejada que sai e volta deixa a peça quadrada. */
+// O disco e o tracejado sao desenhos, e nao fundo e borda: no Android, a peca que ganha fundo ou borda
+// depois de montada perde o redondo e sai quadrada (prints da etapa 25, 27/12).
+
+/** Disco verde da etapa feita; fica por trás do ✓. */
+export function Disco({ tamanho }: { tamanho: number }) {
+  const { cores } = useTema();
+  return (
+    <Svg testID="anel-disco" width={tamanho} height={tamanho} style={{ position: "absolute" }}>
+      <Circle cx={tamanho / 2} cy={tamanho / 2} r={tamanho / 2} fill={cores.green} />
+    </Svg>
+  );
+}
+
+/** Círculo tracejado da próxima etapa. */
 export function AnelTracejado({ tamanho, traco }: { tamanho: number; traco: number }) {
   const { cores } = useTema();
   const raio = (tamanho - traco) / 2;

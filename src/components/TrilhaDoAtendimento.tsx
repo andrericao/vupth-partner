@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
-import { Anel, AnelTracejado } from "@components/Anel";
+import { Anel, AnelTracejado, Disco } from "@components/Anel";
 import { Avatar } from "@components/Avatar";
 import { NwButton } from "@components/nw/Button";
 import { useAgora } from "@hooks/useAgora";
@@ -29,10 +29,8 @@ function Etapa({ i, atual, parte, minutos, demao }: { i: number; atual: number; 
           <View className="h-full bg-vupth-green" style={{ width: `${feita || agora ? 100 : proxima ? parte * 100 : 0}%` }} />
         </View>
       )}
-      <View
-        className={`items-center justify-center rounded-full ${feita ? "bg-vupth-green" : ""}`}
-        style={{ width: BOLA, height: BOLA }}
-      >
+      <View testID={`trilha-bola-${i + 1}`} className="items-center justify-center" style={{ width: BOLA, height: BOLA }}>
+        {feita && <Disco tamanho={BOLA} />}
         {proxima && <AnelTracejado tamanho={BOLA} traco={3} />}
         {!feita && !proxima && <Anel tamanho={BOLA} traco={6} parte={agora ? parte : 0} />}
         <Text
