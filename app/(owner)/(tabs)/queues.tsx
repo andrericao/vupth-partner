@@ -162,7 +162,9 @@ export default function OwnerQueuesScreen() {
   const storeEstablishment = useEstablishmentStore((s) => s.establishment);
   const establishmentId = params.establishmentId || storeEstablishment?.id;
 
-  const { data, isLoading, refetch } = useQueuePolling(establishmentId ?? null);
+  const { data, isLoading, isError, refetch } = useQueuePolling(establishmentId ?? null);
+  // faltas-de-teste: fila que nao carregou nao e loja sem profissional.
+  const falhou = isError && !data;
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = useCallback(async () => {
@@ -197,7 +199,9 @@ export default function OwnerQueuesScreen() {
                 ? data.total_in_queue === 0
                   ? "Ninguém esperando agora"
                   : `${data.total_in_queue} ${data.total_in_queue === 1 ? "pessoa esperando" : "pessoas esperando"} agora`
-                : "Carregando..."
+                : falhou
+                  ? undefined
+                  : "Carregando..."
             }
           />
           <VerMinhaFila profissionais={professionals} />
@@ -216,7 +220,13 @@ export default function OwnerQueuesScreen() {
             />
           ))}
   
-          {!isLoading && professionals.length === 0 && (
+          {falhou && (
+            <Text testID="filas-erro" className="font-body text-sm text-vupth-textSecondary text-center mt-6">
+              Não foi possível carregar as filas. Puxe a tela para tentar de novo.
+            </Text>
+          )}
+
+          {!!data && professionals.length === 0 && (
             <View className="items-center mt-12">
               <Text className="font-body text-vupth-textSecondary text-center">
                 Nenhum profissional cadastrado
