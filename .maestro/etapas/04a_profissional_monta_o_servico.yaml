@@ -149,6 +149,11 @@ appId: ${APP_ID}
     id: "previa-cliente-paga"
     text: "R\\$ 32,90"
     label: "04.17d · contas · cliente paga R$ 32,90"
+- scrollUntilVisible:
+    element:
+      id: "previa-taxas"
+    direction: DOWN
+    label: "04.17d2 · contas · rola ate Taxas Vupth"
 - assertVisible:
     id: "previa-taxas"
     text: "R\\$ 2,90"
