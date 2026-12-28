@@ -6,6 +6,8 @@ import { QueueOptions } from "@components/QueueOptions";
 import { ModoDeFuncionamento, type Modo } from "@components/ModoDeFuncionamento";
 import { ExporPosicao } from "@components/ExporPosicao";
 import { useProfessionalStore } from "@store/professional.store";
+import { useDiaFechado } from "@hooks/useDiaFechado";
+import { useAgendaLiberada } from "@hooks/useAgendaLiberada";
 import { viraTrabalhandoAoAbrirFila, fechaFilaAoSair, fechouALojaJunto } from "@lib/coerenciaFila";
 import { soEuNaLoja, statusDoProfissional } from "@lib/workStatus";
 import { useIntervalStore, mealName } from "@store/interval.store";
@@ -28,6 +30,8 @@ export default function QueueOptionsScreen() {
   const updateMyStatus = useProfessionalStore((s) => s.updateMyStatus);
   const setAcceptingNew = useProfessionalStore((s) => s.setAcceptingNew);
   const setOperationMode = useProfessionalStore((s) => s.setOperationMode);
+  const podeTrabalhar = useDiaFechado("queue-options");
+  const agenda = useAgendaLiberada();
   const [trocandoModo, setTrocandoModo] = useState(false);
   // Fila e agenda x so agenda (D9; 8e6c00f), decidido antes de atender (Andre,
   // 26/09). Depois do 1o cliente do dia o backend responde 409 e a frase explica.
@@ -92,6 +96,7 @@ export default function QueueOptionsScreen() {
   // derivado, sem adivinhar quem e o ultimo).
   const abertura = useConfirmarAbertura();
   const selectStatus = async (next: keyof typeof KEY_TO_WORK) => {
+    if (next === "trabalhando" && !(await podeTrabalhar())) return;
     const wasOpen = data?.open_status === "OPEN";
     const abrindo = next === "trabalhando" && statusDoProfissional(professional) === "indisponivel";
     const resposta = abrindo ? await abertura.perguntar(wasOpen, data?.time_zone) : "seguir";
@@ -138,7 +143,10 @@ export default function QueueOptionsScreen() {
   const statusKey = statusDoProfissional(professional) ?? "indisponivel";
   const runToggleQueue = async (value: boolean) => {
     const antes = data?.open_status;
-    if (viraTrabalhandoAoAbrirFila(statusKey, value) && (await abertura.perguntar(antes === "OPEN", data?.time_zone)) === "parar") return;
+    if (viraTrabalhandoAoAbrirFila(statusKey, value)) {
+      if (!(await podeTrabalhar())) return;
+      if ((await abertura.perguntar(antes === "OPEN", data?.time_zone)) === "parar") return;
+    }
     try {
       // Mesma regra da tela da Fila, no outro lugar que mexe no mesmo
       // interruptor: abrir a fila estando "Fora" recriaria o estado que nao
@@ -211,7 +219,13 @@ export default function QueueOptionsScreen() {
           mealLabel={mealLabel}
           hasQueue={hasQueue}
           status={statusControl}
-          closeQueue={{ acceptingNew, onToggle: toggleQueue }}
+          closeQueue={
+            agenda
+              ? agenda.liberada === null
+                ? null
+                : { acceptingNew: agenda.liberada, onToggle: agenda.alternar, soAgenda: true }
+              : { acceptingNew, onToggle: toggleQueue }
+          }
           pendingRequests={pendingCutRequests}
           onOpenRequests={() => router.push("/(professional)/cut-requests" as any)}
         />

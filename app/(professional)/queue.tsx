@@ -72,6 +72,9 @@ import { escolherAtendimentoAtual } from "@lib/atendimentoAtual";
 import { finalizarAtendimento } from "@lib/finalizar";
 import { motivoDoBloqueio, type AcaoDoAtendimento } from "@lib/motivoDoBloqueio";
 import { pedirFeedbackDoApp } from "@lib/feedbackDoApp";
+import { useDiaFechado } from "@hooks/useDiaFechado";
+import { useAgendaLiberada } from "@hooks/useAgendaLiberada";
+import { textosDaFila } from "@lib/textosDaFila";
 import { fechaFilaAoSair, fechouALojaJunto, viraTrabalhandoAoAbrirFila } from "@lib/coerenciaFila";
 import { ClosingPrompt } from "@components/ClosingPrompt";
 import { LiveDot } from "@components/LiveDot";
@@ -596,16 +599,18 @@ export default function ProfessionalQueueScreen() {
 
   // DS3 (c) — a fila aceita gente nova? Ausente => aceitando.
   const aceitandoNovos = professional?.accepting_new ?? true;
+  const podeTrabalhar = useDiaFechado("queue");
+  const agenda = useAgendaLiberada();
+  const textos = textosDaFila(!!agenda, waitingList.length);
   // DEC-344: sem `work_status` o profissional esta "Fora" (nao "Trabalhando").
   const statusAtual: StatusKey = statusDoProfissional(professional) ?? "indisponivel";
   const abertura = useConfirmarAbertura();
   const aplicarAceitando = async (valor: boolean) => {
-    // Abrir a fila estando "Fora" tambem o poe para trabalhar: a mesma pergunta (DEC-582).
-    if (
-      viraTrabalhandoAoAbrirFila(statusAtual, valor) &&
-      (await abertura.perguntar(data?.open_status === "OPEN", data?.time_zone)) === "parar"
-    ) {
-      return;
+    // Abrir a fila estando "Fora" tambem o poe para trabalhar: a mesma pergunta (DEC-582), e antes dela a
+    // do dia fechado (DEC-473).
+    if (viraTrabalhandoAoAbrirFila(statusAtual, valor)) {
+      if (!(await podeTrabalhar())) return;
+      if ((await abertura.perguntar(data?.open_status === "OPEN", data?.time_zone)) === "parar") return;
     }
     const antes = data?.open_status;
     try {
@@ -681,6 +686,7 @@ export default function ProfessionalQueueScreen() {
   // o AVISO de loja aberta/fechada mora em `avisoDeLoja`, compartilhado, pra
   // nao existirem duas versoes da mesma decisao.
   const selectStatus = async (next: StatusKey) => {
+    if (next === "trabalhando" && !(await podeTrabalhar())) return;
     const abertaAntes = data?.open_status === "OPEN";
     const abrindo = next === "trabalhando" && statusAtual === "indisponivel";
     const resposta = abrindo ? await abertura.perguntar(abertaAntes, data?.time_zone) : "seguir";
@@ -817,6 +823,8 @@ export default function ProfessionalQueueScreen() {
     if (att.has_app === false) iniciadosSemApp.current.add(att.id);
     const runningName = currentAttendance?.clientName;
     const doStart = async () => {
+      // Dia fechado (DEC-473): primeiro ele define o horario de hoje e abre; depois inicia.
+      if (!(await podeTrabalhar())) return;
       // Comecar estando "Fora" abre a loja: a mesma pergunta, antes de mexer em qualquer atendimento (DEC-587).
       const resposta =
         statusAtual === "indisponivel" ? await abertura.perguntar(data?.open_status === "OPEN", data?.time_zone) : "seguir";
@@ -1075,7 +1083,7 @@ export default function ProfessionalQueueScreen() {
     <View className="mt-6 mb-2">
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Titulo nivel={2}>
-          {waitingList.length > 0 ? `Lista de Espera (${waitingList.length})` : "Lista de Espera"}
+          {textos.titulo}
         </Titulo>
         <NwButton
           testID="adicionar-cliente-topo"
@@ -1085,7 +1093,13 @@ export default function ProfessionalQueueScreen() {
           icon={<UserPlus size={16} color={cores.textPrimary} />}
         />
       </View>
-      <AceitandoNovos aceitando={aceitandoNovos} onToggle={alternarAceitando} />
+      {agenda?.liberada !== null && (
+        <AceitandoNovos
+          aceitando={agenda?.liberada ?? aceitandoNovos}
+          soAgenda={!!agenda}
+          onToggle={agenda ? agenda.alternar : alternarAceitando}
+        />
+      )}
     </View>
   );
 
@@ -1457,7 +1471,7 @@ export default function ProfessionalQueueScreen() {
                 empurrava o texto pro meio da largura. */
             <EstadoVazio
               doodle="fila"
-              titulo="Nenhum cliente na fila"
+              titulo={textos.vazio}
               texto="Novos clientes aparecerão aqui automaticamente."
               className="mt-6"
             />
