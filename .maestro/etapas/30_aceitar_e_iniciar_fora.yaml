@@ -1,0 +1,194 @@
+# aceitar-exige-abrir-a-loja (DEC-587): Fora, com a agenda de hoje ainda nao liberada, Iniciar e Aceitar perguntam
+# antes de abrir a loja. A 07a passa por aqui com o dia ja liberado, e a pergunta nao aparece: esta e a prova dela.
+appId: ${APP_ID}
+---
+# ---- iniciar ----
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "30.01 · vai a Fila"
+- extendedWaitUntil:
+    visible:
+      text: "(Você está: Fora.*|Fora)"
+    timeout: 20000
+    label: "30.02 · nasce Fora"
+- runScript:
+    file: ../scripts/pedido_de_encaixe.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      TAG: ${output.TAG}
+      QUEM: "Espera"
+      ACEITO: "sim"
+    label: "30.03 · um cliente pede e o profissional aceita pela API: segue Fora, com ele na fila"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "30.04 · fecha o aviso do pedido, se vier"
+# O aceite foi pela API, fora do app, e o servidor avisa a fila antes de gravar: o tempo real chega sem este cliente
+# (pedido ao Backend em 27/12). Puxar a tela rele. No app, quem aceita pela tela ou pela notificacao ja rele.
+- swipe:
+    start: "50%, 40%"
+    end: "50%, 85%"
+    label: "30.04a · puxa a fila para reler"
+- extendedWaitUntil:
+    visible:
+      text: ".*${output.CLIENTE_ESPERA}.*"
+    timeout: 60000
+    label: "30.05 · o cliente esta na fila"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "30.06 · Iniciar próximo, estando Fora"
+- extendedWaitUntil:
+    visible:
+      text: "Ao abrir a loja, a agenda de hoje ficará liberada para os clientes. Deseja continuar?"
+    timeout: 20000
+    label: "30.07 · pergunta antes de abrir"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "iniciar-pergunta"
+      O_QUE: "Iniciar estando Fora, com hoje ainda nao liberado: a pergunta de abrir a loja (DEC-587)"
+    label: "30.08 · print da pergunta no Iniciar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "abertura-agora-nao"
+    label: "30.09 · Agora não"
+- extendedWaitUntil:
+    notVisible:
+      id: "confirmar-abertura"
+    timeout: 10000
+    label: "30.10 · a pergunta fecha"
+- assertNotVisible:
+    text: "Finalizar"
+    label: "30.11 · ninguem foi iniciado"
+- assertVisible:
+    text: "(Você está: Fora.*|Fora)"
+    label: "30.12 · continua Fora"
+# ---- aceitar ----
+- runScript:
+    file: ../scripts/pedido_de_encaixe.js
+    env:
+      EMAIL_PROF: ${output.EMAIL_PROF}
+      TAG: ${output.TAG}
+      QUEM: "Pede"
+    label: "30.13 · outro cliente pede atendimento"
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "encaixe-quando"
+    commands:
+      - runFlow:
+          file: ../apoio/fechar_aviso.yaml
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          id: "aba-fila"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Opções da fila"
+      - tapOn:
+          waitToSettleTimeoutMs: 3000
+          text: "Solicitações"
+      - extendedWaitUntil:
+          visible:
+            id: "encaixe-quando"
+          timeout: 15000
+          optional: true
+    label: "30.14 · abre Solicitações"
+- extendedWaitUntil:
+    visible:
+      text: ".*${output.CLIENTE_PEDE}.*"
+    timeout: 60000
+    label: "30.15 · o pedido esta na lista"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "30.16 · fecha a caixa do pedido, se vier agora"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Aceitar"
+    label: "30.17 · Aceitar"
+- extendedWaitUntil:
+    visible:
+      text: "Ao abrir a loja, a agenda de hoje ficará liberada para os clientes. Deseja continuar?"
+    timeout: 20000
+    label: "30.18 · pergunta antes de aceitar"
+- runFlow:
+    file: ../apoio/para_o_andre.yaml
+    env:
+      NOME: "aceitar-pergunta"
+      O_QUE: "Aceitar um pedido estando Fora, com hoje ainda nao liberado: a mesma pergunta (DEC-587)"
+    label: "30.19 · print da pergunta no Aceitar"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "abertura-agora-nao"
+    label: "30.20 · Agora não"
+- extendedWaitUntil:
+    notVisible:
+      id: "confirmar-abertura"
+    timeout: 10000
+    label: "30.21 · a pergunta fecha"
+- assertVisible:
+    text: ".*${output.CLIENTE_PEDE}.*"
+    label: "30.22 · o pedido continua esperando"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Aceitar"
+    label: "30.23 · Aceitar de novo"
+- extendedWaitUntil:
+    visible:
+      id: "confirmar-abertura"
+    timeout: 20000
+    label: "30.24 · pergunta de novo"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "abertura-continuar"
+    label: "30.25 · Continuar"
+- extendedWaitUntil:
+    notVisible:
+      id: "encaixe-quando"
+    timeout: 30000
+    label: "30.26 · o pedido saiu da lista"
+- runFlow:
+    file: ../apoio/fechar_aviso.yaml
+    label: "30.27 · fecha o aviso, se vier"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    id: "aba-fila"
+    label: "30.28 · volta a Fila"
+- extendedWaitUntil:
+    visible:
+      text: "Você está: Trabalhando.*"
+    timeout: 30000
+    label: "30.29 · aceitar abriu a loja: Trabalhando"
+- extendedWaitUntil:
+    visible:
+      text: ".*${output.CLIENTE_PEDE}.*"
+    timeout: 30000
+    label: "30.30 · os dois estao na fila"
+# ---- com a loja aberta, sem pergunta ----
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Iniciar próximo"
+    label: "30.31 · Iniciar próximo"
+- runFlow:
+    file: ../apoio/codigo_de_inicio.yaml
+    label: "30.32 · codigo de inicio, se pedir"
+- extendedWaitUntil:
+    visible:
+      text: "Finalizar"
+    timeout: 20000
+    label: "30.33 · o atendimento comeca direto"
+- tapOn:
+    waitToSettleTimeoutMs: 3000
+    text: "Finalizar"
+    label: "30.34 · Finalizar"
+- runFlow:
+    file: ../apoio/responder_pagamento.yaml
+    env:
+      RESPOSTA: "Recebi"
+    label: "30.35 · Recebi"
+- extendedWaitUntil:
+    notVisible:
+      text: ".*${output.CLIENTE_ESPERA}.*"
+    timeout: 20000
+    label: "30.36 · o primeiro saiu da fila"
